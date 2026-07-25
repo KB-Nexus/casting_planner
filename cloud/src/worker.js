@@ -2,6 +2,16 @@ const encoder = new TextEncoder();
 
 export default {
   async fetch(request, env) {
+    try {
+      return await handleRequest(request, env);
+    } catch (error) {
+      console.error("unhandled_error", error && error.stack || String(error));
+      return json({ error: "internal_error" }, 500);
+    }
+  },
+};
+
+async function handleRequest(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/updates/") && request.method === "GET") {
       return serveUpdate(url, env);
@@ -52,17 +62,17 @@ export default {
     if (url.pathname === "/api/users/delete" && request.method === "POST") {
       return userDelete(request, env);
     }
-    if (url.pathname === "/api/lock/acquire" && request.method === "POST") {
-      return acquireLock(request, env);
+    if (url.pathname === "/api/users/whoami" && request.method === "POST") {
+      return userWhoami(request, env);
     }
-    if (url.pathname === "/api/lock/heartbeat" && request.method === "POST") {
-      return heartbeatLock(request, env);
+    if (url.pathname === "/api/users/sessions" && request.method === "POST") {
+      return userSessions(request, env);
     }
-    if (url.pathname === "/api/lock/release" && request.method === "POST") {
-      return releaseLock(request, env);
+    if (url.pathname === "/api/users/kick" && request.method === "POST") {
+      return userKick(request, env);
     }
-    if (url.pathname === "/api/lock/status" && request.method === "GET") {
-      return lockStatus(request, env);
+    if (url.pathname === "/admin" && request.method === "GET") {
+      return html(adminPage());
     }
     if (url.pathname === "/api/plan" && request.method === "GET") {
       if (!(await hasValidSession(request, env))) return json({ error: "unauthorized" }, 401);
@@ -97,8 +107,7 @@ export default {
       return html(authenticated ? planPage() : loginPage());
     }
     return new Response("Not found", { status: 404 });
-  },
-};
+}
 
 async function serveUpdate(url, env) {
   const key = decodeURIComponent(url.pathname.slice("/updates/".length));
@@ -181,6 +190,8 @@ function makeStamp(date) {
 
 async function getAppState(request, env) {
   if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
+  const auth = await requireSessionFromRequest(request, env, "viewer");
+  if (auth.error) return auth.error;
   const record = await env.DB.prepare(
     "SELECT payload, version, updated_at FROM app_state WHERE id = 1"
   ).first();
@@ -196,31 +207,23 @@ async function saveAppState(request, env) {
   } catch {
     return json({ error: "invalid_json" }, 400);
   }
-  const { payload, expectedVersion, username, hostname, token } = body || {};
-  if (payload === undefined || typeof expectedVersion !== "number" || !token) {
+  const { payload, expectedVersion, username, hostname } = body || {};
+  if (payload === undefined || typeof expectedVersion !== "number") {
     return json({ error: "invalid_payload" }, 400);
   }
-  if (body && body.sessionToken) {
-    const auth = await requireSession(request, env, body, "editor");
-    if (auth.error) return auth.error;
-  }
+  // Rol kontrolü zorunlu: sessionToken eksikse de reddedilir. Eskiden token
+  // gönderilmediğinde bu kontrol tamamen atlanıyordu — bu da paylaşılan
+  // upload token'ına sahip herhangi bir istemcinin (dolayısıyla görüntüleyici
+  // rolündeki bir kullanıcının da) rol kontrolünü hiç görmeden yazabilmesine
+  // yol açıyordu.
+  const auth = await requireSession(request, env, body, "editor", { disallowConsole: true });
+  if (auth.error) return auth.error;
   const payloadText = JSON.stringify(payload);
   if (payloadText.length > MAX_APP_STATE_BYTES) {
     return json({ error: "payload_too_large" }, 413);
   }
 
   const nowIso = new Date().toISOString();
-  const lock = await env.DB.prepare(
-    "SELECT token, username, hostname, expires_at FROM app_lock WHERE id = 1"
-  ).first();
-  const lockHeld = lock && lock.token && lock.expires_at && lock.expires_at >= nowIso;
-  if (lockHeld && lock.token !== token) {
-    return json({
-      error: "locked",
-      lock: { username: lock.username, hostname: lock.hostname, expiresAt: lock.expires_at },
-    }, 423);
-  }
-
   const current = await env.DB.prepare("SELECT version FROM app_state WHERE id = 1").first();
   const currentVersion = current ? current.version : 0;
   if (currentVersion !== expectedVersion) {
@@ -272,6 +275,8 @@ async function maybeCreateAppStateBackup(env, payloadText, version, username, ho
 
 async function listAppStateBackups(request, env) {
   if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
+  const auth = await requireSessionFromRequest(request, env, "admin");
+  if (auth.error) return auth.error;
   const { results } = await env.DB.prepare(`
     SELECT stamp, created_at, created_by_username, created_by_hostname, length(payload) as sizeBytes
     FROM app_state_backup ORDER BY id DESC LIMIT ?1
@@ -289,6 +294,8 @@ async function listAppStateBackups(request, env) {
 
 async function loadAppStateBackup(request, env, rawStamp) {
   if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
+  const auth = await requireSessionFromRequest(request, env, "admin");
+  if (auth.error) return auth.error;
   const stamp = decodeURIComponent(rawStamp || "");
   if (!stamp) return json({ error: "not_found" }, 404);
   const record = await env.DB.prepare(
@@ -336,6 +343,8 @@ async function recordAuditEvent(request, env) {
 
 async function listAuditEvents(request, env) {
   if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
+  const auth = await requireSessionFromRequest(request, env, "admin");
+  if (auth.error) return auth.error;
   const url = new URL(request.url);
   const limit = Math.min(500, Math.max(1, parseInt(url.searchParams.get("limit") || "200", 10) || 200));
   const { results } = await env.DB.prepare(`
@@ -354,7 +363,16 @@ async function listAuditEvents(request, env) {
 
 const ROLE_RANK = { viewer: 0, editor: 1, admin: 2 };
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+// İstemci her 30 saniyede bir "buradayım" sinyali gönderiyor (bkz. main.js
+// startSessionCheck). Ağ gecikmesi/aksama payı bırakmak için 3 katı kullanılıyor.
+const SESSION_ACTIVE_WINDOW_MS = 90 * 1000;
+// Cloudflare Workers'ın WebCrypto PBKDF2 uygulaması 100.000'in üzerindeki
+// iterasyon sayılarını reddediyor (NotSupportedError) — bu yüzden bu değer
+// sabit 100000'de tutulmalı, OWASP'ın önerdiği daha yüksek değerlere
+// çıkarılamıyor. (Denendi ve tüm girişleri kırdığı görüldü.)
 const PBKDF2_ITERATIONS = 100000;
+const LOGIN_RATE_LIMIT_MAX_FAILS = 15;
+const LOGIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 
 function bytesToHex(bytes) {
   return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -366,30 +384,96 @@ function hexToBytes(hex) {
   return bytes;
 }
 
-async function hashPassword(password, saltHex) {
+async function hashPassword(password, saltHex, iterations = PBKDF2_ITERATIONS) {
   const salt = saltHex ? hexToBytes(saltHex) : crypto.getRandomValues(new Uint8Array(16));
   const keyMaterial = await crypto.subtle.importKey("raw", encoder.encode(password), { name: "PBKDF2" }, false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
     keyMaterial,
     256
   );
-  return { hash: bytesToHex(new Uint8Array(bits)), salt: bytesToHex(salt) };
+  return { hash: bytesToHex(new Uint8Array(bits)), salt: bytesToHex(salt), iterations };
+}
+
+// Giriş denemesi hız sınırlama: kimliğe (genelde IP) göre son
+// LOGIN_RATE_LIMIT_WINDOW_MS içindeki başarısız deneme sayısını izler.
+async function isRateLimited(env, identifier) {
+  if (!identifier) return false;
+  const row = await env.DB.prepare(
+    "SELECT fail_count, last_fail_at FROM login_attempts WHERE identifier = ?1"
+  ).bind(identifier).first();
+  if (!row) return false;
+  if (Date.now() - Date.parse(row.last_fail_at) > LOGIN_RATE_LIMIT_WINDOW_MS) return false;
+  return row.fail_count >= LOGIN_RATE_LIMIT_MAX_FAILS;
+}
+
+async function recordLoginFailure(env, identifier) {
+  if (!identifier) return;
+  const nowIso = new Date().toISOString();
+  const row = await env.DB.prepare(
+    "SELECT fail_count, last_fail_at FROM login_attempts WHERE identifier = ?1"
+  ).bind(identifier).first();
+  const expired = row && (Date.now() - Date.parse(row.last_fail_at) > LOGIN_RATE_LIMIT_WINDOW_MS);
+  const nextCount = (!row || expired) ? 1 : row.fail_count + 1;
+  await env.DB.prepare(`
+    INSERT INTO login_attempts (identifier, fail_count, first_fail_at, last_fail_at)
+    VALUES (?1, ?2, ?3, ?3)
+    ON CONFLICT(identifier) DO UPDATE SET
+      fail_count = ?2,
+      first_fail_at = CASE WHEN ?4 THEN ?3 ELSE login_attempts.first_fail_at END,
+      last_fail_at = ?3
+  `).bind(identifier, nextCount, nowIso, (!row || expired) ? 1 : 0).run();
+}
+
+async function clearLoginAttempts(env, identifier) {
+  if (!identifier) return;
+  await env.DB.prepare("DELETE FROM login_attempts WHERE identifier = ?1").bind(identifier).run();
+}
+
+function getClientIp(request) {
+  return request.headers.get("CF-Connecting-IP") || "unknown";
 }
 
 async function getSession(env, token) {
   if (!token) return null;
   const nowIso = new Date().toISOString();
   const session = await env.DB.prepare(
-    "SELECT token, user_id, username, role, expires_at FROM user_sessions WHERE token = ?1"
+    "SELECT token, user_id, username, role, expires_at, purpose FROM user_sessions WHERE token = ?1"
   ).bind(token).first();
   if (!session || session.expires_at < nowIso) return null;
+  await env.DB.prepare("UPDATE user_sessions SET last_seen_at = ?1 WHERE token = ?2").bind(nowIso, token).run();
   return session;
 }
 
-async function requireSession(request, env, body, minRole = "viewer") {
+// purpose:'console' oturumları /admin konsolunda oturum yönetimi dışında bir
+// işe yaramamalı — çalınmış bir tarayıcı konsol oturumunun üretim verisini
+// okuyup/yazabilmesini engeller. disallowConsole=true olan çağrılar bu tür
+// oturumları reddeder.
+async function requireSession(request, env, body, minRole = "viewer", { disallowConsole = false } = {}) {
   const session = await getSession(env, body && body.sessionToken);
   if (!session) return { error: json({ error: "session_expired" }, 401) };
+  if (disallowConsole && session.purpose === "console") {
+    return { error: json({ error: "forbidden_role" }, 403) };
+  }
+  if ((ROLE_RANK[session.role] ?? -1) < (ROLE_RANK[minRole] ?? 0)) {
+    return { error: json({ error: "forbidden_role" }, 403) };
+  }
+  return { session };
+}
+
+// GET uçları için: gövde taşıyamayan isteklerde oturum token'ı
+// 'X-Session-Token' başlığından okunur. Paylaşılan upload-token'ı ele geçiren
+// ama geçerli bir kullanıcı oturumu olmayan biri artık state/backup/audit
+// verisini okuyamaz — sadece rolü yeterli, gerçek bir oturumu olan istemciler.
+// Bu uçlar hep masaüstü istemcisinden çağrıldığı için console oturumları
+// zaten kabul etmiyoruz.
+async function requireSessionFromRequest(request, env, minRole = "viewer") {
+  const token = request.headers.get("X-Session-Token") || "";
+  const session = await getSession(env, token);
+  if (!session) return { error: json({ error: "session_expired" }, 401) };
+  if (session.purpose === "console") {
+    return { error: json({ error: "forbidden_role" }, 403) };
+  }
   if ((ROLE_RANK[session.role] ?? -1) < (ROLE_RANK[minRole] ?? 0)) {
     return { error: json({ error: "forbidden_role" }, 403) };
   }
@@ -409,14 +493,19 @@ async function bootstrapAdmin(request, env) {
   const username = String(body && body.username || "").trim();
   const password = String(body && body.password || "");
   if (!username || password.length < 6) return json({ error: "invalid_payload" }, 400);
-  const { hash, salt } = await hashPassword(password);
+  const { hash, salt, iterations } = await hashPassword(password);
   const nowIso = new Date().toISOString();
   await env.DB.prepare(`
-    INSERT INTO users (username, password_hash, password_salt, role, created_at, created_by)
-    VALUES (?1, ?2, ?3, 'admin', ?4, 'bootstrap')
-  `).bind(username, hash, salt, nowIso).run();
+    INSERT INTO users (username, password_hash, password_salt, password_iterations, role, created_at, created_by)
+    VALUES (?1, ?2, ?3, ?4, 'admin', ?5, 'bootstrap')
+  `).bind(username, hash, salt, iterations, nowIso).run();
   return json({ ok: true });
 }
+
+// Kullanıcı adı var olsun ya da olmasın aynı miktarda iş yapılır (dummy hash),
+// böylece yanıt süresinden kullanıcı adının kayıtlı olup olmadığı anlaşılamaz.
+const DUMMY_PASSWORD_SALT = "00000000000000000000000000000000";
+const DUMMY_PASSWORD_ITERATIONS = 100000;
 
 async function userLogin(request, env) {
   let body;
@@ -425,25 +514,158 @@ async function userLogin(request, env) {
   } catch {
     return json({ error: "invalid_json" }, 400);
   }
+  const clientIp = getClientIp(request);
+  if (await isRateLimited(env, clientIp)) {
+    return json({ error: "rate_limited" }, 429);
+  }
   const username = String(body && body.username || "").trim();
   const password = String(body && body.password || "");
   if (!username || !password) return json({ error: "invalid_payload" }, 400);
   const user = await env.DB.prepare(
-    "SELECT id, username, password_hash, password_salt, role FROM users WHERE username = ?1"
+    "SELECT id, username, password_hash, password_salt, password_iterations, role FROM users WHERE username = ?1"
   ).bind(username).first();
-  if (!user) return json({ error: "invalid_credentials" }, 401);
-  const { hash } = await hashPassword(password, user.password_salt);
-  if (!(await secureEqual(hash, user.password_hash))) {
+  if (!user) {
+    // Var olmayan kullanıcı için de gerçek bir PBKDF2 türetmesi çalıştır —
+    // yoksa yanıt süresi kullanıcı adının var/yok olduğunu ele verir.
+    await hashPassword(password, DUMMY_PASSWORD_SALT, DUMMY_PASSWORD_ITERATIONS);
+    await recordLoginFailure(env, clientIp);
     return json({ error: "invalid_credentials" }, 401);
   }
-  const token = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+  const { hash } = await hashPassword(password, user.password_salt, user.password_iterations || 100000);
+  if (!(await secureEqual(hash, user.password_hash))) {
+    await recordLoginFailure(env, clientIp);
+    return json({ error: "invalid_credentials" }, 401);
+  }
+  await clearLoginAttempts(env, clientIp);
+  if ((user.password_iterations || 100000) < PBKDF2_ITERATIONS) {
+    // Şifre doğru girildi — bu fırsatta hash'i güncel iterasyon sayısına yükselt.
+    const upgraded = await hashPassword(password);
+    await env.DB.prepare(
+      "UPDATE users SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4"
+    ).bind(upgraded.hash, upgraded.salt, upgraded.iterations, user.id).run();
+  }
+  const purpose = body && body.purpose === "console" ? "console" : null;
   const nowIso = new Date().toISOString();
+  if (!purpose && (user.role === "admin" || user.role === "editor")) {
+    // Yazma yetkili hiyerarşi: yönetici > editör. Yönetici GERÇEKTEN açıkken
+    // (son birkaç dakika içinde "buradayım" sinyali göndermiş) hiç kimse
+    // (başka bir yönetici ya da bir editör) giriş yapamaz — girişi tamamen
+    // reddedip net bir uyarı veriyoruz. Uygulama penceresi kapatılınca
+    // sunucudaki kayıt silinmediği için (30 günlük "beni hatırla" süresi)
+    // salt "süresi dolmamış" değil, "son görülme" zamanına bakılıyor.
+    const activeSince = new Date(Date.now() - SESSION_ACTIVE_WINDOW_MS).toISOString();
+    const activeAdmin = await env.DB.prepare(
+      "SELECT username FROM user_sessions WHERE role = 'admin' AND (purpose IS NULL OR purpose != 'console') AND expires_at > ?1 AND last_seen_at >= ?2 LIMIT 1"
+    ).bind(nowIso, activeSince).first();
+    if (activeAdmin) {
+      if (user.role === "admin" && activeAdmin.username === user.username) {
+        return json({ error: "already_logged_in" }, 409);
+      }
+      return json({ error: "admin_active" }, 409);
+    }
+    // Yönetici pasifse (ya da hiç yoksa): yönetici girişi tüm editör
+    // oturumlarını düşürür; editör girişi ise sadece diğer editörleri düşürür.
+    // Görüntüleyiciler zaten veri değiştiremediği için hem atılmazlar hem de
+    // kimseyi atmazlar.
+    const victims = await env.DB.prepare(
+      "SELECT token FROM user_sessions WHERE role = 'editor' AND (purpose IS NULL OR purpose != 'console')"
+    ).all();
+    await recordRevocations(env, (victims.results || []).map(r => r.token), "other_login");
+    await env.DB.prepare(
+      "DELETE FROM user_sessions WHERE role IN ('admin','editor') AND (purpose IS NULL OR purpose != 'console')"
+    ).run();
+  }
+  const token = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
   await env.DB.prepare(`
-    INSERT INTO user_sessions (token, user_id, username, role, created_at, expires_at)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-  `).bind(token, user.id, user.username, user.role, nowIso, expiresAt).run();
+    INSERT INTO user_sessions (token, user_id, username, role, created_at, expires_at, last_seen_at, purpose)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?5, ?7)
+  `).bind(token, user.id, user.username, user.role, nowIso, expiresAt, purpose).run();
   return json({ token, username: user.username, role: user.role, expiresAt });
+}
+
+const REVOCATION_REASON_TEXT = {
+  other_login: "Hesabınızla başka bir yerden giriş yapıldığı için oturumunuz kapatıldı.",
+  admin_kick: "Yönetici tarafından oturumunuz kapatıldı.",
+};
+
+async function recordRevocations(env, tokens, reason) {
+  if (!tokens.length) return;
+  const nowIso = new Date().toISOString();
+  const pruneBefore = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const statements = tokens.map(token =>
+    env.DB.prepare(
+      "INSERT INTO session_revocations (token, reason, revoked_at) VALUES (?1, ?2, ?3) " +
+      "ON CONFLICT(token) DO UPDATE SET reason = excluded.reason, revoked_at = excluded.revoked_at"
+    ).bind(token, reason, nowIso)
+  );
+  statements.push(env.DB.prepare("DELETE FROM session_revocations WHERE revoked_at < ?1").bind(pruneBefore));
+  await env.DB.batch(statements);
+}
+
+async function userWhoami(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid_json" }, 400);
+  }
+  const token = body && body.sessionToken;
+  const session = await getSession(env, token);
+  if (!session) {
+    const revocation = token
+      ? await env.DB.prepare("SELECT reason FROM session_revocations WHERE token = ?1").bind(token).first()
+      : null;
+    const reasonCode = revocation ? revocation.reason : null;
+    return json({
+      error: "session_expired",
+      reason: reasonCode,
+      reasonText: REVOCATION_REASON_TEXT[reasonCode] || "Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.",
+    }, 401);
+  }
+  return json({ username: session.username, role: session.role });
+}
+
+async function userSessions(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid_json" }, 400);
+  }
+  const auth = await requireSession(request, env, body, "admin");
+  if (auth.error) return auth.error;
+  const nowIso = new Date().toISOString();
+  const activeSince = new Date(Date.now() - SESSION_ACTIVE_WINDOW_MS).toISOString();
+  const { results } = await env.DB.prepare(
+    `SELECT username, role, created_at, expires_at, last_seen_at FROM user_sessions
+     WHERE expires_at > ?1 AND (purpose IS NULL OR purpose != 'console') AND last_seen_at >= ?2
+     ORDER BY CASE role WHEN 'admin' THEN 2 WHEN 'editor' THEN 1 ELSE 0 END DESC, created_at ASC`
+  ).bind(nowIso, activeSince).all();
+  return json({ sessions: results || [] });
+}
+
+async function userKick(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "invalid_json" }, 400);
+  }
+  const auth = await requireSession(request, env, body, "admin");
+  if (auth.error) return auth.error;
+  const username = String(body.username || "").trim();
+  if (!username) return json({ error: "invalid_payload" }, 400);
+  // Kendi konsol oturumunu ve kendi token'ını asla silme — aksi halde işlemi
+  // yapan yönetici de kendini dışarı atmış olur.
+  const victims = await env.DB.prepare(
+    "SELECT token FROM user_sessions WHERE username = ?1 AND (purpose IS NULL OR purpose != 'console') AND token != ?2"
+  ).bind(username, auth.session.token).all();
+  await recordRevocations(env, (victims.results || []).map(r => r.token), "admin_kick");
+  await env.DB.prepare(
+    "DELETE FROM user_sessions WHERE username = ?1 AND (purpose IS NULL OR purpose != 'console') AND token != ?2"
+  ).bind(username, auth.session.token).run();
+  return json({ ok: true });
 }
 
 async function userLogout(request, env) {
@@ -489,12 +711,12 @@ async function userCreate(request, env) {
   if (!username || password.length < 6) return json({ error: "invalid_payload" }, 400);
   const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?1").bind(username).first();
   if (existing) return json({ error: "username_taken" }, 409);
-  const { hash, salt } = await hashPassword(password);
+  const { hash, salt, iterations } = await hashPassword(password);
   const nowIso = new Date().toISOString();
   await env.DB.prepare(`
-    INSERT INTO users (username, password_hash, password_salt, role, created_at, created_by)
-    VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-  `).bind(username, hash, salt, role, nowIso, auth.session.username).run();
+    INSERT INTO users (username, password_hash, password_salt, password_iterations, role, created_at, created_by)
+    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+  `).bind(username, hash, salt, iterations, role, nowIso, auth.session.username).run();
   return json({ ok: true });
 }
 
@@ -513,95 +735,6 @@ async function userDelete(request, env) {
   await env.DB.prepare("DELETE FROM users WHERE username = ?1").bind(username).run();
   await env.DB.prepare("DELETE FROM user_sessions WHERE username = ?1").bind(username).run();
   return json({ ok: true });
-}
-
-async function acquireLock(request, env) {
-  if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "invalid_json" }, 400);
-  }
-  const { token, username, hostname, leaseMs } = body || {};
-  if (!token || !leaseMs) return json({ error: "invalid_payload" }, 400);
-  if (body && body.sessionToken) {
-    const auth = await requireSession(request, env, body, "editor");
-    if (auth.error) return auth.error;
-  }
-  const nowIso = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + Number(leaseMs)).toISOString();
-
-  const result = await env.DB.prepare(`
-    UPDATE app_lock
-    SET token = ?1, username = ?2, hostname = ?3, acquired_at = ?4, renewed_at = ?4, lease_ms = ?5, expires_at = ?6
-    WHERE id = 1 AND (token IS NULL OR expires_at IS NULL OR expires_at < ?4 OR token = ?1)
-  `).bind(token, username || null, hostname || null, nowIso, Number(leaseMs), expiresAt).run();
-
-  if (!result.meta || result.meta.changes === 0) {
-    const lock = await env.DB.prepare(
-      "SELECT username, hostname, expires_at FROM app_lock WHERE id = 1"
-    ).first();
-    return json({
-      acquired: false,
-      lock: { username: lock && lock.username, hostname: lock && lock.hostname, expiresAt: lock && lock.expires_at },
-    }, 409);
-  }
-  return json({ acquired: true, expiresAt });
-}
-
-async function heartbeatLock(request, env) {
-  if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "invalid_json" }, 400);
-  }
-  const { token, leaseMs } = body || {};
-  if (!token || !leaseMs) return json({ error: "invalid_payload" }, 400);
-  const nowIso = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + Number(leaseMs)).toISOString();
-  const result = await env.DB.prepare(`
-    UPDATE app_lock SET renewed_at = ?1, expires_at = ?2 WHERE id = 1 AND token = ?3
-  `).bind(nowIso, expiresAt, token).run();
-  if (!result.meta || result.meta.changes === 0) {
-    return json({ renewed: false }, 409);
-  }
-  return json({ renewed: true, expiresAt });
-}
-
-async function releaseLock(request, env) {
-  if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    body = {};
-  }
-  const token = body && body.token;
-  if (token) {
-    await env.DB.prepare(`
-      UPDATE app_lock SET token = NULL, username = NULL, hostname = NULL, acquired_at = NULL, renewed_at = NULL, lease_ms = NULL, expires_at = NULL
-      WHERE id = 1 AND token = ?1
-    `).bind(token).run();
-  }
-  return json({ released: true });
-}
-
-async function lockStatus(request, env) {
-  if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
-  const lock = await env.DB.prepare(
-    "SELECT token, username, hostname, expires_at FROM app_lock WHERE id = 1"
-  ).first();
-  const nowIso = new Date().toISOString();
-  const held = Boolean(lock && lock.token && lock.expires_at && lock.expires_at >= nowIso);
-  return json({
-    held,
-    username: held ? lock.username : null,
-    hostname: held ? lock.hostname : null,
-    expiresAt: held ? lock.expires_at : null,
-  });
 }
 
 function isValidPlan(plan) {
@@ -623,11 +756,18 @@ function isValidPlan(plan) {
 }
 
 async function login(request, env) {
+  const clientIp = getClientIp(request);
+  const identifier = `viewer:${clientIp}`;
+  if (await isRateLimited(env, identifier)) {
+    return html(loginPage("Çok fazla başarısız deneme yapıldı. Lütfen biraz sonra tekrar deneyin."), 429);
+  }
   const form = await request.formData();
   const password = String(form.get("password") || "");
   if (!(await secureEqual(password, env.VIEWER_PASSWORD || ""))) {
+    await recordLoginFailure(env, identifier);
     return html(loginPage("Şifre hatalı."), 401);
   }
+  await clearLoginAttempts(env, identifier);
   const expires = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
   const body = `v1.${expires}`;
   const signature = await sign(body, env.SESSION_SECRET);
@@ -857,6 +997,111 @@ function renderHistoryResults(){
 loadPlan().catch(()=>{document.getElementById("content").innerHTML='<div class="empty">Plan yüklenemedi. Sayfayı yenileyin.</div>'});
 setInterval(()=>{if(currentView==='plan')loadPlan().catch(()=>{});},15000);
 </script></body></html>`;
+}
+
+function adminPage() {
+  return `<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kenan Metal · Oturum Yönetimi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#eef2f6;color:#17212b;font:16px system-ui,-apple-system,Segoe UI,sans-serif;padding:20px}
+.card{width:min(100%,480px);margin:0 auto;background:#fff;border:1px solid #dce4ea;border-radius:18px;box-shadow:0 18px 50px #17212b1c;padding:24px}
+.brand{font-size:13px;font-weight:800;letter-spacing:.12em;color:#2f6f65;text-transform:uppercase}h1{font-size:22px;margin:8px 0 18px}
+label{display:block;font-size:13px;font-weight:750;margin-bottom:7px}input{width:100%;border:1px solid #bdcbd4;border-radius:10px;font:inherit;padding:12px 13px;outline:none;margin-bottom:12px}
+button{border:0;border-radius:10px;background:#2f6f65;color:#fff;font:inherit;font-weight:800;padding:11px 14px;cursor:pointer}
+button.kick{background:#be123c;padding:8px 12px;font-size:13px}
+.error{background:#fff1f2;color:#be123c;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+.success{background:#f0fdf4;color:#15803d;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #eef2f6}
+.row:last-child{border-bottom:0}
+.who{font-weight:750}.role{color:#64748b;font-size:13px}
+.hidden{display:none}
+</style></head><body>
+<main class="card">
+  <div class="brand">Kenan Metal</div><h1>Oturum Yönetimi</h1>
+  <div id="loginBox">
+    <div id="loginError" class="error hidden"></div>
+    <label for="username">Kullanıcı adı</label><input id="username" autocomplete="username">
+    <label for="password">Şifre</label><input id="password" type="password" autocomplete="current-password">
+    <button onclick="doLogin()">Giriş yap</button>
+  </div>
+  <div id="sessionBox" class="hidden">
+    <div id="sessionError" class="error hidden"></div>
+    <div id="sessionSuccess" class="success hidden"></div>
+    <div id="sessionList">Yükleniyor…</div>
+    <button style="margin-top:16px;background:#64748b" onclick="doLogout()">Çıkış yap</button>
+  </div>
+</main>
+<script>
+let token = localStorage.getItem('adminToken') || '';
+function showError(id, message) {
+  const el = document.getElementById(id);
+  document.getElementById('sessionSuccess').classList.add('hidden');
+  el.textContent = message; el.classList.remove('hidden');
+}
+function showSuccess(message) {
+  document.getElementById('sessionError').classList.add('hidden');
+  const el = document.getElementById('sessionSuccess');
+  el.textContent = message; el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 4000);
+}
+async function doLogin() {
+  document.getElementById('loginError').classList.add('hidden');
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const response = await fetch('/api/users/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password, purpose: 'console' }) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.token) { showError('loginError', 'Giriş başarısız.'); return; }
+  if (data.role !== 'admin') {
+    fetch('/api/users/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionToken: data.token }) }).catch(() => {});
+    showError('loginError', 'Bu sayfa sadece yöneticiler içindir.');
+    return;
+  }
+  token = data.token; localStorage.setItem('adminToken', token);
+  document.getElementById('loginBox').classList.add('hidden');
+  document.getElementById('sessionBox').classList.remove('hidden');
+  loadSessions();
+}
+async function doLogout() {
+  await fetch('/api/users/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionToken: token }) }).catch(() => {});
+  token = ''; localStorage.removeItem('adminToken');
+  document.getElementById('sessionBox').classList.add('hidden');
+  document.getElementById('loginBox').classList.remove('hidden');
+}
+async function loadSessions() {
+  const response = await fetch('/api/users/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionToken: token }) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) { doLogout(); return; }
+  const roleLabel = { admin: 'Yönetici', editor: 'Düzenleyici', viewer: 'Görüntüleyici' };
+  const list = document.getElementById('sessionList');
+  list.innerHTML = '';
+  const sessions = data.sessions || [];
+  if (!sessions.length) { list.innerHTML = '<div class="role">Aktif oturum yok.</div>'; return; }
+  sessions.forEach(s => {
+    const row = document.createElement('div'); row.className = 'row';
+    const info = document.createElement('div');
+    const who = document.createElement('div'); who.className = 'who'; who.textContent = s.username;
+    const role = document.createElement('div'); role.className = 'role'; role.textContent = roleLabel[s.role] || s.role;
+    info.appendChild(who); info.appendChild(role);
+    const btn = document.createElement('button'); btn.className = 'kick'; btn.textContent = 'Çıkış yaptır';
+    btn.addEventListener('click', () => kick(s.username));
+    row.appendChild(info); row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+async function kick(username) {
+  const response = await fetch('/api/users/kick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionToken: token, username }) });
+  if (!response.ok) { showError('sessionError', 'İşlem başarısız.'); return; }
+  showSuccess('"' + username + '" oturumu kapatıldı.');
+  loadSessions();
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'})[c]);
+}
+if (token) { document.getElementById('loginBox').classList.add('hidden'); document.getElementById('sessionBox').classList.remove('hidden'); loadSessions(); }
+setInterval(() => { if (token) loadSessions(); }, 20000);
+</script>
+</body></html>`;
 }
 
 function escapeHtml(value) {

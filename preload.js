@@ -5,7 +5,6 @@ contextBridge.exposeInMainWorld('networkStore', {
     load: () => ipcRenderer.invoke('network-load'),
     save: (data) => ipcRenderer.invoke('network-save', data),
     getStatus: () => ipcRenderer.invoke('network-status'),
-    releaseLock: () => ipcRenderer.invoke('network-release-lock'),
     listBackups: () => ipcRenderer.invoke('network-list-backups'),
     loadBackup: (filename) => ipcRenderer.invoke('network-load-backup', filename),
     uploadCloudPlan: (plan) => ipcRenderer.invoke('cloud-plan-upload', plan),
@@ -23,4 +22,5 @@ contextBridge.exposeInMainWorld('authStore', {
     listUsers: () => ipcRenderer.invoke('auth-list-users'),
     createUser: (username, password, role) => ipcRenderer.invoke('auth-create-user', { username, password, role }),
     deleteUser: (username) => ipcRenderer.invoke('auth-delete-user', username),
+    onForcedLogout: (callback) => ipcRenderer.on('auth-forced-logout', (event, reasonText) => callback(reasonText)),
 });

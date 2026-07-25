@@ -1,1 +1,1 @@
-- Güncelleme ekranındaki not kutusunda kaydırma hâlâ çalışmıyor ve pencereyi sürüklüyordu; sürüklenebilir alan artık sadece üst başlık şeridiyle sınırlandı, not kutusu tamamen bağımsız kaydırılabiliyor.
+- Uygulama her açılışta gerçek bir çakışma yokken de "başka bir oturum kaydetti" uyarısı gösteriyordu; bu sahte uyarı düzeltildi.

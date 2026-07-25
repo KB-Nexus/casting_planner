@@ -4898,7 +4898,7 @@
                 <div class="stock-dashboard-title">SLOT SONU STOK</div>
                 <div class="stock-base-time">
                     <label for="stockPreviewSlot">Kaçıncı slota kadar</label>
-                    <select id="stockPreviewSlot" onchange="updateSlotStockPreview()">
+                    <select id="stockPreviewSlot" onchange="updateSlotStockPreview(); saveStockDashboardState();">
                         <option>Planı oluştur</option>
                     </select>
                 </div>
@@ -4910,7 +4910,7 @@
                 <div class="stock-dashboard-title">STOK SİMÜLASYONU</div>
                 <div class="stock-base-time">
                     <label for="stockSimSlot">Slota kadar KM dahil</label>
-                    <select id="stockSimSlot" onchange="renderStockSimDashboard()">
+                    <select id="stockSimSlot" onchange="renderStockSimDashboard(); saveStockDashboardState();">
                         <option value="">Dahil etme</option>
                     </select>
                 </div>
@@ -4927,6 +4927,16 @@
                 <div class="confirm-buttons">
                     <button class="confirm-btn-no viewer-allowed" id="confirmNo">Hayır</button>
                     <button class="confirm-btn-yes viewer-allowed" id="confirmYes">Evet</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="confirm-overlay" id="forcedLogoutOverlay" style="z-index:200000;">
+            <div class="confirm-box">
+                <p style="font-weight:800;margin:0 0 8px;">Oturum kapatıldı</p>
+                <p id="forcedLogoutMessage"></p>
+                <div class="confirm-buttons">
+                    <button class="confirm-btn-yes viewer-allowed" id="forcedLogoutOk">Tamam</button>
                 </div>
             </div>
         </div>
@@ -5372,10 +5382,6 @@
             recordUndoCheckpoint();
         }
 
-        function reorderCastingsWithSlotPlanFirst() {
-            // Artık kullanılmıyor
-        }
-
         function getActiveOvens() {
             return [0,1,2].filter(i => !closedOvens.includes(i));
         }
@@ -5639,8 +5645,6 @@
         function loadPendingOrders() {
             try {
                 pendingOrders = JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || "[]");
-                const customers = pendingOrders.filter(o => o.customer && !o.customer.startsWith('KM'));
-                console.log(`[MÜŞTERİ_DEBUG] loadPendingOrders: ${pendingOrders.length} sipariş yüklendi, müşteri=${customers.map(o=>`${o.customer}@slot${o.assignedSlot}`).join(',') || 'YOK'}`);
             } catch (error) {
                 pendingOrders = [];
                 console.warn("Siparisler yuklenemedi", error);
@@ -5674,8 +5678,6 @@
         function savePendingOrders() {
             // Yalnız otomatik KM satırları geçicidir; manuel müşteri satırları daima kalıcıdır.
             const toSave = getPersistablePendingOrders();
-            const customers = toSave.filter(o => o.customer && !o.customer.startsWith('KM'));
-            console.log(`[MÜŞTERİ_DEBUG] savePendingOrders: ${toSave.length} kaydedildi, müşteri=${customers.map(o=>`${o.customer}@slot${o.assignedSlot}`).join(',') || 'YOK'}`, new Error().stack.split('\n')[2]);
             localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(toSave));
             recordUndoCheckpoint();
         }
@@ -6298,6 +6300,7 @@
         }
 
         function saveCustomerMaxLengths() {
+            if (currentUser && currentUser.role === "viewer") return;
             customerMaxLengths = {};
             CUSTOMER_DIAMETERS.forEach(d => {
                 const input = document.getElementById(`customerMaxLength${d}`);
@@ -8197,7 +8200,7 @@
                 card.innerHTML = `
                     <div class="pending-order-main">
                         <span class="pending-order-index">${index + 1}</span>
-                        <strong>${getOrderLabel(order)}</strong>
+                        <strong>${escapeHtml(getOrderLabel(order))}</strong>
                     </div>
                     ${buildPendingOrderAnalysisEditor(order)}
                     <span>Sürükle veya slot seçerek ata</span>
@@ -10590,7 +10593,7 @@
                 }
                 
                 const customerText = casting.customer
-                    ? `${casting.orderCode ? casting.orderCode + " - " : ""}${casting.customer}`
+                    ? escapeHtml(`${casting.orderCode ? casting.orderCode + " - " : ""}${casting.customer}`)
                     : "";
                 const isManualFreeCustomerSlot = currentPlannerPage === "manual" && casting.type === "customer" && !assignedOrder;
                 const customerCellHtml = isKm
@@ -10881,7 +10884,7 @@
             const simSelect = document.getElementById("stockSimSlot");
             [select, simSelect].forEach((el, idx) => {
                 if (!el) return;
-                const previousValue = el.value;
+                const rawPrevious = el.value;
                 el.innerHTML = idx === 1 ? '<option value="">Dahil etme</option>' : "";
                 if (castings.length === 0) {
                     if (idx === 0) el.innerHTML = '<option>Planı oluştur</option>';
@@ -10893,6 +10896,16 @@
                     opt.text = `Slot ${c.slotNumber}`;
                     el.appendChild(opt);
                 });
+                const isValidRaw = rawPrevious === "" || castings.some(c => String(c.slotNumber) === rawPrevious);
+                let previousValue = isValidRaw ? rawPrevious : "";
+                if (!previousValue) {
+                    const savedValue = stockDashboardSavedState
+                        ? (idx === 0 ? stockDashboardSavedState.previewSlot : stockDashboardSavedState.simSlot)
+                        : undefined;
+                    if (savedValue !== undefined && (savedValue === "" || castings.some(c => String(c.slotNumber) === savedValue))) {
+                        previousValue = savedValue;
+                    }
+                }
                 if (previousValue && (previousValue === "" || castings.some(c => String(c.slotNumber) === previousValue))) {
                     el.value = previousValue;
                 } else if (idx === 0) {
@@ -10901,6 +10914,7 @@
             });
             updateSlotStockPreview();
             renderStockSimDashboard();
+            saveStockDashboardState();
         }
 
         function getCurrentStockAmount(diameter, now = new Date()) {
@@ -11126,6 +11140,37 @@
 
         const stockSimCounts = {};
         const stockExtraDays = {};
+        const STOCK_DASHBOARD_STATE_KEY = "stockDashboardStateV1";
+        let stockDashboardSavedState = null;
+
+        function loadStockDashboardState() {
+            try {
+                stockDashboardSavedState = JSON.parse(localStorage.getItem(STOCK_DASHBOARD_STATE_KEY) || "null");
+            } catch (error) {
+                stockDashboardSavedState = null;
+            }
+            if (stockDashboardSavedState) {
+                Object.assign(stockExtraDays, stockDashboardSavedState.extraDays || {});
+                Object.assign(stockSimCounts, stockDashboardSavedState.simCounts || {});
+            }
+        }
+
+        function saveStockDashboardState() {
+            if (!castings || castings.length === 0) return;
+            const previewSelect = document.getElementById("stockPreviewSlot");
+            const simSelect = document.getElementById("stockSimSlot");
+            stockDashboardSavedState = {
+                extraDays: stockExtraDays,
+                simCounts: stockSimCounts,
+                previewSlot: previewSelect ? previewSelect.value : "",
+                simSlot: simSelect ? simSelect.value : ""
+            };
+            try {
+                localStorage.setItem(STOCK_DASHBOARD_STATE_KEY, JSON.stringify(stockDashboardSavedState));
+            } catch (error) {
+                console.warn("Stok panel durumu kaydedilemedi", error);
+            }
+        }
 
         function changeStockExtra(diameter, delta) {
             const current = stockExtraDays[diameter] || 0;
@@ -11133,6 +11178,7 @@
             updateStockDashboard();
             updateSlotStockPreview();
             renderStockSimDashboard();
+            saveStockDashboardState();
         }
 
         function getStockExtraAmount(diameter) {
@@ -11145,6 +11191,7 @@
             const current = parseInt(stockSimCounts[diameter], 10) || 0;
             stockSimCounts[diameter] = Math.max(0, current + delta);
             renderStockSimDashboard();
+            saveStockDashboardState();
         }
 
         function renderStockSimDashboard() {
@@ -13140,9 +13187,14 @@
             if (e.ctrlKey && e.key === '0') { e.preventDefault(); applyZoom(1); }
         });
 
-        // Polling yok — lock sistemi sayesinde iki PC aynı anda çalışamaz.
-        // Startup sync yeterli: PC açıldığında ağdan en güncel veriyi çeker.
+        // Sürekli polling yok: tek-yazar garantisi artık dosya kilidiyle değil,
+        // login sırasında eski editör/admin oturumunun sunucu tarafından
+        // düşürülmesiyle sağlanıyor (bkz. cloud/src/worker.js userLogin).
+        // Düşürülen taraf en geç 30 saniye içinde (main.js checkSessionOnce)
+        // bunu fark edip giriş ekranına döner. Startup sync bu yüzden yeterli.
         function startPeriodicSync() { /* no-op */ }
+
+        let versionConflictPromptOpen = false;
 
         async function syncToNetwork() {
             if (!window.networkStore) return;
@@ -13163,15 +13215,25 @@
                         const t = info.time ? new Date(info.time).toLocaleTimeString('tr-TR') : '';
                         setNetworkStatus('error', `Kilitli: ${info.username || '?'}@${info.hostname || '?'} (${t})`);
                     } else if (result.reason === 'version_conflict') {
-                        // Beklenmedik durum: kilit sistemi normalde tek yazarı garanti eder.
-                        // Ana süreç sunucudaki güncel sürüm numarasını kendi içinde
-                        // güncelledi; yerel veriyi bozmadan kaydı kısa süre sonra tekrar dener.
-                        setNetworkStatus('warn', 'Çakışma tespit edildi, yeniden deneniyor');
-                        if (networkSyncDebounceTimer) clearTimeout(networkSyncDebounceTimer);
-                        networkSyncDebounceTimer = setTimeout(() => {
-                            networkSyncDebounceTimer = null;
-                            syncToNetwork();
-                        }, 1000);
+                        // Başka bir oturum bu arada kaydetmiş: yerel veriyi körü
+                        // körüne tekrar göndermek, o değişikliği sessizce ezer.
+                        // Bunun yerine kullanıcıyı uyarıp sayfayı yenilemesini
+                        // isteriz — yenileme sunucudaki güncel veriyi çeker.
+                        setNetworkStatus('error', 'Çakışma: başka bir oturum kaydetti');
+                        if (networkSyncDebounceTimer) { clearTimeout(networkSyncDebounceTimer); networkSyncDebounceTimer = null; }
+                        if (!versionConflictPromptOpen) {
+                            versionConflictPromptOpen = true;
+                            showConfirm(
+                                "Bu planı aynı anda başka bir oturum da kaydetti. Devam ederseniz o değişiklikler kaybolabilir. " +
+                                "Güncel veriyi almak için sayfayı şimdi yenilemek ister misiniz?"
+                            ).then(confirmed => {
+                                if (confirmed) {
+                                    location.reload();
+                                } else {
+                                    versionConflictPromptOpen = false;
+                                }
+                            });
+                        }
                     } else {
                         setNetworkStatus('error', 'Kayıt hatası');
                     }
@@ -13183,19 +13245,30 @@
             }
         }
 
+        // generatePlan() (ve dolayısıyla savePlannerSettings vb.) uygulama
+        // açılışında syncFromNetwork()'ün sunucudan gerçek sürüm numarasını
+        // çekmesinden ÖNCE çalışıyor. O ana kadar bir kayıt denemesi
+        // lastKnownStateVersion=0 ile gider ve sunucudaki gerçek sürümle
+        // çakışıp sahte bir "başka oturum kaydetti" uyarısına yol açar.
+        // Bu yüzden ilk ağ senkronizasyonu bitene kadar sunucuya yazma
+        // ertelenir; yerel kayıt (localStorage) zaten normal şekilde oluyor.
+        let initialNetworkSyncDone = false;
+
         function scheduleSyncToNetwork() {
             _lastLocalWriteTs = Date.now();
             localStorage.setItem(LOCAL_LAST_MODIFIED_KEY, String(_lastLocalWriteTs));
-            if (networkSyncDebounceTimer) clearTimeout(networkSyncDebounceTimer);
-            networkSyncDebounceTimer = setTimeout(() => {
-                networkSyncDebounceTimer = null;
-                syncToNetwork();
-            }, 300);
+            if (initialNetworkSyncDone) {
+                if (networkSyncDebounceTimer) clearTimeout(networkSyncDebounceTimer);
+                networkSyncDebounceTimer = setTimeout(() => {
+                    networkSyncDebounceTimer = null;
+                    syncToNetwork();
+                }, 300);
+            }
             scheduleCloudPlanSync();
         }
 
         window.addEventListener('beforeunload', () => {
-            if (window.networkStore) {
+            if (window.networkStore && initialNetworkSyncDone) {
                 syncToNetwork();
             }
         });
@@ -13360,6 +13433,32 @@
             if (auditBtn) auditBtn.style.display = isAdmin ? "" : "none";
         }
 
+        // "pointer-events:none" sadece fare ile tıklamayı engeller; Tab ile
+        // odaklanıp klavyeden yazmayı ya da yapıştırmayı engellemez. Bu yüzden
+        // görüntüleyici modunda izinli olmayan tüm form elemanlarına klavye
+        // girişini de burada merkezi olarak engelliyoruz (dinamik olarak
+        // oluşturulan elemanlar için de geçerli olsun diye document üzerinde
+        // capture aşamasında dinleniyor).
+        const VIEWER_ALLOWED_SELECTOR = ".viewer-allowed, .customer-tab, .customer-drawer-close, " +
+            "#stockPreviewSlot, #stockPreviewSlot *, #stockSimSlot, #stockSimSlot *, " +
+            ".stock-sim-counter, .stock-sim-counter *, #forecastUntil, #stockNeedUntil, " +
+            "#castingForecast .date-step-btn, #stockNeedDashboard .date-step-btn, " +
+            "#loginUsername, #loginPassword, #loginRemember";
+        function isViewerBlockedTarget(el) {
+            if (!document.body.classList.contains("viewer-mode")) return false;
+            if (!(el instanceof HTMLElement)) return false;
+            if (!["INPUT", "SELECT", "TEXTAREA", "BUTTON"].includes(el.tagName)) return false;
+            return !el.closest(VIEWER_ALLOWED_SELECTOR);
+        }
+        ["keydown", "paste", "drop"].forEach(eventName => {
+            document.addEventListener(eventName, event => {
+                if (isViewerBlockedTarget(event.target)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            }, true);
+        });
+
         async function handleLoginSubmit(event) {
             event.preventDefault();
             const username = document.getElementById("loginUsername").value.trim();
@@ -13377,6 +13476,8 @@
                         invalid_credentials: "Kullanıcı adı veya şifre hatalı.",
                         not_configured: "Bulut bağlantı ayarları bulunamadı.",
                         connection_error: "İnternete ulaşılamadı. Bağlantınızı kontrol edin.",
+                        already_logged_in: "Bu yönetici hesabı başka bir bilgisayarda zaten açık. Önce oradan çıkış yapın veya /admin konsolundan o oturumu kapatın.",
+                        admin_active: "Yönetici oturumu başka bir bilgisayarda açık olduğu için giriş yapamazsınız. Yönetici çıkış yapana veya /admin konsolundan çıkarılana kadar bekleyin.",
                     };
                     errorBox.textContent = (result && messages[result.reason]) || "Giriş yapılamadı, tekrar deneyin.";
                     errorBox.style.display = "block";
@@ -13401,6 +13502,31 @@
             if (!await showConfirm("Çıkış yapmak istediğinize emin misiniz?")) return;
             await window.authStore.logout();
             location.reload();
+        }
+
+        function showForcedLogoutModal(reasonText) {
+            const overlay = document.getElementById("forcedLogoutOverlay");
+            const msg = document.getElementById("forcedLogoutMessage");
+            const btnOk = document.getElementById("forcedLogoutOk");
+            msg.textContent = reasonText || "Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.";
+            overlay.classList.add("visible");
+            const close = () => {
+                overlay.classList.remove("visible");
+                btnOk.removeEventListener("click", onOk);
+                document.removeEventListener("keydown", onKey);
+                location.reload();
+            };
+            const onOk = () => close();
+            const onKey = (e) => { if (e.key === "Enter" || e.key === "Escape") close(); };
+            btnOk.addEventListener("click", onOk);
+            document.addEventListener("keydown", onKey);
+            btnOk.focus();
+        }
+
+        if (window.authStore && window.authStore.onForcedLogout) {
+            window.authStore.onForcedLogout((reasonText) => {
+                showForcedLogoutModal(reasonText);
+            });
         }
 
         window.addEventListener('load', async () => {
@@ -13433,6 +13559,7 @@
             }
             initializeOrderBoardHtml();
             loadPlannerSettings();
+            loadStockDashboardState();
             const maxSlotsDisplay = document.getElementById("maxSlotsDisplay");
             if (maxSlotsDisplay) maxSlotsDisplay.textContent = MAX_SLOTS;
             updateAutoStockPlanningUi();
@@ -13461,6 +13588,7 @@
 
             initZoom();
             syncFromNetwork().then(() => {
+                initialNetworkSyncDone = true;
                 reloadAllFromStorage();
                 startPeriodicSync();
             });

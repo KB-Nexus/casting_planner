@@ -1,18 +1,16 @@
-const { app, BrowserWindow, Menu, ipcMain, shell, dialog, screen } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, screen, safeStorage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 const fsp = require('fs').promises;
 const os = require('os');
-const crypto = require('crypto');
 
 // Yerel güvenlik ağı: bulut ulaşılamaz olduğunda elle kurtarma için son bilinen
 // iyi durumun pasif bir kopyası. Otomatik okunmaz, sadece yazılır.
 const LOCAL_BACKUP_DIR = 'C:\\apps\\casting-planner\\planner\\PlanlamaData2\\backups';
 const LOCAL_SAFETY_NET_MAX_DAILY_FILES = 7;
 
-const LOCK_LEASE_MS = 90 * 1000;
-const LOCK_HEARTBEAT_MS = 20 * 1000;
+const SESSION_CHECK_MS = 30 * 1000;
 const CLOUD_TIMEOUT_MS = 10000;
 const CLOUD_CONFIG_FILES = [
     path.join(app.getPath('userData'), 'cloud-plan.config.json'),
@@ -20,19 +18,33 @@ const CLOUD_CONFIG_FILES = [
 ];
 
 let mainWindow = null;
-let lockAcquired = false;
-let lockHeartbeatTimer = null;
 let lastKnownStateVersion = 0;
-const lockToken = crypto.randomUUID();
+let sessionCheckTimer = null;
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) app.quit();
 
 function getSessionFilePath() { return path.join(app.getPath('userData'), 'user-session.json'); }
 
+// Oturum token'ı diskte düz metin durmasın diye OS kullanıcı hesabına bağlı
+// safeStorage ile şifrelenir (Windows'ta DPAPI). Şifreleme kullanılamıyorsa
+// (ör. bazı Linux ortamları) düz metne geri düşülür — oturum yine çalışır,
+// sadece diskteki dosya korumasız kalır.
 function loadStoredSession() {
     try {
-        const parsed = JSON.parse(fs.readFileSync(getSessionFilePath(), 'utf8'));
+        const raw = fs.readFileSync(getSessionFilePath());
+        let jsonText;
+        if (safeStorage.isEncryptionAvailable()) {
+            try {
+                jsonText = safeStorage.decryptString(raw);
+            } catch {
+                // Eski (düz metin) formattan geçiş: şifresiz JSON olarak dene.
+                jsonText = raw.toString('utf8');
+            }
+        } else {
+            jsonText = raw.toString('utf8');
+        }
+        const parsed = JSON.parse(jsonText);
         if (parsed && parsed.token && parsed.expiresAt && new Date(parsed.expiresAt) > new Date()) return parsed;
     } catch { /* oturum dosyası yok veya bozuk */ }
     return null;
@@ -40,12 +52,21 @@ function loadStoredSession() {
 
 function saveStoredSession(session) {
     try {
-        if (session) fs.writeFileSync(getSessionFilePath(), JSON.stringify(session), 'utf8');
-        else if (fs.existsSync(getSessionFilePath())) fs.unlinkSync(getSessionFilePath());
+        if (session) {
+            const jsonText = JSON.stringify(session);
+            const toWrite = safeStorage.isEncryptionAvailable()
+                ? safeStorage.encryptString(jsonText)
+                : Buffer.from(jsonText, 'utf8');
+            fs.writeFileSync(getSessionFilePath(), toWrite);
+        } else if (fs.existsSync(getSessionFilePath())) {
+            fs.unlinkSync(getSessionFilePath());
+        }
     } catch { /* diske yazılamazsa oturum sadece bellekte kalır */ }
 }
 
-let currentSession = loadStoredSession();
+// safeStorage yalnızca app hazır olduktan sonra kullanılabilir; bu yüzden
+// gerçek yükleme app.whenReady() içinde yapılır (bkz. aşağıda).
+let currentSession = null;
 
 function getUsername() { return (currentSession && currentSession.username) || os.userInfo().username || 'bilinmeyen'; }
 function getHostname() { return os.hostname() || 'bilinmeyen'; }
@@ -61,141 +82,76 @@ function withTimeout(promise, ms) {
 // Bulut backend'ine (Cloudflare Worker) kimlik doğrulamalı istek atar.
 // Bağlantı hatalarını ve "yapılandırma yok" durumunu ayrı reason'larla döner,
 // böylece çağıranlar network_unavailable / not_configured'ı ayırt edebilir.
-async function cloudRequest(pathName, { method = 'GET', body } = {}) {
+async function cloudRequest(pathName, { method = 'GET', body, withSessionHeader = false, retryOnce = false } = {}) {
     const config = readCloudConfig();
     if (!config) return { ok: false, reason: 'not_configured' };
     try {
+        const headers = {
+            'Authorization': `Bearer ${config.uploadToken}`,
+            'Content-Type': 'application/json; charset=utf-8',
+        };
+        if (withSessionHeader && currentSession && currentSession.token) {
+            headers['X-Session-Token'] = currentSession.token;
+        }
         const response = await withTimeout(fetch(`${config.url}${pathName}`, {
             method,
-            headers: {
-                'Authorization': `Bearer ${config.uploadToken}`,
-                'Content-Type': 'application/json; charset=utf-8',
-            },
+            headers,
             body: body !== undefined ? JSON.stringify(body) : undefined,
         }), CLOUD_TIMEOUT_MS);
         let data = null;
         try { data = await response.json(); } catch { /* boş gövde olabilir */ }
         return { ok: response.ok, status: response.status, data };
     } catch (err) {
+        if (retryOnce) {
+            // Geçici bir bağlantı sorunu olabilir (ör. uyanma sonrası) — bir kez daha dene.
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            return cloudRequest(pathName, { method, body, withSessionHeader, retryOnce: false });
+        }
         return { ok: false, reason: 'connection_error', message: err.message };
     }
 }
 
-async function acquireRemoteLock() {
-    const result = await cloudRequest('/api/lock/acquire', {
-        method: 'POST',
-        body: { token: lockToken, username: getUsername(), hostname: getHostname(), leaseMs: LOCK_LEASE_MS },
-    });
-    if (result.reason) return result;
-    if (result.ok) {
-        lockAcquired = true;
-        startLockHeartbeat();
-        return { ok: true };
-    }
-    return { ok: false, reason: 'locked', lock: result.data && result.data.lock };
+// Yazma yetkili (admin/editor) oturumunun sunucuda hâlâ geçerli olup olmadığını
+// denetler. Başka bir yerden aynı rolle giriş yapılırsa sunucu bu oturumu
+// düşürür; burada tespit edip renderer'ı bilgilendirip giriş ekranına döneriz.
+function stopSessionCheck() {
+    if (sessionCheckTimer) clearInterval(sessionCheckTimer);
+    sessionCheckTimer = null;
 }
 
-async function checkAndAcquireLock() {
-    if (lockAcquired) return { ok: true };
-    return acquireRemoteLock();
-}
-
-function lockOwnerText(lock) {
-    if (!lock || typeof lock !== 'object') return 'Kullanıcı bilgisi okunamadı.';
-    const lines = [];
-    if (lock.username) lines.push(`Kullanıcı: ${lock.username}`);
-    if (lock.hostname) lines.push(`Bilgisayar: ${lock.hostname}`);
-    if (lock.expiresAt) lines.push(`Kilit süresi: ${new Date(lock.expiresAt).toLocaleString('tr-TR')}`);
-    return lines.length ? lines.join('\n') : 'Kullanıcı bilgisi okunamadı.';
-}
-
-function stopLockHeartbeat() {
-    if (lockHeartbeatTimer) clearInterval(lockHeartbeatTimer);
-    lockHeartbeatTimer = null;
-}
-
-function startLockHeartbeat() {
-    stopLockHeartbeat();
-    lockHeartbeatTimer = setInterval(async () => {
-        if (!lockAcquired) return;
-        const result = await cloudRequest('/api/lock/heartbeat', {
-            method: 'POST',
-            body: { token: lockToken, leaseMs: LOCK_LEASE_MS },
-        });
-        if (result.reason) {
-            // Geçici bağlantı sorunu — kilidi koru, bir sonraki denemede tekrar dene.
-            return;
-        }
-        if (!result.ok) {
-            // Sunucu kilidi başka birine vermiş veya süresi dolmuş.
-            lockAcquired = false;
-            stopLockHeartbeat();
-        }
-    }, LOCK_HEARTBEAT_MS);
-}
-
-async function releaseLock() {
-    if (!lockAcquired) return;
-    stopLockHeartbeat();
-    await cloudRequest('/api/lock/release', { method: 'POST', body: { token: lockToken } }).catch(() => {});
-    lockAcquired = false;
-}
-
-// Kapanışta kilidi bırakmayı dener; en fazla 3sn bekler, sonra kendini iptal
-// eder. Senkron HTTP mümkün olmadığı için app.quit() bu tamamlanana (veya
-// zaman aşımına) kadar 'before-quit' üzerinden ertelenir — aksi halde process
-// istek tamamlanmadan sonlanır ve kilit 90sn kira süresi dolana kadar takılı
-// kalır.
-async function releaseLockBeforeQuit() {
-    if (!lockAcquired) return;
-    stopLockHeartbeat();
-    lockAcquired = false;
+async function checkSessionOnce() {
+    // Her rol için pingleniyor: bu hem /admin oturum listesinde sadece
+    // gerçekten açık uygulamaların görünmesini sağlıyor (last_seen_at),
+    // hem de sunucu bu oturumu (editör çakışması ya da elle çıkarma
+    // yüzünden) düşürmüşse anında fark edilmesini sağlıyor.
+    if (!currentSession) return;
     const config = readCloudConfig();
     if (!config) return;
     try {
-        await withTimeout(fetch(`${config.url}/api/lock/release`, {
+        const response = await withTimeout(fetch(`${config.url}/api/users/whoami`, {
             method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${config.uploadToken}`,
-                'Content-Type': 'application/json; charset=utf-8',
-            },
-            body: JSON.stringify({ token: lockToken }),
-        }), 3000);
-    } catch { /* en iyi çaba; kira süresi dolunca kendiliğinden düzelir */ }
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            body: JSON.stringify({ sessionToken: currentSession.token }),
+        }), CLOUD_TIMEOUT_MS);
+        if (response.status === 401) {
+            const data = await response.json().catch(() => null);
+            currentSession = null;
+            saveStoredSession(null);
+            stopSessionCheck();
+            if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send('auth-forced-logout', (data && data.reasonText) || 'Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.');
+            }
+        }
+    } catch { /* geçici bağlantı sorunu — bir sonraki denemede tekrar kontrol edilir */ }
 }
 
-async function acquireApplicationLock() {
-    // Bilgisayar yeni açılmışsa (ağ adaptörü/DNS henüz tam hazır değilse) veya
-    // geçici bir bağlantı kesintisi varsa tek denemede "internet yok" deyip
-    // uygulamayı kapatmak yerine birkaç kez tekrar dene.
-    let result;
-    for (let attempt = 0; attempt < 4; attempt++) {
-        result = await acquireRemoteLock();
-        if (result.reason !== 'connection_error') break;
-        if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 3000));
-    }
-    if (result.reason === 'not_configured') {
-        dialog.showErrorBox(
-            'Bulut yapılandırması eksik',
-            'Döküm Planlayıcı bulut bağlantı ayarları bulunamadığı için açılamıyor.'
-        );
-        return false;
-    }
-    if (result.reason === 'connection_error') {
-        dialog.showErrorBox(
-            'İnternet bağlantısı yok',
-            'Döküm Planlayıcı buluta ulaşamadığı için açılamıyor.\n\nİnternet bağlantınızı kontrol edip yeniden deneyin.'
-        );
-        return false;
-    }
-    if (!result.ok) {
-        dialog.showErrorBox(
-            'Döküm Planlayıcı kullanımda',
-            `Uygulama şu anda başka bir bilgisayarda açık.\n\n${lockOwnerText(result.lock)}`
-        );
-        return false;
-    }
-    return true;
+function startSessionCheck() {
+    stopSessionCheck();
+    // Diskten yüklenmiş ama sunucuda artık geçersiz olabilecek bir oturumu
+    // (ör. başka bir cihazda düzgünce çıkış yapılmışsa) döngünün ilk
+    // periyodunu (30sn) beklemeden hemen doğrula.
+    checkSessionOnce();
+    sessionCheckTimer = setInterval(checkSessionOnce, SESSION_CHECK_MS);
 }
 
 // Yerel güvenlik ağı: bulut uzun süre ulaşılamaz olursa elle kurtarma için
@@ -409,11 +365,11 @@ ipcMain.handle('app-version', () => app.getVersion());
 
 // IPC: load data from cloud backend
 ipcMain.handle('network-load', async () => {
-    let result = await cloudRequest('/api/state', { method: 'GET' });
+    let result = await cloudRequest('/api/state', { method: 'GET', withSessionHeader: true });
     if (result.reason === 'connection_error') {
         // Geçici bir bağlantı sorunu olabilir (ör. uyanma sonrası) — bir kez daha dene.
         await new Promise(resolve => setTimeout(resolve, 2000));
-        result = await cloudRequest('/api/state', { method: 'GET' });
+        result = await cloudRequest('/api/state', { method: 'GET', withSessionHeader: true });
     }
     if (result.reason === 'not_configured') return { ok: false, reason: 'not_configured' };
     if (result.reason === 'connection_error') return { ok: false, reason: 'network_unavailable' };
@@ -426,8 +382,6 @@ ipcMain.handle('network-load', async () => {
 
 // IPC: save data to cloud backend
 ipcMain.handle('network-save', async (event, data) => {
-    const lockResult = await checkAndAcquireLock();
-    if (!lockResult.ok) return lockResult;
     const result = await cloudRequest('/api/state', {
         method: 'POST',
         body: {
@@ -435,7 +389,6 @@ ipcMain.handle('network-save', async (event, data) => {
             expectedVersion: lastKnownStateVersion,
             username: getUsername(),
             hostname: getHostname(),
-            token: lockToken,
             sessionToken: currentSession && currentSession.token,
         },
     });
@@ -449,11 +402,6 @@ ipcMain.handle('network-save', async (event, data) => {
             currentSession = null;
             saveStoredSession(null);
             return { ok: false, reason: 'session_expired' };
-        }
-        if (result.status === 423) {
-            const lock = result.data && result.data.lock;
-            const info = lock ? { username: lock.username, hostname: lock.hostname, time: lock.expiresAt } : null;
-            return { ok: false, reason: 'locked', info };
         }
         if (result.status === 409) {
             // Başka bir istemci araya yazmış — güncel sürümü çekip tekrar denemesi
@@ -469,14 +417,10 @@ ipcMain.handle('network-save', async (event, data) => {
     return { ok: true };
 });
 
-// IPC: get lock/connection status
+// IPC: bulut bağlantısı erişilebilir mi
 ipcMain.handle('network-status', async () => {
-    const result = await cloudRequest('/api/lock/status', { method: 'GET' });
-    if (result.reason) return { available: false };
-    const lock = result.data && result.data.held
-        ? { username: result.data.username, hostname: result.data.hostname, time: result.data.expiresAt }
-        : null;
-    return { available: true, lock, myUsername: getUsername(), myHostname: getHostname() };
+    const result = await cloudRequest('/api/state', { method: 'GET', withSessionHeader: true });
+    return { available: !result.reason, myUsername: getUsername(), myHostname: getHostname() };
 });
 
 // IPC: giriş yapan kullanıcının oturumunu döner (varsa)
@@ -499,6 +443,7 @@ ipcMain.handle('auth-login', async (event, username, password, remember) => {
         // açıldığında currentSession sıfırdan yüklendiği için tekrar giriş istenir.
         if (remember) saveStoredSession(currentSession);
         else saveStoredSession(null);
+        startSessionCheck();
         return { ok: true, username: currentSession.username, role: currentSession.role };
     } catch (err) {
         return { ok: false, reason: 'connection_error', message: err.message };
@@ -511,6 +456,7 @@ ipcMain.handle('auth-logout', async () => {
     // renderer'ı bekletmeden sil (yavaş/ölü ağda çıkış anında olsun).
     currentSession = null;
     saveStoredSession(null);
+    stopSessionCheck();
     const config = readCloudConfig();
     if (config && outgoingSession) {
         fetch(`${config.url}/api/users/logout`, {
@@ -533,7 +479,18 @@ async function authenticatedUsersRequest(pathName, extraBody) {
             body: JSON.stringify({ sessionToken: currentSession.token, ...extraBody }),
         }), CLOUD_TIMEOUT_MS);
         const data = await response.json().catch(() => null);
-        if (!response.ok) return { ok: false, reason: (data && data.error) || 'error' };
+        if (!response.ok) {
+            const reason = (data && data.error) || 'error';
+            if (response.status === 401) {
+                currentSession = null;
+                saveStoredSession(null);
+                stopSessionCheck();
+                if (mainWindow && !mainWindow.isDestroyed()) {
+                    mainWindow.webContents.send('auth-forced-logout', (data && data.reasonText) || 'Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.');
+                }
+            }
+            return { ok: false, reason };
+        }
         return { ok: true, data };
     } catch (err) {
         return { ok: false, reason: 'connection_error', message: err.message };
@@ -548,18 +505,12 @@ ipcMain.handle('auth-delete-user', (event, username) =>
 
 // IPC: buluttaki denetim (audit) kayıtlarını listeler
 ipcMain.handle('cloud-audit-list', async (event, limit) => {
-    return cloudRequest(`/api/audit?limit=${encodeURIComponent(limit || 300)}`, { method: 'GET' });
-});
-
-// IPC: release lock manually
-ipcMain.handle('network-release-lock', async () => {
-    await releaseLock();
-    return { ok: true };
+    return cloudRequest(`/api/audit?limit=${encodeURIComponent(limit || 300)}`, { method: 'GET', withSessionHeader: true });
 });
 
 // IPC: list backups
 ipcMain.handle('network-list-backups', async () => {
-    const result = await cloudRequest('/api/state/backups', { method: 'GET' });
+    const result = await cloudRequest('/api/state/backups', { method: 'GET', withSessionHeader: true });
     if (result.reason === 'not_configured') return { ok: false, reason: 'not_configured' };
     if (result.reason === 'connection_error') return { ok: false, reason: 'network_unavailable' };
     if (!result.ok) return { ok: false, reason: 'read_error', message: result.data && result.data.error };
@@ -570,7 +521,7 @@ ipcMain.handle('network-list-backups', async () => {
 // IPC: load specific backup
 ipcMain.handle('network-load-backup', async (event, filename) => {
     const stamp = path.basename(filename);
-    const result = await cloudRequest(`/api/state/backups/${encodeURIComponent(stamp)}`, { method: 'GET' });
+    const result = await cloudRequest(`/api/state/backups/${encodeURIComponent(stamp)}`, { method: 'GET', withSessionHeader: true });
     if (result.reason === 'not_configured') return { ok: false, reason: 'not_configured' };
     if (result.reason === 'connection_error') return { ok: false, reason: 'network_unavailable' };
     if (result.status === 404) return { ok: false, reason: 'not_found' };
@@ -582,104 +533,77 @@ ipcMain.handle('network-load-backup', async (event, filename) => {
 ipcMain.handle('cloud-plan-upload', async (event, plan) => {
     const config = readCloudConfig();
     if (!config) return { ok: false, reason: 'not_configured' };
-    try {
-        const response = await withTimeout(fetch(`${config.url}/api/upload`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${config.uploadToken}`,
-                'Content-Type': 'application/json; charset=utf-8',
-            },
-            body: JSON.stringify(plan),
-        }), CLOUD_TIMEOUT_MS);
-        if (!response.ok) {
-            return { ok: false, reason: 'http_error', status: response.status };
-        }
-        return { ok: true, publicUrl: config.url };
-    } catch (err) {
-        return { ok: false, reason: 'connection_error', message: err.message };
-    }
+    const result = await cloudRequest('/api/upload', { method: 'POST', body: plan, retryOnce: true });
+    if (result.reason) return result;
+    if (!result.ok) return { ok: false, reason: 'http_error', status: result.status };
+    return { ok: true, publicUrl: config.url };
 });
 
 // IPC: tamamlanan dökümleri Cloudflare'a gönder
 ipcMain.handle('cloud-history-upload', async (event, records) => {
-    const config = readCloudConfig();
-    if (!config) return { ok: false, reason: 'not_configured' };
-    try {
-        const response = await withTimeout(fetch(`${config.url}/api/history-upload`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${config.uploadToken}`,
-                'Content-Type': 'application/json; charset=utf-8',
-            },
-            body: JSON.stringify({ records }),
-        }), CLOUD_TIMEOUT_MS);
-        if (!response.ok) {
-            return { ok: false, reason: 'http_error', status: response.status };
-        }
-        return { ok: true };
-    } catch (err) {
-        return { ok: false, reason: 'connection_error', message: err.message };
-    }
+    const result = await cloudRequest('/api/history-upload', { method: 'POST', body: { records }, retryOnce: true });
+    if (result.reason) return result;
+    if (!result.ok) return { ok: false, reason: 'http_error', status: result.status };
+    return { ok: true };
 });
 
 // IPC: kritik işlemleri buluttaki audit_log tablosuna kaydet
 ipcMain.handle('cloud-audit-log', async (event, action, detail) => {
-    const config = readCloudConfig();
-    if (!config) return { ok: false, reason: 'not_configured' };
-    try {
-        const response = await withTimeout(fetch(`${config.url}/api/audit`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${config.uploadToken}`,
-                'Content-Type': 'application/json; charset=utf-8',
-            },
-            body: JSON.stringify({ username: getUsername(), hostname: getHostname(), action, detail }),
-        }), CLOUD_TIMEOUT_MS);
-        if (!response.ok) {
-            return { ok: false, reason: 'http_error', status: response.status };
-        }
-        return { ok: true };
-    } catch (err) {
-        return { ok: false, reason: 'connection_error', message: err.message };
-    }
+    const result = await cloudRequest('/api/audit', {
+        method: 'POST',
+        body: { username: getUsername(), hostname: getHostname(), action, detail },
+        retryOnce: true,
+    });
+    if (result.reason) return result;
+    if (!result.ok) return { ok: false, reason: 'http_error', status: result.status };
+    return { ok: true };
 });
 
 // IPC: report penceresini aç (temp dosya üzerinden)
 ipcMain.handle('open-report-window', async (event, html) => {
-    const tmpPath = path.join(os.tmpdir(), 'casting_plan_report.html');
-    const baseHref = 'file:///' + __dirname.replace(/\\/g, '/') + '/';
-    html = html.replace('<head>', `<head><base href="${baseHref}">`);
-    await fsp.writeFile(tmpPath, html, 'utf8');
-    const { screen } = require('electron');
-    const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
-    const winW = Math.min(820, sw);
-    const winH = Math.min(1080, sh);
-    const win = new BrowserWindow({
-        width: winW,
-        height: winH,
-        x: Math.max(0, Math.round((sw - winW) / 2)),
-        y: Math.max(0, Math.round((sh - winH) / 2)),
-        title: 'Üretim Planı',
-        icon: path.join(__dirname, 'kenan-metal-logo.png'),
-        resizable: true,
-        webPreferences: {
-            nodeIntegration: false,
-            contextIsolation: true,
-            preload: path.join(__dirname, 'preload.js'),
-        },
-    });
-    win.loadFile(tmpPath);
-    Menu.setApplicationMenu(null);
+    try {
+        const tmpPath = path.join(os.tmpdir(), 'casting_plan_report.html');
+        const baseHref = 'file:///' + __dirname.replace(/\\/g, '/') + '/';
+        html = html.replace('<head>', `<head><base href="${baseHref}">`);
+        await fsp.writeFile(tmpPath, html, 'utf8');
+        const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
+        const winW = Math.min(820, sw);
+        const winH = Math.min(1080, sh);
+        const win = new BrowserWindow({
+            width: winW,
+            height: winH,
+            x: Math.max(0, Math.round((sw - winW) / 2)),
+            y: Math.max(0, Math.round((sh - winH) / 2)),
+            title: 'Üretim Planı',
+            icon: path.join(__dirname, 'kenan-metal-logo.png'),
+            resizable: true,
+            webPreferences: {
+                nodeIntegration: false,
+                contextIsolation: true,
+                preload: path.join(__dirname, 'preload.js'),
+            },
+        });
+        await win.loadFile(tmpPath);
+        Menu.setApplicationMenu(null);
+        return { ok: true };
+    } catch (err) {
+        return { ok: false, reason: 'write_error', message: err.message };
+    }
 });
 
 // IPC: mevcut pencereyi yazdır (webContents.print ile)
 ipcMain.handle('print-current-window', (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    if (win) {
+    return new Promise((resolve) => {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        if (!win) {
+            resolve({ ok: false, reason: 'no_window' });
+            return;
+        }
         win.webContents.print({ silent: false, printBackground: true }, (success, errorType) => {
             if (!success && errorType !== 'cancelled') console.error('Print error:', errorType);
+            resolve({ ok: success, reason: success ? undefined : errorType });
         });
-    }
+    });
 });
 
 function createWindow() {
@@ -727,12 +651,15 @@ function createWindow() {
 
 app.whenReady().then(async () => {
     if (!gotSingleInstanceLock) return;
+    currentSession = loadStoredSession();
     if (await checkForStartupUpdate()) return;
-    if (!await acquireApplicationLock()) {
-        app.quit();
-        return;
-    }
     createWindow();
+    if (currentSession) {
+        // Sayfa (ve renderer'daki 'auth-forced-logout' dinleyicisi) tam
+        // yüklenmeden ilk anlık kontrolü tetiklersek olay kaybolabilir —
+        // bu yüzden yükleme bitene kadar bekleniyor.
+        mainWindow.webContents.once('did-finish-load', () => startSessionCheck());
+    }
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
@@ -745,13 +672,27 @@ app.on('second-instance', () => {
     mainWindow.focus();
 });
 
-let releasingLockBeforeQuit = false;
-app.on('before-quit', (event) => {
-    if (releasingLockBeforeQuit || !lockAcquired) return;
-    event.preventDefault();
-    releasingLockBeforeQuit = true;
-    releaseLockBeforeQuit().finally(() => app.quit());
-});
 app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
+});
+
+// Uygulama düzgün kapatıldığında sunucudaki oturum kaydını hemen sil — aksi
+// halde "son görülme" penceresi dolana kadar (bkz. SESSION_ACTIVE_WINDOW_MS)
+// başka bir cihazdan bakan biri hâlâ "açık" görür. Diskteki oturum dosyasına
+// dokunulmuyor: "beni hatırla" işaretliyse bir sonraki açılışta otomatik
+// giriş için token orada kalmaya devam eder, sadece sunucu tarafı kapatılır.
+let sessionEndedBeforeQuit = false;
+app.on('before-quit', (event) => {
+    if (sessionEndedBeforeQuit || !currentSession) return;
+    event.preventDefault();
+    sessionEndedBeforeQuit = true;
+    const config = readCloudConfig();
+    const token = currentSession.token;
+    const finish = () => app.quit();
+    if (!config || !token) { finish(); return; }
+    withTimeout(fetch(`${config.url}/api/users/logout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ sessionToken: token }),
+    }), 3000).catch(() => { /* en iyi çaba; pasif zaman aşımı yedek olarak kalır */ }).finally(finish);
 });
