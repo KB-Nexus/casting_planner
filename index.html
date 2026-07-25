@@ -10886,30 +10886,36 @@
                 if (!el) return;
                 const rawPrevious = el.value;
                 el.innerHTML = idx === 1 ? '<option value="">Dahil etme</option>' : "";
-                if (castings.length === 0) {
+                // castings dizisi KM stok takibi için MAX_SLOTS'un ötesinde
+                // (KM_STOCK_TRACKING_MIN_SLOTS'a kadar) görünmez satırlar da
+                // tutar; bu seçiciler yalnızca kullanıcının gerçekten gördüğü
+                // plan slotlarını listelemeli, yoksa "hayalet" slotlar seçilip
+                // anlamsız stok değerleri gösterilir.
+                const visibleCastings = castings.filter(c => c.slotNumber <= MAX_SLOTS);
+                if (visibleCastings.length === 0) {
                     if (idx === 0) el.innerHTML = '<option>Planı oluştur</option>';
                     return;
                 }
-                castings.forEach(c => {
+                visibleCastings.forEach(c => {
                     const opt = document.createElement("option");
                     opt.value = c.slotNumber;
                     opt.text = `Slot ${c.slotNumber}`;
                     el.appendChild(opt);
                 });
-                const isValidRaw = rawPrevious === "" || castings.some(c => String(c.slotNumber) === rawPrevious);
+                const isValidRaw = rawPrevious === "" || visibleCastings.some(c => String(c.slotNumber) === rawPrevious);
                 let previousValue = isValidRaw ? rawPrevious : "";
                 if (!previousValue) {
                     const savedValue = stockDashboardSavedState
                         ? (idx === 0 ? stockDashboardSavedState.previewSlot : stockDashboardSavedState.simSlot)
                         : undefined;
-                    if (savedValue !== undefined && (savedValue === "" || castings.some(c => String(c.slotNumber) === savedValue))) {
+                    if (savedValue !== undefined && (savedValue === "" || visibleCastings.some(c => String(c.slotNumber) === savedValue))) {
                         previousValue = savedValue;
                     }
                 }
-                if (previousValue && (previousValue === "" || castings.some(c => String(c.slotNumber) === previousValue))) {
+                if (previousValue && (previousValue === "" || visibleCastings.some(c => String(c.slotNumber) === previousValue))) {
                     el.value = previousValue;
                 } else if (idx === 0) {
-                    el.value = String(Math.min(15, castings.length));
+                    el.value = String(Math.min(15, visibleCastings.length));
                 }
             });
             updateSlotStockPreview();
@@ -13196,8 +13202,19 @@
 
         let versionConflictPromptOpen = false;
 
+        // Aynı sekmeden iki kayıt isteği üst üste (henüz ilki sunucudan
+        // dönmeden) gönderilirse, ikisi de aynı eski expectedVersion ile
+        // gider; sunucu ilkini kabul edip versiyonu artırınca ikincisi
+        // 409 alır ve sahte "başka bir oturum kaydetti" uyarısı çıkar.
+        // Bunu önlemek için aynı anda tek istek yollanır, araya giren
+        // çağrılar kuyruklanıp mevcut istek bitince tek seferde tekrar denenir.
+        let syncInFlight = false;
+        let syncQueued = false;
+
         async function syncToNetwork() {
             if (!window.networkStore) return;
+            if (syncInFlight) { syncQueued = true; return; }
+            syncInFlight = true;
             setNetworkStatus('warn', 'Kaydediliyor...');
             try {
                 const result = await window.networkStore.save(collectAllData());
@@ -13221,6 +13238,7 @@
                         // isteriz — yenileme sunucudaki güncel veriyi çeker.
                         setNetworkStatus('error', 'Çakışma: başka bir oturum kaydetti');
                         if (networkSyncDebounceTimer) { clearTimeout(networkSyncDebounceTimer); networkSyncDebounceTimer = null; }
+                        syncQueued = false;
                         if (!versionConflictPromptOpen) {
                             versionConflictPromptOpen = true;
                             showConfirm(
@@ -13242,6 +13260,12 @@
                 setNetworkStatus('ok', 'Kaydedildi');
             } catch (e) {
                 setNetworkStatus('error', 'Kayıt hatası');
+            } finally {
+                syncInFlight = false;
+                if (syncQueued) {
+                    syncQueued = false;
+                    syncToNetwork();
+                }
             }
         }
 

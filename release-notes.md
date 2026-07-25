@@ -1,1 +1,2 @@
-- Uygulama her açılışta gerçek bir çakışma yokken de "başka bir oturum kaydetti" uyarısı gösteriyordu; bu sahte uyarı düzeltildi.
+- Aynı sekmeden üst üste gönderilen kayıt istekleri artık sıraya alınıyor; bu da tek oturumda bile çıkabilen sahte "başka bir oturum kaydetti" uyarısını önlüyor.
+- "Slot Sonu Stok" ve "Stok Simülasyonu" seçicileri artık yalnızca plandaki gerçek slotları listeliyor; KM stok takibi için arka planda tutulan görünmez fazladan slotlar (plan uzunluğunun ötesi) artık seçilip yanlış stok değerleri göstermiyor.
