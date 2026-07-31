@@ -1762,9 +1762,20 @@
             transform: translateY(-1px);
         }
 
+        .analysis-search-count {
+            align-items: center;
+            color: #64748b;
+            display: flex;
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 0 2px;
+            white-space: nowrap;
+        }
+
         .analysis-portfolio-list {
             display: grid;
-            gap: 8px;
+            gap: 7px;
             max-height: 340px;
             overflow-y: auto;
             padding-right: 2px;
@@ -1772,78 +1783,130 @@
 
         .analysis-card {
             background: #ffffff;
-            border: 1px solid #e2eaf0;
+            border: 1px solid #e7ecf1;
             border-left: 4px solid #14b8a6;
-            border-radius: 10px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(15,23,42,0.03);
             cursor: pointer;
             display: grid;
-            gap: 5px;
-            padding: 10px 44px 10px 12px;
+            padding: 9px 12px;
             position: relative;
-            transition: box-shadow 0.15s, border-left-color 0.15s, transform 0.1s;
+            transition: box-shadow 0.15s, border-left-color 0.15s, transform 0.12s, background 0.15s;
         }
         .analysis-card:hover {
-            box-shadow: 0 4px 14px rgba(20,184,166,0.13);
+            background: #fafcfe;
+            box-shadow: 0 6px 18px rgba(20,184,166,0.14);
             border-left-color: #0f766e;
-            transform: translateX(2px);
+            transform: translateX(3px);
         }
 
         .analysis-card.selected {
-            border-color: #0f766e;
+            background: #f0fdfa;
+            border-color: #99f6e4;
             border-left-color: #0f766e;
-            box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15), 0 4px 14px rgba(15,118,110,0.08);
+            box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15), 0 4px 14px rgba(15,118,110,0.1);
         }
 
         .customer-code-row {
             align-items: center;
             display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
+            flex-wrap: nowrap;
+            gap: 10px;
+        }
+
+        .ac-avatar {
+            align-items: center;
+            border-radius: 10px;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04);
+            display: flex;
+            flex-shrink: 0;
+            font-size: 12px;
+            font-weight: 900;
+            height: 34px;
+            justify-content: center;
+            letter-spacing: 0.3px;
+            width: 34px;
+        }
+
+        .customer-code-row strong {
+            flex: 0 0 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .customer-code-row > input {
             background: #f8fafc;
-            border: 1px solid #c9d6d4;
-            border-radius: 7px;
+            border: 1px solid #d8e2e6;
+            border-radius: 8px;
             color: #0f172a;
+            flex-shrink: 0;
             font-size: 12px;
             font-weight: 850;
-            min-height: 30px;
+            min-height: 32px;
             padding: 5px 7px;
             text-align: center;
-            width: 84px;
+            transition: border-color 0.15s, box-shadow 0.15s;
+            width: 76px;
+        }
+        .customer-code-row > input:focus {
+            border-color: #0f766e;
+            box-shadow: 0 0 0 3px rgba(15,118,110,0.12);
+            outline: none;
         }
 
         .customer-length-field {
             align-items: center;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
             color: #475569;
             display: inline-flex;
-            font-size: 11px;
+            flex-shrink: 0;
+            font-size: 10.5px;
             font-weight: 800;
             gap: 4px;
+            padding: 0 7px;
         }
 
         .customer-length-field input {
-            background: #f8fafc;
-            border: 1px solid #c9d6d4;
-            border-radius: 7px;
+            background: transparent;
+            border: none;
             color: #0f172a;
             font-size: 12px;
             font-weight: 850;
-            min-height: 30px;
-            padding: 5px 7px;
+            min-height: 32px;
+            padding: 5px 0;
             text-align: center;
-            width: 70px;
+            width: 52px;
         }
+        .customer-length-field input:focus { outline: none; }
         .customer-length-field input::-webkit-inner-spin-button,
         .customer-length-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         .customer-length-field input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 
-        .customer-card-delete {
-            position: absolute;
-            right: 7px;
-            top: 7px;
+        .customer-code-row > .customer-card-delete {
+            align-items: center;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            color: #b91c1c;
+            cursor: pointer;
+            display: flex;
+            flex-shrink: 0;
+            font-size: 13px;
+            height: 32px;
+            justify-content: center;
+            margin: 0;
+            margin-left: auto;
+            min-height: 0;
+            padding: 0;
+            transition: background 0.15s, color 0.15s;
+            width: 32px;
+        }
+        .customer-code-row > .customer-card-delete:hover {
+            background: #dc2626;
+            color: #ffffff;
         }
 
         .selected-customer-panel {
@@ -1874,12 +1937,19 @@
 
         .customer-analysis-add {
             align-items: start;
+            background: #f0fdfa;
+            border: 1.5px dashed #99f6e4;
+            border-radius: 10px;
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
+            margin: 10px 12px 12px;
+            padding: 10px;
+            width: calc(100% - 24px);
         }
 
         .customer-analysis-add input,
+        .customer-analysis-add select,
         .customer-analysis-add textarea {
             background: #ffffff;
             border: 1.5px solid #d1fae5;
@@ -1892,6 +1962,7 @@
             transition: border-color 0.15s, box-shadow 0.15s;
         }
         .customer-analysis-add input:focus,
+        .customer-analysis-add select:focus,
         .customer-analysis-add textarea:focus {
             border-color: #10b981;
             box-shadow: 0 0 0 3px rgba(16,185,129,0.1);
@@ -1911,6 +1982,16 @@
         .customer-analysis-add #selectedCustomerNewNote {
             width: min(360px, 100%);
         }
+
+        .diam-override-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            width: 100%;
+        }
+        .diam-override-diam { width: 100px; }
+        .diam-override-quality { flex: 1; min-width: 150px; }
+        .diam-override-length { width: 120px; }
 
         .customer-analysis-add button {
             background: linear-gradient(135deg, #10b981, #059669) !important;
@@ -2056,45 +2137,128 @@
         }
 
 
-        .diam-quality-row { border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; }
+        .diam-quality-row {
+            background: #ffffff;
+            border-bottom: 1px solid #eef2f6;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 12px 14px;
+            transition: background 0.15s;
+        }
+        .diam-quality-row:hover { background: #fafcfe; }
         .diam-quality-row:last-child { border-bottom: none; }
-        .diam-quality-row.editing { background: #f8fafc; }
-        .diam-quality-name { color: #334155; font-size: 12px; font-weight: 700; }
-        .diam-quality-name.override { color: #92400e; }
-        .diam-analysis-pre { color: #475569; font-size: 12px; line-height: 1.4; margin: 0; overflow: visible; white-space: pre-wrap; word-break: break-word; }
-        .diam-analysis-textarea { border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit; font-size: 12px; min-height: 60px; padding: 4px 6px; resize: vertical; width: 100%; }
+        .diam-quality-row.editing { background: #f0fdfa; }
+        .dqr-top {
+            align-items: center;
+            display: flex;
+            gap: 8px;
+            justify-content: space-between;
+        }
+        .dqr-top-labels {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-width: 0;
+        }
+        .diam-quality-name {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            border-radius: 6px;
+            color: #065f46;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            padding: 3px 8px;
+        }
+        .diam-quality-name.override { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+        .dqr-diam-badge {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 6px;
+            color: #1d4ed8;
+            font-size: 11.5px;
+            font-weight: 800;
+            padding: 3px 8px;
+        }
+        .diam-analysis-pre {
+            background: #f8fafc;
+            border: 1px solid #eef2f6;
+            border-radius: 8px;
+            color: #334155;
+            font-size: 12px;
+            line-height: 1.5;
+            margin: 0;
+            overflow: visible;
+            padding: 8px 10px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .diam-note-pre { background: #fffbeb; border-color: #fef3c7; color: #92400e; }
+        .scp-history-date { color: #0f172a; font-size: 12px; font-weight: 800; }
+        .scp-history-details { color: #475569; font-size: 12px; font-weight: 650; }
+        .diam-analysis-textarea { border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 12px; min-height: 60px; padding: 7px 9px; resize: vertical; width: 100%; }
         .btn-reset-override { background: #fef3c7; border: 1px solid #fde68a; border-radius: 6px; color: #92400e; cursor: pointer; font-size: 11px; font-weight: 600; padding: 3px 8px; }
-        .portfolio-section { border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 10px; overflow: hidden; }
-        .portfolio-section-header { align-items: center; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; gap: 8px; padding: 8px 12px; }
-        .portfolio-section-title { color: #0f172a; flex: 1; font-size: 13px; font-weight: 700; }
-        .portfolio-section-add-btn { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; color: #1d4ed8; cursor: pointer; font-size: 16px; font-weight: 700; line-height: 1; padding: 2px 10px; }
+        .portfolio-section {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+            margin-top: 12px;
+            overflow: hidden;
+        }
+        .portfolio-section-header {
+            align-items: center;
+            background: #f8fafc;
+            border-bottom: 1px solid #eef2f6;
+            display: flex;
+            gap: 8px;
+            padding: 10px 14px;
+        }
+        .portfolio-section-title {
+            align-items: center;
+            color: #0f172a;
+            display: flex;
+            font-size: 12.5px;
+            font-weight: 800;
+            gap: 6px;
+            letter-spacing: 0.2px;
+            text-transform: uppercase;
+        }
+        .portfolio-section-add-btn { align-items: center; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; color: #1d4ed8; cursor: pointer; display: flex; font-size: 15px; font-weight: 700; height: 26px; justify-content: center; line-height: 1; margin: 0; min-height: 0; padding: 0; width: 26px; }
         .portfolio-section-add-btn:hover { background: #dbeafe; }
-        .analysis-inline-fields { display: flex; flex-direction: column; gap: 4px; }
+        .analysis-inline-fields { display: flex; flex-direction: column; gap: 6px; }
         .quality-chip-del { background: none; border: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; margin-left: 3px; opacity: 0.5; padding: 0; vertical-align: middle; }
         .quality-chip-del:hover { opacity: 1; }
 
         .analysis-card-actions {
             display: flex;
+            flex-shrink: 0;
             gap: 6px;
         }
 
         .analysis-card-actions button {
             background: #ffffff;
             border: 1px solid #cbd5e1;
+            border-radius: 7px;
             box-shadow: none;
             color: #334155;
             font-size: 11px;
             margin: 0;
             min-height: 28px;
-            padding: 5px 8px;
+            padding: 5px 9px;
             text-transform: none;
+            transition: background 0.15s, border-color 0.15s;
             width: auto;
         }
+        .analysis-card-actions button:hover { background: #f1f5f9; }
 
         .analysis-card-actions .danger {
             border-color: #fecaca;
             color: #b91c1c;
         }
+        .analysis-card-actions .danger:hover { background: #fef2f2; }
 
         .analysis-inline-input,
         .analysis-inline-textarea {
@@ -3493,24 +3657,52 @@
         }
         .customer-drawer {
             background: #f8fafc;
-            border-left: 1px solid #d1d5db;
-            bottom: 0;
-            box-shadow: -8px 0 32px rgba(15,23,42,0.18);
+            border: 1px solid #d1d5db;
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(15,23,42,0.35);
             display: flex;
             flex-direction: column;
             position: fixed;
-            right: 0; top: 0;
-            transform: translateX(100%);
-            transition: transform 0.28s cubic-bezier(0.4,0,0.2,1);
-            width: min(680px, 62vw);
+            top: 50%; left: 50%;
+            height: min(760px, 88vh);
+            width: min(1000px, 92vw);
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.96);
+            transition: opacity 0.18s ease, transform 0.18s ease;
             z-index: 901;
+            overflow: hidden;
+            pointer-events: none;
         }
         .customer-drawer.open {
-            transform: translateX(0);
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+        .customer-drawer.open.maximized {
+            top: 16px; left: 16px; right: 16px; bottom: 16px;
+            width: auto;
+            height: auto;
+            transform: none;
+        }
+        .customer-drawer.minimized {
+            top: auto; left: 50%; bottom: 18px;
+            width: auto;
+            height: auto;
+            border-radius: 999px;
+            transform: translateX(-50%);
+            cursor: pointer;
+        }
+        .customer-drawer.minimized .customer-drawer-header {
+            border-radius: 999px;
+            padding: 10px 14px 10px 20px;
+        }
+        .customer-drawer.minimized .customer-drawer-body {
+            display: none;
         }
         .customer-drawer-header {
             align-items: center;
             background: #101820;
+            border-radius: 16px 16px 0 0;
             color: #fff;
             display: flex;
             flex-shrink: 0;
@@ -3522,19 +3714,26 @@
             font-weight: 800;
             letter-spacing: 0.3px;
         }
-        .customer-drawer-close {
+        .customer-drawer-controls {
+            display: flex;
+            flex-shrink: 0;
+            gap: 6px;
+        }
+        .customer-drawer-control {
             background: rgba(255,255,255,0.12);
             border: 0;
             border-radius: 8px;
             color: #fff;
             cursor: pointer;
-            font-size: 16px;
+            font-size: 13px;
             font-weight: 700;
             line-height: 1;
+            min-width: 30px;
             padding: 6px 10px;
             transition: background 0.15s;
         }
-        .customer-drawer-close:hover { background: rgba(255,255,255,0.22); }
+        .customer-drawer-control:hover { background: rgba(255,255,255,0.22); }
+        .customer-drawer-control.customer-drawer-close:hover { background: #b91c1c; }
         .customer-drawer-body {
             background: #f3f7fb;
             flex: 1;
@@ -3573,6 +3772,196 @@
             width: 100%;
         }
         .open-customer-drawer-btn:hover { background: #1e293b; }
+
+        /* ── Ayrı "Müşteriler" penceresi modu (gerçek OS penceresi) ──────
+           Not: burada ana uygulamanın diğer bölümlerini "display:none" ile
+           tamamen gizlemiyoruz — bunu yaparsak #confirmOverlay, #alert gibi
+           bu bölümlerin İÇİNDE yaşayan onay/uyarı kutuları da görünmez olur
+           (silme/kod-boy değişikliği onayı sessizce çalışmaz hale gelir).
+           Bunun yerine müşteri panelini sabit konumla tüm pencereyi
+           kaplayacak şekilde öne çıkarıyoruz; altındaki içerik kaplanmış
+           olsa da DOM'da kalır ve kendi onay/uyarı kutuları normal
+           z-index sırasıyla üstte görünmeye devam eder. */
+        body.customer-window-mode { background: #f3f7fb; overflow: hidden; }
+        body.customer-window-mode #customerDrawerOverlay { display: none !important; }
+        body.customer-window-mode .customer-drawer {
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            height: 100vh;
+            left: 0;
+            opacity: 1;
+            pointer-events: auto;
+            position: fixed;
+            top: 0;
+            transform: none;
+            width: 100vw;
+        }
+        body.customer-window-mode .customer-drawer-header { display: none; }
+
+        .customer-detail-subtabs {
+            background: #eef2f6;
+            border-radius: 11px;
+            display: flex;
+            gap: 4px;
+            margin: 14px 0 12px;
+            padding: 4px;
+        }
+        .customer-detail-subtab {
+            align-items: center;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: #64748b;
+            cursor: pointer;
+            display: flex;
+            flex: 1;
+            font-size: 12.5px;
+            font-weight: 700;
+            gap: 6px;
+            justify-content: center;
+            padding: 10px 10px;
+            transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+        }
+        .customer-detail-subtab:hover { color: #0f766e; }
+        .customer-detail-subtab.active {
+            background: #ffffff;
+            box-shadow: 0 2px 8px rgba(15,23,42,0.1);
+            color: #0f766e;
+        }
+        .subtab-icon { font-size: 13px; }
+
+        /* ── Selected customer header (v2) ─────────────── */
+        .scp-header {
+            background: linear-gradient(135deg, #0b2a27 0%, #0f766e 150%);
+            border-radius: 14px;
+            box-shadow: 0 10px 26px rgba(15,23,42,0.22);
+            padding: 16px 18px;
+        }
+        .scp-header-top {
+            align-items: center;
+            display: flex;
+            gap: 12px;
+            justify-content: space-between;
+        }
+        .scp-identity {
+            align-items: center;
+            display: flex;
+            gap: 14px;
+            min-width: 0;
+        }
+        .scp-avatar {
+            align-items: center;
+            background: linear-gradient(135deg, #2dd4bf, #0f766e);
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(45,212,191,0.35), inset 0 0 0 1px rgba(255,255,255,0.15);
+            color: #ffffff;
+            display: flex;
+            flex-shrink: 0;
+            font-size: 17px;
+            font-weight: 800;
+            height: 48px;
+            justify-content: center;
+            letter-spacing: 0.4px;
+            width: 48px;
+        }
+        .scp-identity-text { min-width: 0; }
+        .scp-name-row {
+            align-items: center;
+            display: flex;
+            gap: 10px;
+            margin: 0 0 8px;
+            min-width: 0;
+        }
+        .scp-header .scp-identity-text h4 {
+            color: #ffffff !important;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .scp-delete-btn {
+            align-items: center;
+            background: rgba(220,38,38,0.16);
+            border: 1px solid rgba(248,113,113,0.4);
+            border-radius: 8px;
+            color: #fecaca;
+            cursor: pointer;
+            display: flex;
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 700;
+            gap: 4px;
+            margin: 0;
+            min-height: 0;
+            padding: 4px 10px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .scp-delete-btn:hover {
+            background: #dc2626;
+            color: #ffffff;
+        }
+        .scp-meta-row {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .scp-meta-field {
+            align-items: center;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 9px;
+            display: inline-flex;
+            gap: 6px;
+            padding: 4px 9px;
+        }
+        .scp-meta-label {
+            color: rgba(255,255,255,0.55);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+        }
+        .scp-meta-field input {
+            background: transparent !important;
+            border: none !important;
+            color: #ffffff !important;
+            font-size: 12px !important;
+            font-weight: 800 !important;
+            min-height: unset !important;
+            padding: 2px 0 !important;
+            text-align: center;
+            width: 50px;
+        }
+        .scp-meta-field input:focus { box-shadow: none !important; outline: none; }
+        .scp-meta-field input::placeholder { color: rgba(255,255,255,0.45); }
+        .scp-meta-suffix { color: rgba(255,255,255,0.55); font-size: 10px; font-weight: 700; }
+        .scp-header-actions {
+            display: flex;
+            flex-shrink: 0;
+            gap: 6px;
+        }
+        .scp-icon-btn {
+            align-items: center;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 9px;
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            font-size: 14px;
+            height: 32px;
+            justify-content: center;
+            margin: 0;
+            min-height: 0;
+            padding: 0;
+            transition: background 0.15s;
+            width: 32px;
+        }
+        .scp-icon-btn:hover { background: rgba(255,255,255,0.2); }
 
         .app-version-badge {
             background: #e6f2ef;
@@ -4529,8 +4918,8 @@
     /* Customer drawer */
     .customer-drawer {
         background: #f1f5fa !important;
-        border-left: 1px solid #e2e8f0 !important;
-        box-shadow: -12px 0 40px rgba(0,0,0,0.22) !important;
+        border: 1px solid #e2e8f0 !important;
+        box-shadow: 0 24px 60px rgba(0,0,0,0.35) !important;
     }
     .customer-drawer-header {
         background: linear-gradient(135deg, #0f1f30 0%, #08121e 100%) !important;
@@ -4725,6 +5114,11 @@
 
 </head>
 <body>
+    <script>
+        if (new URLSearchParams(window.location.search).get('view') === 'customers') {
+            document.body.classList.add('customer-window-mode');
+        }
+    </script>
     <div id="loginOverlay" style="display:none;position:fixed;inset:0;z-index:100000;background:#0f172a;align-items:center;justify-content:center;">
         <form id="loginForm" style="background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,0.35);padding:32px;width:min(90vw,360px);" onsubmit="return handleLoginSubmit(event)">
             <div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#0f766e;text-transform:uppercase;margin-bottom:4px;">Kenan Metal</div>
@@ -4997,7 +5391,7 @@
                     <button type="button" class="viewer-allowed" onclick="copyPlanShareText()">📋 Planı Kopyala</button>
                     <button type="button" class="viewer-allowed" onclick="createPdfReport()">📄 PDF Oluştur</button>
                     <button type="button" class="viewer-allowed" onclick="exportExcel()">📊 Excel Aktar</button>
-                    <button type="button" onclick="openCustomerDrawer()" class="open-customer-drawer-btn viewer-allowed" style="margin-left:auto;">📋 Müşteriler</button>
+                    <button type="button" onclick="openCustomersView()" class="open-customer-drawer-btn viewer-allowed" style="margin-left:auto;">📋 Müşteriler</button>
                 </div>
 
                 <div class="plan-table-toolbar">
@@ -5302,6 +5696,8 @@
         let editingCustomerAnalysisId = "";
         let selectedCustomerDiameter = "";
         let addingDiameterOverride = false;
+        let addingDefaultAnalysis = false;
+        let selectedCustomerDetailTab = "defaults";
         let selectedPlanCopySlot = null;
         let copiedPlanRowData = null;
         let planRowDragSourceSlot = null;
@@ -5390,10 +5786,67 @@
             return Math.max(1, getActiveOvens().length);
         }
 
+        // Manuel başlangıç slotları (ocak + saat elle girilebilen slotlar) normalde
+        // aktif ocak sayısı kadardır. Ancak son N (N=aktif ocak sayısı) manuel slotta
+        // her ocak en az bir kez görünmüyorsa (ör. 2-3-2 gibi), bir sonraki slot da
+        // elle düzenlenebilir hale getirilir; bu, tüm ocaklar temsil edilene kadar
+        // slot slot devam eder. Geri alınabilirlik için MAX_MANUAL_SLOTS ile sınırlanır.
+        const MAX_MANUAL_SLOTS = 9;
+
+        function computeEffectiveManualSlotCount() {
+            const activeOvens = getActiveOvens();
+            const requiredCount = activeOvens.length;
+            if (requiredCount <= 1) {
+                return Math.max(1, requiredCount);
+            }
+            let n = requiredCount;
+            while (n < MAX_MANUAL_SLOTS) {
+                const windowStart = n - requiredCount;
+                let allSet = true;
+                const seen = new Set();
+                for (let i = windowStart; i < n; i++) {
+                    const sp = slotPlan[i];
+                    if (!sp || !activeOvens.includes(sp.ovenIndex)) {
+                        allSet = false;
+                        break;
+                    }
+                    seen.add(sp.ovenIndex);
+                }
+                if (!allSet || seen.size >= requiredCount) break;
+                n++;
+            }
+            return n;
+        }
+
+        function ensureSlotPlanCapacity(count) {
+            if (!Array.isArray(slotPlan)) return;
+            const active = getActiveOvens();
+            while (slotPlan.length < count) {
+                const idx = slotPlan.length;
+                const prev = slotPlan[idx - 1];
+                const ovenIndex = active.length ? active[idx % active.length] : 0;
+                const time = prev
+                    ? new Date(new Date(prev.time).getTime() + CASTING_INTERVAL * 3600000).toISOString()
+                    : new Date().toISOString();
+                slotPlan.push({ ovenIndex, time });
+            }
+        }
+
+        function getEditableSlotCount() {
+            const count = computeEffectiveManualSlotCount();
+            ensureSlotPlanCapacity(count);
+            return count;
+        }
+
         function getSlotPlanOvenCycle(activeOvens) {
             const active = activeOvens.length ? activeOvens : [0];
+            // Döngü, elle düzenlenebilir son slotlardan (uzatılmış olabilir) beslenmeli;
+            // yoksa uzatılan slotlar tüm ocakları kapsasa bile otomatik sıralama eski
+            // (henüz tüm ocakları içermeyen) ilk 3 slottan hesaplanmış olurdu.
+            const editableCount = getEditableSlotCount();
+            const windowStart = Math.max(0, editableCount - active.length);
             const seed = slotPlan
-                .slice(0, active.length)
+                .slice(windowStart, editableCount)
                 .map(slot => slot && slot.ovenIndex)
                 .filter(ovenIndex => active.includes(ovenIndex));
             const uniqueSeed = [];
@@ -5430,7 +5883,7 @@
 
         function normalizeSlotPlanForActiveOvens() {
             const active = getActiveOvens();
-            if (!active.length || !Array.isArray(slotPlan) || slotPlan.length !== 3) {
+            if (!active.length || !Array.isArray(slotPlan) || slotPlan.length < 3) {
                 return;
             }
 
@@ -5458,7 +5911,7 @@
         function loadSlotPlan() {
             try {
                 const saved = JSON.parse(localStorage.getItem(SLOT_PLAN_STORAGE_KEY) || 'null');
-                if (Array.isArray(saved) && saved.length === 3 &&
+                if (Array.isArray(saved) && saved.length >= 3 &&
                     saved.every(s => Number.isInteger(s.ovenIndex) && typeof s.time === 'string')) {
                     slotPlan = saved;
                     return;
@@ -5532,7 +5985,7 @@
         }
 
         function setFirstSlotTime(slotNumber, timeValue) {
-            if (slotNumber < 1 || slotNumber > getManualStartSlotCount()) return;
+            if (slotNumber < 1 || slotNumber > getEditableSlotCount()) return;
             const slot = slotPlan[slotNumber - 1];
             const current = new Date(slot.time);
             const [h, m] = timeValue.split(':').map(Number);
@@ -5603,7 +6056,6 @@
                 <div class="customer-tabs">
                     <button type="button" class="customer-tab active" id="customersTabButton" onmousedown="event.preventDefault()" onclick="showCustomerTab('customers')">👥 Müşteriler</button>
                     <button type="button" class="customer-tab" id="kmanalysisTabButton" onmousedown="event.preventDefault()" onclick="showCustomerTab('kmanalysis')">📊 KM Analizleri</button>
-                    <button type="button" class="customer-tab" id="qualityTabButton" onmousedown="event.preventDefault()" onclick="showCustomerTab('quality')">✅ Kalite</button>
                     <button type="button" class="customer-tab" id="customerlengthsTabButton" onmousedown="event.preventDefault()" onclick="showCustomerTab('customerlengths')">📏 Müşteri Boyları</button>
                 </div>
                 <datalist id="customerPortfolioOptions"></datalist>
@@ -5613,6 +6065,7 @@
                         <div id="selectedCustomerAnalysisPanel"></div>
                         <div class="analysis-search analysis-search-row">
                             <input type="text" id="analysisPortfolioSearch" placeholder="🔍 Müşteri, kod veya kalite ara..." oninput="renderAnalysisPortfolioList()">
+                            <span class="analysis-search-count" id="analysisPortfolioCount"></span>
                             <button type="button" onclick="createNewAnalysisCustomer()">+ Yeni</button>
                         </div>
                         <div class="analysis-portfolio-list" id="analysisPortfolioList"></div>
@@ -5622,15 +6075,6 @@
                     <div class="customer-tab-panel-inner">
                         <div class="km-analysis-grid" id="kmAnalysisGrid"></div>
                         <button type="button" onclick="saveKmAnalysisSettings()" style="width:100%;margin-top:4px;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(245,158,11,0.3);">💾 KM Analizlerini Kaydet</button>
-                    </div>
-                </div>
-                <div class="customer-tab-panel" id="qualityTabPanel" hidden>
-                    <div class="customer-tab-panel-inner">
-                        <div class="quality-portfolio-grid" style="margin-bottom:12px;">
-                            <input type="text" id="qualityPortfolioInput" list="qualityPortfolioOptions" placeholder="Kalite kodu girin..." oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" style="background:#fff;border:1.5px solid #bfdbfe;border-radius:10px;font-size:13px;min-height:40px;padding:9px 12px;transition:border-color 0.15s;outline:none;">
-                            <button type="button" onclick="addQualityPortfolioEntry()" style="background:linear-gradient(135deg,#3b82f6,#2563eb);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;padding:0 18px;font-size:13px;box-shadow:0 2px 8px rgba(59,130,246,0.3);">+ Ekle</button>
-                        </div>
-                        <div class="quality-chip-list" id="qualityPortfolioList"></div>
                     </div>
                 </div>
                 <div class="customer-tab-panel" id="customerlengthsTabPanel" hidden>
@@ -5871,6 +6315,23 @@
         function saveQualityPortfolio() {
             localStorage.setItem(QUALITY_PORTFOLIO_STORAGE_KEY, JSON.stringify(qualityPortfolio));
             recordUndoCheckpoint();
+        }
+
+        function isQualityStillInUse(quality) {
+            const key = normalizeQualityValue(quality);
+            if (!key) return false;
+            return analysisPortfolio.some(entry => normalizeQualityValue(entry.quality) === key);
+        }
+
+        function pruneUnusedQualityPortfolioEntry(quality) {
+            if (!quality) return;
+            if (DEFAULT_QUALITY_PORTFOLIO.map(normalizeQualityValue).includes(normalizeQualityValue(quality))) return;
+            if (isQualityStillInUse(quality)) return;
+            const idx = qualityPortfolio.findIndex(item => normalizeQualityValue(item) === normalizeQualityValue(quality));
+            if (idx !== -1) {
+                qualityPortfolio.splice(idx, 1);
+                saveQualityPortfolio();
+            }
         }
 
         function getPortfolioCustomers() {
@@ -6138,7 +6599,7 @@
                 pendingOrders = Array.isArray(state.pendingOrders) ? state.pendingOrders : [];
                 manualKmSlots = Array.isArray(state.manualKmSlots) ? state.manualKmSlots : [];
                 manualInsertedSlots = Array.isArray(state.manualInsertedSlots) ? state.manualInsertedSlots : [];
-                slotPlan = Array.isArray(state.slotPlan) && state.slotPlan.length === 3
+                slotPlan = Array.isArray(state.slotPlan) && state.slotPlan.length >= 3
                     ? state.slotPlan
                     : slotPlan;
                 closedOvens = Array.isArray(state.closedOvens)
@@ -6383,7 +6844,7 @@
 
         function showCustomerTab(tabName) {
             const scrollPosition = window.scrollY;
-            const tabs = ['customers', 'kmanalysis', 'quality', 'customerlengths'];
+            const tabs = ['customers', 'kmanalysis', 'customerlengths'];
             tabs.forEach(t => {
                 const panel = document.getElementById(t + "TabPanel");
                 const btn = document.getElementById(t + "TabButton");
@@ -6700,7 +7161,7 @@
             if (Array.isArray(snapshot.closedOvens)) {
                 closedOvens = snapshot.closedOvens.filter(i => [0,1,2].includes(i));
             }
-            if (Array.isArray(snapshot.slotPlan) && snapshot.slotPlan.length === 3) {
+            if (Array.isArray(snapshot.slotPlan) && snapshot.slotPlan.length >= 3) {
                 slotPlan = JSON.parse(JSON.stringify(snapshot.slotPlan));
                 normalizeSlotPlanForActiveOvens();
             }
@@ -7219,6 +7680,7 @@
 
             editingCustomerAnalysisId = entry.id;
             selectedAnalysisCustomer = normalizeCustomerValue(entry.customer);
+            addingDefaultAnalysis = false;
             renderAnalysisPortfolioList();
         }
 
@@ -7230,6 +7692,17 @@
         function selectCustomerDiameter(diameter) {
             selectedCustomerDiameter = selectedCustomerDiameter === diameter ? "" : diameter;
             editingCustomerAnalysisId = "";
+            renderAnalysisPortfolioList();
+        }
+
+        function toggleAddDefaultAnalysis() {
+            addingDefaultAnalysis = !addingDefaultAnalysis;
+            editingCustomerAnalysisId = "";
+            renderAnalysisPortfolioList();
+        }
+
+        function cancelAddDefaultAnalysis() {
+            addingDefaultAnalysis = false;
             renderAnalysisPortfolioList();
         }
 
@@ -7357,6 +7830,7 @@
                 showAlert("Bu müşteride aynı kalite zaten kayıtlı.", "error");
                 return;
             }
+            const oldQuality = entry.quality;
             entry.quality = quality;
             entry.analysis = analysis;
             entry.note = note;
@@ -7365,6 +7839,9 @@
                 qualityPortfolio.push(quality);
                 qualityPortfolio.sort((a, b) => a.localeCompare(b, "tr"));
                 saveQualityPortfolio();
+            }
+            if (normalizeQualityValue(oldQuality) !== quality) {
+                pruneUnusedQualityPortfolioEntry(oldQuality);
             }
             saveAnalysisPortfolio();
             renderQualityPortfolioList();
@@ -7383,6 +7860,7 @@
             }
             markDefaultAsDeleted(entryId);
             analysisPortfolio = analysisPortfolio.filter(entry => entry.id !== entryId);
+            pruneUnusedQualityPortfolioEntry(entry.quality);
             if (selectedAnalysisCustomer && getCustomerEntries(selectedAnalysisCustomer).length === 0) {
                 selectedAnalysisCustomer = "";
             }
@@ -7401,6 +7879,20 @@
             showAlert("Analiz portföy kaydı silindi.", "success");
         }
 
+        let _lastCardMouseDownPos = null;
+        document.addEventListener("mousedown", event => {
+            _lastCardMouseDownPos = { x: event.clientX, y: event.clientY };
+        }, true);
+
+        function wasClickADrag(event) {
+            if (!_lastCardMouseDownPos) {
+                return false;
+            }
+            const dx = event.clientX - _lastCardMouseDownPos.x;
+            const dy = event.clientY - _lastCardMouseDownPos.y;
+            return (dx * dx + dy * dy) > 16;
+        }
+
         function selectAnalysisCustomer(customer) {
             selectedAnalysisCustomer = normalizeCustomerValue(customer);
             const customerInput = document.getElementById("analysisCustomerName");
@@ -7415,10 +7907,15 @@
             if (idInput) idInput.value = "";
             editingCustomerAnalysisId = "";
             selectedCustomerDiameter = "";
+            selectedCustomerDetailTab = "defaults";
+            addingDefaultAnalysis = false;
+            addingDiameterOverride = false;
             renderAnalysisPortfolioList();
             requestAnimationFrame(() => {
                 const body = document.getElementById("customerDrawerBody") || document.querySelector(".customer-drawer-body");
                 if (body) body.scrollTop = 0;
+                const tabPanel = document.getElementById("customersTabPanel");
+                if (tabPanel) tabPanel.scrollTop = 0;
             });
         }
 
@@ -7501,9 +7998,20 @@
             showAlert("Yeni müşteri kaydedildi.", "success");
         }
 
-        function updateAnalysisCustomerCode(customer, value) {
+        async function updateAnalysisCustomerCode(customer, value) {
             const customerName = normalizeCustomerValue(customer);
             const customerCode = normalizeCustomerCode(value);
+            const currentCode = getCustomerCode(customerName);
+            if (customerCode === currentCode) {
+                return;
+            }
+            const confirmMessage = customerCode
+                ? `${customerName} müşterisinin kodu "${currentCode || "-"}" yerine "${customerCode}" olarak değiştirilsin mi?`
+                : `${customerName} müşterisinin kodu ("${currentCode}") silinsin mi?`;
+            if (!await showConfirm(confirmMessage)) {
+                renderAnalysisPortfolioList();
+                return;
+            }
             if (isCustomerCodeUsedByAnotherCustomer(customerName, customerCode)) {
                 showAlert(`${customerCode} kodu başka müşteride kayıtlı.`, "error");
                 renderAnalysisPortfolioList();
@@ -7516,8 +8024,20 @@
             refreshOrderAssignmentViews();
         }
 
-        function updateAnalysisCustomerLength(customer, value) {
+        async function updateAnalysisCustomerLength(customer, value) {
             const customerName = normalizeCustomerValue(customer);
+            const currentLength = getCustomerDefaultLength(customerName);
+            const newLength = normalizeCustomerLength(value);
+            if (newLength === currentLength) {
+                return;
+            }
+            const confirmMessage = newLength
+                ? `${customerName} müşterisinin boyu "${currentLength || "-"}" yerine "${newLength}" mm olarak değiştirilsin mi?`
+                : `${customerName} müşterisinin boyu (${currentLength} mm) silinsin mi?`;
+            if (!await showConfirm(confirmMessage)) {
+                renderAnalysisPortfolioList();
+                return;
+            }
             syncCustomerLength(customerName, value);
             saveAnalysisPortfolio();
             renderAnalysisPortfolioList();
@@ -7533,13 +8053,11 @@
                 return;
             }
 
-            const removedIds = new Set(
-                analysisPortfolio
-                    .filter(entry => normalizeCustomerValue(entry.customer) === customerName)
-                    .map(entry => entry.id)
-            );
+            const removedEntries = analysisPortfolio.filter(entry => normalizeCustomerValue(entry.customer) === customerName);
+            const removedIds = new Set(removedEntries.map(entry => entry.id));
             removedIds.forEach(id => markDefaultAsDeleted(id));
             analysisPortfolio = analysisPortfolio.filter(entry => normalizeCustomerValue(entry.customer) !== customerName);
+            removedEntries.forEach(entry => pruneUnusedQualityPortfolioEntry(entry.quality));
             if (normalizeCustomerValue(selectedAnalysisCustomer) === customerName) {
                 selectedAnalysisCustomer = "";
                 editingCustomerAnalysisId = "";
@@ -7605,6 +8123,7 @@
             if (analysisInput) analysisInput.value = "";
             if (noteInput) noteInput.value = "";
             editingCustomerAnalysisId = "";
+            addingDefaultAnalysis = false;
             selectedAnalysisCustomer = customerName;
             saveAnalysisPortfolio();
             renderQualityPortfolioList();
@@ -7675,23 +8194,28 @@
                     </div>`;
                 }
                 return `<div class="diam-quality-row">
-                    <span class="diam-quality-name">${escapeHtml(entry.quality)}</span>
-                    <pre class="diam-analysis-pre">${escapeHtml(entry.analysis || "")}</pre>
-                    <div class="analysis-card-actions">
-                        <button type="button" onclick="editAnalysisPortfolioEntry('${entry.id}')">Düzenle</button>
-                        <button type="button" class="danger" onclick="deleteAnalysisPortfolioEntry('${entry.id}')">Sil</button>
+                    <div class="dqr-top">
+                        <span class="diam-quality-name">${escapeHtml(entry.quality)}</span>
+                        <div class="analysis-card-actions">
+                            <button type="button" onclick="editAnalysisPortfolioEntry('${entry.id}')">Düzenle</button>
+                            <button type="button" class="danger" onclick="deleteAnalysisPortfolioEntry('${entry.id}')">Sil</button>
+                        </div>
                     </div>
+                    <pre class="diam-analysis-pre">${escapeHtml(entry.analysis || "")}</pre>
                 </div>`;
             }).join("") || '<div class="status-cell">Kayıtlı analiz yok.</div>';
 
-            const addDefaultFormHtml = `
+            const addDefaultFormHtml = addingDefaultAnalysis ? `
                 <div class="customer-analysis-add">
                     <input type="text" id="selectedCustomerNewQuality" list="qualityPortfolioOptions" placeholder="Kalite" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')">
                     <textarea id="selectedCustomerNewAnalysis" placeholder="Analiz değerleri"></textarea>
                     <textarea id="selectedCustomerNewNote" placeholder="Açıklama"></textarea>
-                    <button type="button" onclick="addAnalysisForSelectedCustomer(decodeURIComponent('${encodedCustomer}'))">Kaydet</button>
+                    <div class="analysis-card-actions">
+                        <button type="button" onclick="addAnalysisForSelectedCustomer(decodeURIComponent('${encodedCustomer}'))">Kaydet</button>
+                        <button type="button" onclick="cancelAddDefaultAnalysis()">İptal</button>
+                    </div>
                 </div>
-            `;
+            ` : "";
 
             // — Çapa özel bölümü —
             const allOverrides = [];
@@ -7727,28 +8251,33 @@
                     </div>`;
                 }
                 return `<div class="diam-quality-row">
-                    <span class="diam-quality-name override">${diam}mm – ${escapeHtml(entry.quality)}${length ? ` · Boy: ${escapeHtml(length)}mm` : ""}</span>
+                    <div class="dqr-top">
+                        <div class="dqr-top-labels">
+                            <span class="dqr-diam-badge">Ø${diam}mm</span>
+                            <span class="diam-quality-name override">${escapeHtml(entry.quality)}${length ? ` · Boy: ${escapeHtml(length)}mm` : ""}</span>
+                        </div>
+                        <div class="analysis-card-actions">
+                            <button type="button" onclick="editDiameterAnalysis('${entry.id}','${diam}')">Düzenle</button>
+                            <button type="button" class="danger" onclick="resetDiameterAnalysis('${entry.id}','${diam}')">Sil</button>
+                        </div>
+                    </div>
                     <pre class="diam-analysis-pre">${escapeHtml(analysis)}</pre>
                     ${note ? `<pre class="diam-analysis-pre diam-note-pre">${escapeHtml(note)}</pre>` : ""}
-                    <div class="analysis-card-actions">
-                        <button type="button" onclick="editDiameterAnalysis('${entry.id}','${diam}')">Düzenle</button>
-                        <button type="button" class="danger" onclick="resetDiameterAnalysis('${entry.id}','${diam}')">Sil</button>
-                    </div>
                 </div>`;
             }).join("");
 
             const qualityOptions = entries.map(e => `<option value="${escapeHtml(e.quality)}">${escapeHtml(e.quality)}</option>`).join("");
             const addOverrideFormHtml = addingDiameterOverride ? `
                 <div class="customer-analysis-add">
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                        <select id="newDiamOverrideDiam" style="width:90px">
+                    <div class="diam-override-row">
+                        <select id="newDiamOverrideDiam" class="diam-override-diam">
                             ${PORTFOLIO_DIAMETERS.map(d => `<option value="${d}">${d}mm</option>`).join("")}
                         </select>
-                        <select id="newDiamOverrideQuality" style="flex:1;min-width:100px">
+                        <select id="newDiamOverrideQuality" class="diam-override-quality">
                             <option value="">Kalite seç</option>
                             ${qualityOptions}
                         </select>
-                        <input type="number" id="newDiamOverrideLength" placeholder="Boy (mm)" min="1" step="1" style="width:110px">
+                        <input type="number" id="newDiamOverrideLength" placeholder="Boy (mm)" min="1" step="1" class="diam-override-length">
                     </div>
                     <textarea id="newDiamOverrideAnalysis" placeholder="Bu çap için özel analiz"></textarea>
                     <textarea id="newDiamOverrideNote" placeholder="Açıklama"></textarea>
@@ -7759,36 +8288,103 @@
                 </div>
             ` : "";
 
-            panel.innerHTML = `
-                <div class="selected-customer-panel">
-                    <div class="selected-customer-header">
-                        <h4>${escapeHtml(customer)}</h4>
-                        <input class="customer-meta-input" type="text" value="${escapeHtml(code)}" placeholder="M1" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" onchange="updateAnalysisCustomerCode(decodeURIComponent('${encodedCustomer}'), this.value)">
-                        <label class="customer-length-field">
-                            <span>Boy:</span>
-                            <input type="number" value="${escapeHtml(length)}" placeholder="6000" min="1" step="1" onchange="updateAnalysisCustomerLength(decodeURIComponent('${encodedCustomer}'), this.value)">
-                            <span>mm</span>
-                        </label>
-                        <button type="button" class="danger customer-delete-button" onclick="deleteAnalysisCustomer(decodeURIComponent('${encodedCustomer}'))">Sil</button>
-                        <button type="button" class="customer-delete-button" onclick="closeSelectedAnalysisCustomer()">Kapat</button>
-                    </div>
-                    <div class="portfolio-section">
-                        <div class="portfolio-section-header">
-                            <span class="portfolio-section-title">Varsayılan Analizler</span>
+            // — Sipariş geçmişi bölümü —
+            const customerKey = normalizeCustomerValue(customer);
+            const historyRecords = completedCastings
+                .filter(record => normalizeCustomerValue(record.customer) === customerKey)
+                .slice()
+                .sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0));
+
+            const historyRowsHtml = historyRecords.map(record => {
+                const dateLabel = record.completedAt
+                    ? new Date(record.completedAt).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+                    : "-";
+                return `<div class="diam-quality-row">
+                    <div class="dqr-top">
+                        <div class="dqr-top-labels">
+                            <span class="scp-history-date">📦 ${escapeHtml(dateLabel)}</span>
+                            <span class="dqr-diam-badge">Lot ${escapeHtml(record.lot || "-")}</span>
                         </div>
-                        ${defaultEntriesHtml}
+                    </div>
+                    <div class="scp-history-details">Ø${escapeHtml(record.diameter || "-")}mm · Boy ${escapeHtml(record.length || "-")}mm · <strong>${escapeHtml(record.quality || "-")}</strong></div>
+                    ${record.analysis ? `<pre class="diam-analysis-pre">${escapeHtml(record.analysis)}</pre>` : ""}
+                    ${record.note ? `<pre class="diam-analysis-pre diam-note-pre">${escapeHtml(record.note)}</pre>` : ""}
+                </div>`;
+            }).join("") || '<div class="status-cell">Sipariş geçmişi yok.</div>';
+
+            const isDefaultsTab = selectedCustomerDetailTab !== "history";
+
+            const defaultsSectionHtml = `
+                    <div class="portfolio-section">
+                        <div class="portfolio-section-header">
+                            <span class="portfolio-section-title">🧪 Varsayılan Analizler</span>
+                            <button type="button" class="portfolio-section-add-btn" onclick="toggleAddDefaultAnalysis()">+</button>
+                        </div>
                         ${addDefaultFormHtml}
+                        ${defaultEntriesHtml}
                     </div>
                     <div class="portfolio-section">
                         <div class="portfolio-section-header">
-                            <span class="portfolio-section-title">Çapa Özel</span>
+                            <span class="portfolio-section-title">📐 Çapa Özel</span>
                             <button type="button" class="portfolio-section-add-btn" onclick="toggleAddDiameterOverride()">+</button>
                         </div>
                         ${addOverrideFormHtml}
                         ${overrideRowsHtml || '<div class="status-cell">Çapa özel analiz yok.</div>'}
                     </div>
+            `;
+
+            const historySectionHtml = `
+                    <div class="portfolio-section">
+                        <div class="portfolio-section-header">
+                            <span class="portfolio-section-title">🕒 Sipariş Geçmişi</span>
+                        </div>
+                        ${historyRowsHtml}
+                    </div>
+            `;
+
+            const initials = customer.replace(/[^A-ZÇĞİÖŞÜ ]/gi, "").trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR") || "?";
+
+            panel.innerHTML = `
+                <div class="selected-customer-panel">
+                    <div class="scp-header">
+                        <div class="scp-header-top">
+                            <div class="scp-identity">
+                                <div class="scp-avatar">${escapeHtml(initials)}</div>
+                                <div class="scp-identity-text">
+                                    <div class="scp-name-row">
+                                        <h4 title="${escapeHtml(customer)}">${escapeHtml(customer)}</h4>
+                                        <button type="button" class="scp-delete-btn customer-delete-button" title="Müşteriyi Sil" onclick="deleteAnalysisCustomer(decodeURIComponent('${encodedCustomer}'))">🗑 Sil</button>
+                                    </div>
+                                    <div class="scp-meta-row">
+                                        <label class="scp-meta-field">
+                                            <span class="scp-meta-label">KOD</span>
+                                            <input class="customer-meta-input" type="text" value="${escapeHtml(code)}" placeholder="M1" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" onchange="updateAnalysisCustomerCode(decodeURIComponent('${encodedCustomer}'), this.value)">
+                                        </label>
+                                        <label class="scp-meta-field customer-length-field">
+                                            <span class="scp-meta-label">BOY</span>
+                                            <input type="number" value="${escapeHtml(length)}" placeholder="6000" min="1" step="1" onchange="updateAnalysisCustomerLength(decodeURIComponent('${encodedCustomer}'), this.value)">
+                                            <span class="scp-meta-suffix">mm</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="scp-header-actions">
+                                <button type="button" class="scp-icon-btn customer-delete-button" title="Kapat" onclick="closeSelectedAnalysisCustomer()">✕</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="customer-detail-subtabs">
+                        <button type="button" class="customer-detail-subtab${isDefaultsTab ? " active" : ""}" onclick="showCustomerDetailTab('defaults')"><span class="subtab-icon">🧪</span>Varsayılan Analizler</button>
+                        <button type="button" class="customer-detail-subtab${!isDefaultsTab ? " active" : ""}" onclick="showCustomerDetailTab('history')"><span class="subtab-icon">🕒</span>Sipariş Geçmişi</button>
+                    </div>
+                    ${isDefaultsTab ? defaultsSectionHtml : historySectionHtml}
                 </div>
             `;
+        }
+
+        function showCustomerDetailTab(tab) {
+            selectedCustomerDetailTab = tab;
+            renderSelectedCustomerAnalysisPanel();
         }
 
         function openCustomerRename(button, customer) {
@@ -7911,9 +8507,12 @@
             list.innerHTML = customerNames.map(customer => {
                 const encodedCustomer = encodeURIComponent(customer);
                 const length = getCustomerDefaultLength(customer);
+                const initials = customer.replace(/[^A-ZÇĞİÖŞÜ ]/gi, "").trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR") || "?";
+                const color = getCustomerColorStyle(getCustomerColorIndex(customer));
                 return `
-                <div class="analysis-card${normalizeCustomerValue(selectedAnalysisCustomer) === customer ? " selected" : ""}" onclick="selectAnalysisCustomer(decodeURIComponent('${encodedCustomer}'))">
+                <div class="analysis-card${normalizeCustomerValue(selectedAnalysisCustomer) === customer ? " selected" : ""}" onclick="if(wasClickADrag(event))return; selectAnalysisCustomer(decodeURIComponent('${encodedCustomer}'))">
                     <div class="customer-code-row">
+                        <div class="ac-avatar" style="background:${color.bg};color:${color.fg};">${escapeHtml(initials)}</div>
                         <button type="button" class="customer-rename-button" title="Müşteri adını düzenle" onclick="event.stopPropagation(); openCustomerRename(this, decodeURIComponent('${encodedCustomer}'))">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="18" height="18" rx="3"/>
@@ -7927,7 +8526,7 @@
                             <input type="number" value="${escapeHtml(length)}" placeholder="6000" min="1" step="1" onchange="updateAnalysisCustomerLength(decodeURIComponent('${encodedCustomer}'), this.value)">
                             <span>mm</span>
                         </label>
-                        <button type="button" class="danger customer-delete-button customer-card-delete" onclick="event.stopPropagation(); deleteAnalysisCustomer(decodeURIComponent('${encodedCustomer}'))">Sil</button>
+                        <button type="button" class="customer-delete-button customer-card-delete" title="Müşteriyi Sil" onclick="event.stopPropagation(); deleteAnalysisCustomer(decodeURIComponent('${encodedCustomer}'))">🗑</button>
                     </div>
                 </div>
             `;
@@ -8522,6 +9121,9 @@
                 }
             } else if (field === "quality") {
                 applyCustomerPortfolioDefaultsToOrder(order, { forceNote: true });
+                if (order.quality && !order.analysisId && !isKmOrder(order)) {
+                    showAlert(`${upperText(order.customer)} müşterisi için "${order.quality}" kalitesinde kayıtlı analiz bulunamadı.`, "error");
+                }
             }
 
             if (order.isManualPlanRow) {
@@ -8637,7 +9239,7 @@
                 return "";
             }
 
-            return `<input class="plan-inline-input" type="text" value="${escapeHtml(upperText(order.quality || ""))}" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" onchange="updateAssignedOrderField('${order.id}', 'quality', this.value)">`;
+            return `<input class="plan-inline-input" type="text" list="qualityPortfolioOptions" value="${escapeHtml(upperText(order.quality || ""))}" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" onchange="updateAssignedOrderField('${order.id}', 'quality', this.value)">`;
         }
 
         function getOrCreateManualOrderForSlot(slotNumber) {
@@ -9902,7 +10504,7 @@
 
         function applySlotPlanTimingToCastings() {
             const activeOvens = getActiveOvens();
-            const manualSlotCount = getManualStartSlotCount();
+            const manualSlotCount = getEditableSlotCount();
             const ovenCycle = getSlotPlanOvenCycle(activeOvens);
             const ovenLastTime = {};
             activeOvens.forEach(ovenIndex => { ovenLastTime[ovenIndex] = null; });
@@ -9954,7 +10556,7 @@
             activeOvens.forEach(i => { ovenLastTime[i] = null; });
             let lastPlannedOven = activeOvens[0];
 
-            const manualSlotCount = getManualStartSlotCount();
+            const manualSlotCount = getEditableSlotCount();
             for (let s = 0; s < manualSlotCount; s++) {
                 const sp = slotPlan[s];
                 if (!sp) continue;
@@ -10367,7 +10969,7 @@
         }
 
         function setFirstSlotDateTime(slotNumber, datetimeValue) {
-            if (slotNumber < 1 || slotNumber > getManualStartSlotCount() || !datetimeValue) return;
+            if (slotNumber < 1 || slotNumber > getEditableSlotCount() || !datetimeValue) return;
             const date = new Date(datetimeValue);
             if (isNaN(date.getTime())) return;
             slotPlan[slotNumber - 1].time = date.toISOString();
@@ -10376,7 +10978,7 @@
         }
 
         function setFirstSlotDate(slotNumber, dateValue) {
-            if (slotNumber < 1 || slotNumber > getManualStartSlotCount() || !dateValue) return;
+            if (slotNumber < 1 || slotNumber > getEditableSlotCount() || !dateValue) return;
             const slot = slotPlan[slotNumber - 1];
             const current = new Date(slot.time);
             const [year, month, day] = dateValue.split("-").map(Number);
@@ -10419,7 +11021,7 @@
         }
 
         function setFirstSlotOven(slotNumber, ovenIndex) {
-            if (slotNumber < 1 || slotNumber > getManualStartSlotCount() || ![0,1,2].includes(ovenIndex)) return;
+            if (slotNumber < 1 || slotNumber > getEditableSlotCount() || ![0,1,2].includes(ovenIndex)) return;
             if (closedOvens.includes(ovenIndex)) {
                 showAlert("Kapalı ocak seçilemez.", "error");
                 generatePlan();
@@ -10469,6 +11071,7 @@
             const tbody = document.getElementById("planTable");
             tbody.innerHTML = "";
 
+            const editableSlotCount = getEditableSlotCount();
             getVisibleManualCastings().forEach(casting => {
                 const row = document.createElement("tr");
                 const dayTime = casting.scheduledTime.toLocaleString('tr-TR', {
@@ -10488,10 +11091,9 @@
                 if (isKm && (!assignedOrder || !isKmOrder(assignedOrder))) {
                     assignedOrder = getOrCreateKmOrderForSlot(casting);
                 }
-                const manualSlotCount = getManualStartSlotCount();
                 const manualSlotIndex = casting.isSlotPlan && typeof casting.slotPlanIndex === 'number'
                     ? casting.slotPlanIndex
-                    : casting.slotNumber >= 1 && casting.slotNumber <= manualSlotCount ? casting.slotNumber - 1 : null;
+                    : casting.slotNumber >= 1 && casting.slotNumber <= editableSlotCount ? casting.slotNumber - 1 : null;
                 const isFirstSlot = manualSlotIndex !== null && slotPlan[manualSlotIndex];
                 const sp = isFirstSlot ? slotPlan[manualSlotIndex] : null;
                 const slotD = sp ? new Date(sp.time) : casting.scheduledTime;
@@ -10751,7 +11353,7 @@
         }
 
         function advanceSlotPlanAfterCompletion(completedSlotNumber) {
-            const manualSlotCount = getManualStartSlotCount();
+            const manualSlotCount = getEditableSlotCount();
             const nextStartSlots = castings
                 .filter(casting => casting.slotNumber !== completedSlotNumber)
                 .sort((a, b) => a.slotNumber - b.slotNumber)
@@ -10767,7 +11369,7 @@
         }
 
         function completeCasting(slotNumber) {
-            if (slotNumber < 1 || slotNumber > getManualStartSlotCount()) return;
+            if (slotNumber < 1 || slotNumber > getEditableSlotCount()) return;
             const undoState = captureUndoState();
             undoState.completedCastings = JSON.parse(JSON.stringify(completedCastings));
             const undoSnapshot = serializeUndoState(undoState);
@@ -10935,17 +11537,14 @@
             const targetCasting = castings.find(c => c.slotNumber === slotNumber);
             if (!targetCasting) return null;
             const now = new Date();
-            const baseTime = getStockBaseTime();
-            const targetTime = targetCasting.scheduledTime;
-            // Geçmişte kalmış bir slot, güncel stoğu geriye götürmemeli.
-            const projectionTime = targetTime > now ? targetTime : now;
-            const hoursUntilSlot = Math.max(0, (projectionTime - now) / 3600000);
+            // Stok Simülasyonu ile aynı mantık: güncel stoktan başla, seçilen slota
+            // kadar olan KM dökümlerini ekle. Slotun kendi zamanına göre ayrı bir
+            // projeksiyon yapılmaz; bu, iki panel arasında tutarsız sonuçlara yol açıyordu.
             const kmAdds = {};
             castings.forEach(c => {
                 if (
                     c.slotNumber <= slotNumber &&
                     c.type === "own" &&
-                    c.scheduledTime > baseTime &&
                     diameters[c.diameter]
                 ) {
                     kmAdds[c.diameter] = (kmAdds[c.diameter] || 0) + OUR_CASTING_AMOUNT;
@@ -10954,16 +11553,13 @@
             return Object.keys(diameters).map(diameter => {
                 const usage = Math.max(0, diameters[diameter].daily_usage || 0);
                 const currentStock = getCurrentStockAmount(diameter, now);
-                const consumedUntilSlot = usage * hoursUntilSlot / 24;
-                const projectedStock = Math.max(0, currentStock - consumedUntilSlot + (kmAdds[diameter] || 0));
-                const emptyTime = usage > 0
-                    ? new Date(projectionTime.getTime() + (projectedStock / usage) * 24 * 3600000)
-                    : null;
-                const daysFromNow = emptyTime ? Math.max(0, (emptyTime - now) / (24 * 3600000)) : Number.POSITIVE_INFINITY;
+                const totalStock = currentStock + (kmAdds[diameter] || 0);
+                const days = usage > 0 ? totalStock / usage : Number.POSITIVE_INFINITY;
+                const emptyTime = Number.isFinite(days) ? new Date(now.getTime() + days * 24 * 3600000) : null;
                 const emptyText = emptyTime
-                    ? `${formatSlotStockDays(daysFromNow)} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
+                    ? `${formatSlotStockDays(days)} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
                     : "Kullanım yok";
-                const level = Number.isFinite(daysFromNow) ? (daysFromNow <= 2 ? "is-danger" : daysFromNow <= 3 ? "is-warning" : "is-good") : "is-good";
+                const level = Number.isFinite(days) ? (days <= 2 ? "is-danger" : days <= 3 ? "is-warning" : "is-good") : "is-good";
                 const marker = level === "is-good" ? "✓" : "!";
                 return { diameter, emptyText, level, marker };
             });
@@ -13463,7 +14059,7 @@
         // girişini de burada merkezi olarak engelliyoruz (dinamik olarak
         // oluşturulan elemanlar için de geçerli olsun diye document üzerinde
         // capture aşamasında dinleniyor).
-        const VIEWER_ALLOWED_SELECTOR = ".viewer-allowed, .customer-tab, .customer-drawer-close, " +
+        const VIEWER_ALLOWED_SELECTOR = ".viewer-allowed, .customer-tab, .customer-drawer-close, .customer-drawer-control, " +
             "#stockPreviewSlot, #stockPreviewSlot *, #stockSimSlot, #stockSimSlot *, " +
             ".stock-sim-counter, .stock-sim-counter *, #forecastUntil, #stockNeedUntil, " +
             "#castingForecast .date-step-btn, #stockNeedDashboard .date-step-btn, " +
@@ -13644,6 +14240,15 @@
                     copyPlanShareTextWithLimit(limit);
                 } catch (_) {}
             }
+            if (event.key === ANALYSIS_PORTFOLIO_STORAGE_KEY || event.key === QUALITY_PORTFOLIO_STORAGE_KEY) {
+                loadAnalysisPortfolio();
+                loadQualityPortfolio();
+                renderQualityPortfolioList();
+                renderAnalysisPortfolioList();
+                updatePortfolioDatalists();
+                updateNewOrderAnalysisOptions();
+                updateOrderBoard();
+            }
         });
 
         window.addEventListener("keydown", event => {
@@ -13691,11 +14296,21 @@
         });
         document.addEventListener("wheel", preventPlanNumberSpin, { passive: false });
 
+        function openCustomersView() {
+            if (window.networkStore && window.networkStore.openCustomerWindow) {
+                window.networkStore.openCustomerWindow();
+                return;
+            }
+            openCustomerDrawer();
+        }
+
         function openCustomerDrawer() {
             const overlay = document.getElementById('customerDrawerOverlay');
             const drawer = document.getElementById('customerDrawer');
             if (!drawer) return;
-            overlay.style.display = 'block';
+            drawer.classList.remove('maximized', 'minimized');
+            resetCustomerDrawerControlIcons();
+            overlay.style.display = 'flex';
             drawer.classList.add('open');
             document.addEventListener('keydown', _drawerEscHandler);
         }
@@ -13704,9 +14319,48 @@
             const overlay = document.getElementById('customerDrawerOverlay');
             const drawer = document.getElementById('customerDrawer');
             if (!drawer) return;
-            drawer.classList.remove('open');
+            drawer.classList.remove('open', 'maximized', 'minimized');
             overlay.style.display = 'none';
             document.removeEventListener('keydown', _drawerEscHandler);
+        }
+
+        function resetCustomerDrawerControlIcons() {
+            const maximizeBtn = document.getElementById('customerDrawerMaximizeBtn');
+            if (maximizeBtn) {
+                maximizeBtn.textContent = '🗖';
+                maximizeBtn.title = 'Büyüt';
+            }
+        }
+
+        function toggleMaximizeCustomerDrawer() {
+            const drawer = document.getElementById('customerDrawer');
+            const btn = document.getElementById('customerDrawerMaximizeBtn');
+            if (!drawer) return;
+            drawer.classList.remove('minimized');
+            const isMaximized = drawer.classList.toggle('maximized');
+            if (btn) {
+                btn.textContent = isMaximized ? '❐' : '🗖';
+                btn.title = isMaximized ? 'Eski Boyuta Getir' : 'Büyüt';
+            }
+        }
+
+        function toggleMinimizeCustomerDrawer() {
+            const overlay = document.getElementById('customerDrawerOverlay');
+            const drawer = document.getElementById('customerDrawer');
+            if (!drawer) return;
+            drawer.classList.remove('maximized');
+            resetCustomerDrawerControlIcons();
+            const isMinimized = drawer.classList.toggle('minimized');
+            if (overlay) {
+                overlay.style.display = isMinimized ? 'none' : 'flex';
+            }
+        }
+
+        function handleCustomerDrawerHeaderClick(event) {
+            const drawer = document.getElementById('customerDrawer');
+            if (drawer && drawer.classList.contains('minimized') && !event.target.closest('.customer-drawer-controls')) {
+                toggleMinimizeCustomerDrawer();
+            }
         }
 
         function _drawerEscHandler(e) {
@@ -13716,12 +14370,16 @@
 
     <div id="customerDrawerOverlay" style="display:none" onclick="closeCustomerDrawer()"></div>
     <div id="customerDrawer" class="customer-drawer">
-        <div class="customer-drawer-header">
+        <div class="customer-drawer-header" onclick="handleCustomerDrawerHeaderClick(event)">
             <div style="display:flex;flex-direction:column;gap:2px;">
                 <span style="font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:rgba(20,184,166,0.8);">Kenan Metal</span>
-                <span class="customer-drawer-title">Müşteri Portföyü</span>
+                <span class="customer-drawer-title">Müşteriler</span>
             </div>
-            <button type="button" class="customer-drawer-close" onclick="closeCustomerDrawer()">✕</button>
+            <div class="customer-drawer-controls">
+                <button type="button" id="customerDrawerMaximizeBtn" class="customer-drawer-control" title="Büyüt" onclick="toggleMaximizeCustomerDrawer()">🗖</button>
+                <button type="button" id="customerDrawerMinimizeBtn" class="customer-drawer-control" title="Küçült" onclick="toggleMinimizeCustomerDrawer()">─</button>
+                <button type="button" class="customer-drawer-control customer-drawer-close" title="Kapat" onclick="closeCustomerDrawer()">✕</button>
+            </div>
         </div>
         <div id="customerDrawerBody" class="customer-drawer-body">
             <div id="customerPortfolioBox"></div>

@@ -1,2 +1,3 @@
-- Aynı sekmeden üst üste gönderilen kayıt istekleri artık sıraya alınıyor; bu da tek oturumda bile çıkabilen sahte "başka bir oturum kaydetti" uyarısını önlüyor.
-- "Slot Sonu Stok" ve "Stok Simülasyonu" seçicileri artık yalnızca plandaki gerçek slotları listeliyor; KM stok takibi için arka planda tutulan görünmez fazladan slotlar (plan uzunluğunun ötesi) artık seçilip yanlış stok değerleri göstermiyor.
+- Müşteriler penceresinde eklenen/silinen analizler artık ana plan penceresine anında yansıyor; önceden bu iki pencere birbirinden habersiz çalıştığı için yeni eklenen bir analiz sipariş listesinde "kayıtlı analiz bulunamadı" hatasıyla görünmeyebiliyordu.
+- Bu senkronizasyon sırasında ortaya çıkan sahte "başka bir oturum kaydetti" çakışma uyarısı giderildi.
+- "Slot Sonu Stok" paneli artık "Stok Simülasyonu" ile birebir aynı mantıkla hesaplanıyor: güncel stok üzerine seçilen slota kadarki KM dökümleri ekleniyor. Slotun kendi saatine göre ayrı bir projeksiyon yapılmadığı için iki panel arasındaki tutarsız/yanlış sonuçlar giderildi.

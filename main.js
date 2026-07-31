@@ -18,6 +18,7 @@ const CLOUD_CONFIG_FILES = [
 ];
 
 let mainWindow = null;
+let customerWindow = null;
 let lastKnownStateVersion = 0;
 let sessionCheckTimer = null;
 
@@ -604,6 +605,41 @@ ipcMain.handle('print-current-window', (event) => {
             resolve({ ok: success, reason: success ? undefined : errorType });
         });
     });
+});
+
+// Müşteriler panelini ayrı, gerçek bir OS penceresi (native küçült/büyüt/kapat) olarak açar.
+// Oturum bilgisi (currentSession) bu process'te tutulduğu için ikinci pencere de
+// aynı oturumu paylaşır, tekrar giriş istenmez.
+function createCustomerWindow() {
+    if (customerWindow && !customerWindow.isDestroyed()) {
+        if (customerWindow.isMinimized()) customerWindow.restore();
+        customerWindow.show();
+        customerWindow.focus();
+        return;
+    }
+    customerWindow = new BrowserWindow({
+        width: 1100,
+        height: 820,
+        minWidth: 760,
+        minHeight: 520,
+        show: false,
+        icon: path.join(__dirname, 'kenan-metal-logo.png'),
+        title: 'Müşteriler',
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            preload: path.join(__dirname, 'preload.js'),
+        },
+        backgroundColor: '#f0f4f8',
+    });
+    customerWindow.loadFile('index.html', { search: 'view=customers' });
+    customerWindow.once('ready-to-show', () => customerWindow.show());
+    customerWindow.on('closed', () => { customerWindow = null; });
+}
+
+ipcMain.handle('open-customer-window', () => {
+    createCustomerWindow();
+    return { ok: true };
 });
 
 function createWindow() {
