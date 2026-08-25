@@ -5289,7 +5289,7 @@
             </div>
 
             <div class="stock-dashboard left-slot-stock" id="slotStockDashboard">
-                <div class="stock-dashboard-title">SLOT SONU STOK</div>
+                <div class="stock-dashboard-title">SEÇİLİ SLOTA KADAR STOK</div>
                 <div class="stock-base-time">
                     <label for="stockPreviewSlot">Kaçıncı slota kadar</label>
                     <select id="stockPreviewSlot" onchange="updateSlotStockPreview(); saveStockDashboardState();">
@@ -5348,7 +5348,7 @@
             <div class="panel">
                 <div class="plan-header">
                     <div class="forecast-dashboard" id="castingForecast">
-                        <div class="forecast-dashboard-title">HEDEFE KADAR DÖKÜM</div>
+                        <div class="forecast-dashboard-title">ÜRETİM TAHMİNİ</div>
                         <div class="forecast-input">
                             <label for="forecastUntil">Şu zamana kadar</label>
                             <div class="forecast-date-wrap">
@@ -5367,7 +5367,7 @@
                         </div>
                     </div>
                     <div class="forecast-dashboard" id="stockNeedDashboard">
-                        <div class="forecast-dashboard-title">Stok İçin KM İhtiyacı</div>
+                        <div class="forecast-dashboard-title">Stok Tamamlama İhtiyacı</div>
                         <div class="forecast-input">
                             <label for="stockNeedUntil">Şu tarihe kadar</label>
                             <div class="forecast-date-wrap">
@@ -12099,6 +12099,24 @@
             return { requiredKmCastings, missingStock };
         }
 
+        function getStockNeedRowsData(until) {
+            const now = new Date();
+            const baseTime = getStockBaseTime();
+            const elapsedHours = Math.max(0, (now - baseTime) / 3600000);
+            return Object.keys(diameters).map(diameter => {
+                const usage = Math.max(0, diameters[diameter].daily_usage || 0);
+                const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
+                const currentStock = Math.max(0, rawStock - (usage * elapsedHours / 24));
+                const hours = Math.max(0, (until - now) / 3600000);
+                const consumed = usage * hours / 24;
+                const needed = Math.max(0, consumed - currentStock);
+                const kmCount = Math.ceil(needed / OUR_CASTING_AMOUNT);
+                const level = kmCount === 0 ? "is-good" : kmCount <= 1 ? "is-warning" : "is-danger";
+                const statusText = kmCount === 0 ? "Stok yeterli" : `${needed.toFixed(1)} ton`;
+                return { diameter, kmCount, level, statusText };
+            });
+        }
+
         function updateStockNeedDashboard() {
             const input = document.getElementById("stockNeedUntil");
             const labelEl = document.getElementById("stockNeedDayLabel");
@@ -12109,38 +12127,13 @@
                 labelEl.textContent = until.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
             }
             if (!until || isNaN(until.getTime())) { container.innerHTML = ""; return; }
-            const rows = Object.keys(diameters).map(diameter => {
-                const usage = Math.max(0, diameters[diameter].daily_usage || 0);
-                const stock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
-                const hours = Math.max(0, (until - new Date()) / 3600000);
-                const consumed = usage * hours / 24;
-                const needed = Math.max(0, consumed - stock);
-                const kmCount = Math.ceil(needed / OUR_CASTING_AMOUNT);
-                const level = kmCount === 0 ? "is-good" : kmCount <= 1 ? "is-warning" : "is-danger";
-                const statusText = kmCount === 0 ? "Stok yeterli" : `${needed.toFixed(1)} ton`;
-                return `<div class="stock-need-row ${level}"><strong>${diameter}mm</strong><span>${statusText}</span><b>${kmCount} KM</b></div>`;
-            });
+            const rows = getStockNeedRowsData(until).map(row =>
+                `<div class="stock-need-row ${row.level}"><strong>${row.diameter}mm</strong><span>${row.statusText}</span><b>${row.kmCount} KM</b></div>`
+            );
             container.innerHTML = rows.join("");
         }
 
-        function updateCastingForecast() {
-            const input = document.getElementById("forecastUntil");
-            const labelEl = document.getElementById("forecastDayLabel");
-            const totalEl = document.getElementById("forecastTotal");
-            const customerEl = document.getElementById("forecastCustomer");
-            const kmEl = document.getElementById("forecastKm");
-            if (!input) return;
-            const until = input.value ? new Date(input.value) : null;
-            if (labelEl && until) {
-                labelEl.textContent = until.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
-            }
-            if (!until || isNaN(until.getTime())) {
-                if (totalEl) totalEl.textContent = "0";
-                if (customerEl) customerEl.textContent = "0";
-                if (kmEl) kmEl.textContent = "0";
-                return;
-            }
-
+        function getCastingForecastData(until) {
             const now = new Date();
             const intervalMs = Math.max(1, CASTING_INTERVAL) * 3600000;
             const activeOvens = getActiveOvens();
@@ -12175,6 +12168,29 @@
             // Toplam KM = stok ihtiyacı ile planlanan KM'nin büyüğü, toplam ile sınırlı
             const totalKm = Math.min(Math.max(stockKmNeeded, plannedKm), totalCastings);
             const totalCustomer = Math.max(0, totalCastings - totalKm);
+
+            return { totalCastings, totalCustomer, totalKm };
+        }
+
+        function updateCastingForecast() {
+            const input = document.getElementById("forecastUntil");
+            const labelEl = document.getElementById("forecastDayLabel");
+            const totalEl = document.getElementById("forecastTotal");
+            const customerEl = document.getElementById("forecastCustomer");
+            const kmEl = document.getElementById("forecastKm");
+            if (!input) return;
+            const until = input.value ? new Date(input.value) : null;
+            if (labelEl && until) {
+                labelEl.textContent = until.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
+            }
+            if (!until || isNaN(until.getTime())) {
+                if (totalEl) totalEl.textContent = "0";
+                if (customerEl) customerEl.textContent = "0";
+                if (kmEl) kmEl.textContent = "0";
+                return;
+            }
+
+            const { totalCastings, totalCustomer, totalKm } = getCastingForecastData(until);
 
             if (totalEl) totalEl.textContent = totalCastings;
             if (customerEl) customerEl.textContent = totalCustomer;
@@ -12579,11 +12595,12 @@
             }
         }
 
-        function createPrintPreviewToolbarHtml(title) {
+        function createPrintPreviewToolbarHtml(title, extraButtonsHtml = "") {
             return `
                 <div class="print-preview-toolbar">
                     <strong>${escapeHtml(title)}</strong>
                     <div>
+                        ${extraButtonsHtml}
                         <button type="button" onclick="window.print()">Yazdır</button>
                         <button type="button" onclick="window.close()">Kapat</button>
                     </div>
@@ -13399,6 +13416,36 @@
                     : "Kullanım yok";
                 return `<tr><td>${diameter}mm</td><td>${stockText}</td><td>${finishText}</td></tr>`;
             }).join("");
+            const forecastUntilInput = document.getElementById("forecastUntil");
+            const forecastUntil = (forecastUntilInput && forecastUntilInput.value)
+                ? new Date(forecastUntilInput.value)
+                : new Date(now.getTime() + WEEK_HOURS * 3600000);
+            const forecastData = getCastingForecastData(forecastUntil);
+            const forecastUntilLabel = forecastUntil.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
+            const forecastSectionHtml = `
+                <h2>ÜRETİM TAHMİNİ <span class="report-extra-label">(${escapeHtml(forecastUntilLabel)})</span></h2>
+                <table><thead><tr><th>Toplam</th><th>Müşteri</th><th>KM</th></tr></thead>
+                <tbody><tr><td>${forecastData.totalCastings}</td><td>${forecastData.totalCustomer}</td><td>${forecastData.totalKm}</td></tr></tbody></table>
+            `;
+
+            const stockNeedUntilInput = document.getElementById("stockNeedUntil");
+            const stockNeedUntil = (stockNeedUntilInput && stockNeedUntilInput.value)
+                ? new Date(stockNeedUntilInput.value)
+                : new Date(now.getTime() + WEEK_HOURS * 3600000);
+            const stockNeedRows = getStockNeedRowsData(stockNeedUntil)
+                .map(row => `<tr><td>${row.diameter}mm</td><td>${escapeHtml(row.statusText)}</td><td>${row.kmCount} KM</td></tr>`)
+                .join("");
+            const stockNeedUntilLabel = stockNeedUntil.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
+            const stockNeedSectionHtml = `
+                <h2>STOK TAMAMLAMA İHTİYACI <span class="report-extra-label">(${escapeHtml(stockNeedUntilLabel)})</span></h2>
+                <table><thead><tr><th>Çap</th><th>İhtiyaç</th><th>KM</th></tr></thead><tbody>${stockNeedRows}</tbody></table>
+            `;
+
+            const toggleButtonsHtml = `
+                <button type="button" class="report-toggle-btn" onclick="toggleReportSection('forecastSection', this)">Üretim Tahmini</button>
+                <button type="button" class="report-toggle-btn" onclick="toggleReportSection('stockNeedSection', this)">Stok Tamamlama İhtiyacı</button>
+            `;
+
             const planRows = buildReportRows(reportCastings, {
                 includeDateTime: true,
                 includeNote,
@@ -13435,6 +13482,10 @@
                         .print-preview-toolbar div { display: flex; gap: 8px; }
                         .print-preview-toolbar button { background: #101820; border: 0; border-radius: 8px; color: #ffffff; cursor: pointer; font-size: 13px; font-weight: 800; padding: 9px 14px; }
                         .print-preview-toolbar button + button { background: #e5e7eb; color: #111827; }
+                        .print-preview-toolbar button.report-toggle-btn { background: #e5e7eb; color: #111827; }
+                        .print-preview-toolbar button.active { background: #2563eb; color: #ffffff; }
+                        .report-extra-section { display: none; }
+                        .report-extra-label { color: #6b7280; font-size: 12px; font-weight: 600; text-transform: none; }
                         .pdf-hero { align-items: center; background: #111820; border-radius: 12px 12px 0 0; color: #ffffff; display: flex; gap: 18px; margin-bottom: 18px; padding: 14px 18px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
                         .pdf-logo { align-items: center; background: #ffffff; border-radius: 8px; display: flex; height: 68px; justify-content: center; padding: 8px 10px; width: 190px; }
                         .pdf-logo img { display: block; max-height: 52px; max-width: 170px; object-fit: contain; }
@@ -13466,7 +13517,7 @@
                     </style>
                 </head>
                 <body>
-                    ${createPrintPreviewToolbarHtml("Döküm Planı Önizleme")}
+                    ${createPrintPreviewToolbarHtml("Döküm Planı Önizleme", toggleButtonsHtml)}
                     <div class="pdf-hero">
                         <div class="pdf-logo"><img src="${REPORT_LOGO_SRC}" alt="Kenan Metal"></div>
                         <div>
@@ -13476,8 +13527,19 @@
                     </div>
                     <h2>GÜNCEL STOK</h2>
                     <table><thead><tr><th>Çap</th><th>Stok</th><th>Bitiş</th></tr></thead><tbody>${stockRows}</tbody></table>
+                    <div id="forecastSection" class="report-extra-section">${forecastSectionHtml}</div>
+                    <div id="stockNeedSection" class="report-extra-section">${stockNeedSectionHtml}</div>
                     <h2>Plan</h2>
                     <table>${pdfColgroup}<thead><tr>${headers.map(header => `<th>${escapeHtml(header)}</th>`).join("")}</tr></thead><tbody>${planRows}</tbody></table>
+                    <script>
+                        function toggleReportSection(id, btn) {
+                            var el = document.getElementById(id);
+                            if (!el) return;
+                            var show = el.style.display === "none" || !el.style.display;
+                            el.style.display = show ? "block" : "none";
+                            btn.classList.toggle("active", show);
+                        }
+                    <\/script>
                 </body>
                 </html>
             `;

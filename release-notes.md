@@ -1,3 +1,3 @@
-- Müşteriler penceresinde eklenen/silinen analizler artık ana plan penceresine anında yansıyor; önceden bu iki pencere birbirinden habersiz çalıştığı için yeni eklenen bir analiz sipariş listesinde "kayıtlı analiz bulunamadı" hatasıyla görünmeyebiliyordu.
-- Bu senkronizasyon sırasında ortaya çıkan sahte "başka bir oturum kaydetti" çakışma uyarısı giderildi.
-- "Slot Sonu Stok" paneli artık "Stok Simülasyonu" ile birebir aynı mantıkla hesaplanıyor: güncel stok üzerine seçilen slota kadarki KM dökümleri ekleniyor. Slotun kendi saatine göre ayrı bir projeksiyon yapılmadığı için iki panel arasındaki tutarsız/yanlış sonuçlar giderildi.
+- "Stok Tamamlama İhtiyacı" panelindeki ton hesaplaması düzeltildi: stok, kayıt saatinden bu yana geçen tüketim düşülmeden hesaplanıyordu; bu yüzden bazı çaplarda "1 KM gerekli" görünürken "0,0 ton" gibi tutarsız sonuçlar veriyordu.
+- PDF raporuna, "Yazdır" düğmesinin soluna eklenen iki yeni düğmeyle "Üretim Tahmini" ve "Stok Tamamlama İhtiyacı" bölümlerini isteğe bağlı olarak rapora dahil etme imkânı eklendi.
+- Panel isimleri netleştirildi: "Stok İçin KM İhtiyacı" → "Stok Tamamlama İhtiyacı", "Hedefe Kadar Döküm" → "Üretim Tahmini", "Slot Sonu Stok" → "Seçili Slota Kadar Stok".
