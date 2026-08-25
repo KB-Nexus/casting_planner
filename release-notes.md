@@ -1,3 +1,3 @@
-- "Stok Tamamlama İhtiyacı" panelindeki ton hesaplaması düzeltildi: stok, kayıt saatinden bu yana geçen tüketim düşülmeden hesaplanıyordu; bu yüzden bazı çaplarda "1 KM gerekli" görünürken "0,0 ton" gibi tutarsız sonuçlar veriyordu.
-- PDF raporuna, "Yazdır" düğmesinin soluna eklenen iki yeni düğmeyle "Üretim Tahmini" ve "Stok Tamamlama İhtiyacı" bölümlerini isteğe bağlı olarak rapora dahil etme imkânı eklendi.
-- Panel isimleri netleştirildi: "Stok İçin KM İhtiyacı" → "Stok Tamamlama İhtiyacı", "Hedefe Kadar Döküm" → "Üretim Tahmini", "Slot Sonu Stok" → "Seçili Slota Kadar Stok".
+- "Üretim Tahmini" panelindeki KM ihtiyacı hesaplaması düzeltildi: artık her çap için ayrı ayrı, mevcut stok ve o çapta zaten planlanmış KM dökümleri talebi karşılıyor mu diye bakılıyor. Önceden toplam planlı KM sayısı çap ayrımı yapılmadan karşılaştırıldığı için, örneğin 254mm'de ayrı bir açık olsa da diğer çaplardaki planlı dökümler yüzünden yeterliymiş gibi görünebiliyordu.
+- PDF raporunda "Üretim Tahmini" butonunun yanına eklenen +/- sayaç ile, seçili hedef tarihin üstüne 1 veya daha fazla gün eklenerek o günlerin üretim tahmini de rapora dahil edilebiliyor.
+- PDF raporundaki "Üretim Tahmini" tarih etiketinin konumu, ek gün satırlarıyla aynı hizaya (tablonun üstüne) alındı.

@@ -12146,27 +12146,26 @@
                 totalCastings += Math.floor((until - start) / intervalMs) + 1;
             }
 
-            // Stok açığına göre toplam kaç KM döküm gerekli
+            // Her çap için: mevcut stok + o tarihe kadar zaten planlanmış KM dökümlerinin
+            // sağladığı stok, talebi karşılamıyorsa kaç ek KM gerektiğini hesapla.
             // Mevcut gerçek stok: stok saatinden bu yana geçen tüketim düşülmüş
             const baseTime = getStockBaseTime();
             const elapsedHours = Math.max(0, (now - baseTime) / 3600000);
             const hoursUntil = Math.max(0, (until - now) / 3600000);
-            let stockKmNeeded = 0;
+            let totalKm = 0;
             for (const diameter of Object.keys(diameters)) {
                 const usage = Math.max(0, diameters[diameter].daily_usage || 0);
                 const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
                 const alreadyConsumed = usage * elapsedHours / 24;
                 const currentStock = Math.max(0, rawStock - alreadyConsumed);
+                const scheduledCount = castings.filter(c => c.type === "own" && c.diameter === diameter && c.scheduledTime <= until).length;
+                const scheduledReplenishment = scheduledCount * OUR_CASTING_AMOUNT;
                 const stillNeeded = usage * hoursUntil / 24;
-                const shortfall = Math.max(0, stillNeeded - currentStock);
-                stockKmNeeded += Math.ceil(shortfall / OUR_CASTING_AMOUNT);
+                const shortfall = Math.max(0, stillNeeded - (currentStock + scheduledReplenishment));
+                const extraNeeded = Math.ceil(shortfall / OUR_CASTING_AMOUNT);
+                totalKm += scheduledCount + extraNeeded;
             }
-
-            // Listede o tarihe kadar planlanan KM sayısı (başlangıç noktası)
-            const plannedKm = castings.filter(c => c.scheduledTime <= until && c.type === "own").length;
-
-            // Toplam KM = stok ihtiyacı ile planlanan KM'nin büyüğü, toplam ile sınırlı
-            const totalKm = Math.min(Math.max(stockKmNeeded, plannedKm), totalCastings);
+            totalKm = Math.min(totalKm, totalCastings);
             const totalCustomer = Math.max(0, totalCastings - totalKm);
 
             return { totalCastings, totalCustomer, totalKm };
@@ -13423,9 +13422,11 @@
             const forecastData = getCastingForecastData(forecastUntil);
             const forecastUntilLabel = forecastUntil.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
             const forecastSectionHtml = `
-                <h2>ÜRETİM TAHMİNİ <span class="report-extra-label">(${escapeHtml(forecastUntilLabel)})</span></h2>
+                <h2>ÜRETİM TAHMİNİ</h2>
+                <h3>${escapeHtml(forecastUntilLabel)}</h3>
                 <table><thead><tr><th>Toplam</th><th>Müşteri</th><th>KM</th></tr></thead>
                 <tbody><tr><td>${forecastData.totalCastings}</td><td>${forecastData.totalCustomer}</td><td>${forecastData.totalKm}</td></tr></tbody></table>
+                <div id="forecastExtraDaysRows"></div>
             `;
 
             const stockNeedUntilInput = document.getElementById("stockNeedUntil");
@@ -13443,6 +13444,11 @@
 
             const toggleButtonsHtml = `
                 <button type="button" class="report-toggle-btn" onclick="toggleReportSection('forecastSection', this)">Üretim Tahmini</button>
+                <span class="report-stepper" title="Üretim tahminine ek gün ekle">
+                    <button type="button" onclick="changeForecastExtraDays(-1)">−</button>
+                    <span id="forecastExtraDaysLabel">+0</span>
+                    <button type="button" onclick="changeForecastExtraDays(1)">+</button>
+                </span>
                 <button type="button" class="report-toggle-btn" onclick="toggleReportSection('stockNeedSection', this)">Stok Tamamlama İhtiyacı</button>
             `;
 
@@ -13486,6 +13492,10 @@
                         .print-preview-toolbar button.active { background: #2563eb; color: #ffffff; }
                         .report-extra-section { display: none; }
                         .report-extra-label { color: #6b7280; font-size: 12px; font-weight: 600; text-transform: none; }
+                        .report-stepper { align-items: center; background: #e5e7eb; border-radius: 8px; display: flex; gap: 6px; padding: 4px 8px; }
+                        .report-stepper button { background: #101820; border: 0; border-radius: 5px; color: #ffffff; cursor: pointer; font-size: 13px; font-weight: 800; padding: 3px 9px; }
+                        .report-stepper span { color: #111827; font-size: 13px; font-weight: 700; min-width: 22px; text-align: center; }
+                        #forecastSection h3, #forecastExtraDaysRows h3 { color: #374151; font-size: 13px; margin: 14px 0 6px; }
                         .pdf-hero { align-items: center; background: #111820; border-radius: 12px 12px 0 0; color: #ffffff; display: flex; gap: 18px; margin-bottom: 18px; padding: 14px 18px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
                         .pdf-logo { align-items: center; background: #ffffff; border-radius: 8px; display: flex; height: 68px; justify-content: center; padding: 8px 10px; width: 190px; }
                         .pdf-logo img { display: block; max-height: 52px; max-width: 170px; object-fit: contain; }
@@ -13532,6 +13542,31 @@
                     <h2>Plan</h2>
                     <table>${pdfColgroup}<thead><tr>${headers.map(header => `<th>${escapeHtml(header)}</th>`).join("")}</tr></thead><tbody>${planRows}</tbody></table>
                     <script>
+                        var forecastBaseUntilTime = ${forecastUntil.getTime()};
+                        var forecastExtraDays = 0;
+                        function changeForecastExtraDays(delta) {
+                            forecastExtraDays = Math.max(0, Math.min(30, forecastExtraDays + delta));
+                            var label = document.getElementById("forecastExtraDaysLabel");
+                            if (label) label.textContent = "+" + forecastExtraDays;
+                            renderForecastExtraDays();
+                        }
+                        function renderForecastExtraDays() {
+                            var container = document.getElementById("forecastExtraDaysRows");
+                            if (!container) return;
+                            if (!window.opener || !window.opener.getCastingForecastData) {
+                                container.innerHTML = "";
+                                return;
+                            }
+                            var rows = "";
+                            for (var i = 1; i <= forecastExtraDays; i++) {
+                                var d = new Date(forecastBaseUntilTime + i * 24 * 3600000);
+                                var data = window.opener.getCastingForecastData(d);
+                                var label = d.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
+                                rows += "<h3>" + label + "</h3><table><thead><tr><th>Toplam</th><th>Müşteri</th><th>KM</th></tr></thead>" +
+                                    "<tbody><tr><td>" + data.totalCastings + "</td><td>" + data.totalCustomer + "</td><td>" + data.totalKm + "</td></tr></tbody></table>";
+                            }
+                            container.innerHTML = rows;
+                        }
                         function toggleReportSection(id, btn) {
                             var el = document.getElementById(id);
                             if (!el) return;
