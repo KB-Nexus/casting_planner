@@ -1,3 +1,3 @@
-- "Üretim Tahmini" panelindeki KM ihtiyacı hesaplaması düzeltildi: artık her çap için ayrı ayrı, mevcut stok ve o çapta zaten planlanmış KM dökümleri talebi karşılıyor mu diye bakılıyor. Önceden toplam planlı KM sayısı çap ayrımı yapılmadan karşılaştırıldığı için, örneğin 254mm'de ayrı bir açık olsa da diğer çaplardaki planlı dökümler yüzünden yeterliymiş gibi görünebiliyordu.
-- PDF raporunda "Üretim Tahmini" butonunun yanına eklenen +/- sayaç ile, seçili hedef tarihin üstüne 1 veya daha fazla gün eklenerek o günlerin üretim tahmini de rapora dahil edilebiliyor.
-- PDF raporundaki "Üretim Tahmini" tarih etiketinin konumu, ek gün satırlarıyla aynı hizaya (tablonun üstüne) alındı.
+- Bulut sunucusuna (worker) yazma isteklerinde (plan/geçmiş yükleme ve durum kaydetme) hız sınırlama eklendi; paylaşılan yükleme anahtarı sızsa bile sınırsız istek gönderilemiyor.
+- Bazı butonlarda (kalite portföyü silme, kullanıcı silme) kullanıcı adı/kalite adı içinde tek tırnak (') karakteri olduğunda ortaya çıkabilecek bir güvenlik açığı kapatıldı.
+- Kullanılmayan eski dosyalar (eski Python/PyQt5 prototipi, kullanılmayan planner.html) depodan temizlendi.

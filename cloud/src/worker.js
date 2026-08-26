@@ -133,6 +133,9 @@ async function uploadHistory(request, env) {
   if (!(await secureEqual(authorization, `Bearer ${env.UPLOAD_TOKEN || ""}`))) {
     return json({ error: "unauthorized" }, 401);
   }
+  const clientIp = getClientIp(request);
+  if (await isWriteRateLimited(env, clientIp)) return json({ error: "rate_limited" }, 429);
+  await recordWriteAttempt(env, clientIp);
   let body;
   try {
     body = await request.json();
@@ -156,6 +159,9 @@ async function uploadPlan(request, env) {
   if (!(await secureEqual(authorization, `Bearer ${env.UPLOAD_TOKEN || ""}`))) {
     return json({ error: "unauthorized" }, 401);
   }
+  const clientIp = getClientIp(request);
+  if (await isWriteRateLimited(env, clientIp)) return json({ error: "rate_limited" }, 429);
+  await recordWriteAttempt(env, clientIp);
   let plan;
   try {
     plan = await request.json();
@@ -201,6 +207,9 @@ async function getAppState(request, env) {
 
 async function saveAppState(request, env) {
   if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
+  const clientIp = getClientIp(request);
+  if (await isWriteRateLimited(env, clientIp)) return json({ error: "rate_limited" }, 429);
+  await recordWriteAttempt(env, clientIp);
   let body;
   try {
     body = await request.json();
@@ -373,6 +382,16 @@ const SESSION_ACTIVE_WINDOW_MS = 90 * 1000;
 const PBKDF2_ITERATIONS = 100000;
 const LOGIN_RATE_LIMIT_MAX_FAILS = 15;
 const LOGIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+// Yazma uçları (upload/history-upload/state) sadece paylaşılan upload-token'ı
+// ile korunuyordu, deneme sayısı hiç sınırlanmıyordu. Token sızarsa sınırsız
+// istek/DoS riski oluşturuyordu. login_attempts tablosunu "write:" önekiyle
+// ayrı bir isim alanı olarak yeniden kullanıyoruz (yeni tablo/migration
+// gerektirmez), böylece login sayaçlarıyla karışmaz.
+// Ofis NAT'i arkasında birden fazla masaüstü istemcisi aynı IP'yi paylaşabilir,
+// bu yüzden eşik bilinçli olarak yüksek tutuldu — amaç normal kullanımı değil
+// sızmış token ile yapılan otomatik/sınırsız isteği durdurmak.
+const WRITE_RATE_LIMIT_MAX = 300;
+const WRITE_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 
 function bytesToHex(bytes) {
   return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -428,6 +447,37 @@ async function recordLoginFailure(env, identifier) {
 async function clearLoginAttempts(env, identifier) {
   if (!identifier) return;
   await env.DB.prepare("DELETE FROM login_attempts WHERE identifier = ?1").bind(identifier).run();
+}
+
+// Yazma uçları için genel istek hız sınırlama (başarı/başarısızlık fark
+// etmeksizin her istekte sayaç artar) — login_attempts tablosunu "write:"
+// önekli ayrı bir isim alanı olarak kullanır.
+async function isWriteRateLimited(env, clientIp) {
+  const identifier = `write:${clientIp}`;
+  const row = await env.DB.prepare(
+    "SELECT fail_count, last_fail_at FROM login_attempts WHERE identifier = ?1"
+  ).bind(identifier).first();
+  if (!row) return false;
+  if (Date.now() - Date.parse(row.last_fail_at) > WRITE_RATE_LIMIT_WINDOW_MS) return false;
+  return row.fail_count >= WRITE_RATE_LIMIT_MAX;
+}
+
+async function recordWriteAttempt(env, clientIp) {
+  const identifier = `write:${clientIp}`;
+  const nowIso = new Date().toISOString();
+  const row = await env.DB.prepare(
+    "SELECT fail_count, last_fail_at FROM login_attempts WHERE identifier = ?1"
+  ).bind(identifier).first();
+  const expired = row && (Date.now() - Date.parse(row.last_fail_at) > WRITE_RATE_LIMIT_WINDOW_MS);
+  const nextCount = (!row || expired) ? 1 : row.fail_count + 1;
+  await env.DB.prepare(`
+    INSERT INTO login_attempts (identifier, fail_count, first_fail_at, last_fail_at)
+    VALUES (?1, ?2, ?3, ?3)
+    ON CONFLICT(identifier) DO UPDATE SET
+      fail_count = ?2,
+      first_fail_at = CASE WHEN ?4 THEN ?3 ELSE login_attempts.first_fail_at END,
+      last_fail_at = ?3
+  `).bind(identifier, nextCount, nowIso, (!row || expired) ? 1 : 0).run();
 }
 
 function getClientIp(request) {
@@ -1109,3 +1159,9 @@ function escapeHtml(value) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;",
   })[character]);
 }
+
+// Node'un yerleşik test çalıştırıcısıyla (node --test) doğrudan test
+// edilebilmesi için saf/yan-etkisiz fonksiyonlar named export olarak
+// açılıyor. Cloudflare Workers sadece `export default`'u kullanır, named
+// export'lar onun davranışını etkilemez.
+export { isValidPlan, secureEqual, escapeHtml };

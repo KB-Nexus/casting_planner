@@ -248,7 +248,6 @@
             color: #a7f3d0;
         }
 
-
         .compact-field input,
         .compact-field select {
             width: 100%;
@@ -2136,7 +2135,6 @@
             gap: 8px;
         }
 
-
         .diam-quality-row {
             background: #ffffff;
             border-bottom: 1px solid #eef2f6;
@@ -2550,6 +2548,14 @@
             -webkit-overflow-scrolling: touch;
             order: 3;
             box-shadow: 0 18px 50px rgba(15, 23, 42, 0.06);
+        }
+
+        .plan-table-title {
+            color: #0f172a;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            margin: 4px 0 8px;
         }
 
         .export-actions {
@@ -5427,6 +5433,7 @@
                     <button type="button" class="viewer-allowed" onclick="logoutCurrentUser()" title="Çıkış yap" style="background:#f8fafc;border:1px solid #cbd5e1;">🚪 Çıkış</button>
                 </div>
 
+                <h2 class="plan-table-title">Üretim Planı</h2>
                 <div class="table-container" style="position:relative;">
                     <table class="plan-grid">
                         <colgroup>
@@ -5723,6 +5730,522 @@
             "ovenKmDiameter1", "ovenKmDiameter2", "ovenKmDiameter3",
             "castingInterval", "autoStockPlanning", "forecastUntil", "stockNeedUntil", "stockBaseTime", "baseLotNumber"
         ];
+
+        // ==================== İŞ MANTIĞI: STOK VE ÜRETİM HESAPLAMALARI ====================
+        function getStockBaseTime() {
+            const input = document.getElementById("stockBaseTime");
+            const value = input && input.value ? input.value : "08:00";
+            const [hours, minutes] = value.split(":").map(Number);
+            const baseTime = new Date();
+            baseTime.setHours(
+                Number.isFinite(hours) ? hours : 8,
+                Number.isFinite(minutes) ? minutes : 0,
+                0,
+                0
+            );
+            return baseTime;
+        }
+
+        function getStockExtraAmount(diameter) {
+            const extra = stockExtraDays[diameter] || 0;
+            const usage = Math.max(0, diameters[diameter]?.daily_usage || 0);
+            return extra * usage;
+        }
+
+        function getStockAfterUsage(stock, dailyUsage, fromTime, toTime) {
+            const hours = Math.max(0, (toTime - fromTime) / 3600000);
+            return Math.max(0, stock - (dailyUsage * hours / 24));
+        }
+
+        function calculateCriticalTimes(manualKmCastings = []) {
+            const now = new Date();
+            const weekEnd = new Date(now.getTime() + WEEK_HOURS * 3600000);
+            const criticals = [];
+
+            for (const [diameter, info] of Object.entries(diameters)) {
+                const dailyUsage = Math.max(0, info.daily_usage || 0);
+                if (dailyUsage === 0) continue;
+                const prepHours = info.prep_hours || 24;
+                let currentStock = Math.max(0, stocks[diameter] || 0);
+                let stockTime = new Date(now);
+                let castingNumber = 1;
+
+                const manualEvents = manualKmCastings
+                    .filter(c => c.diameter === diameter)
+                    .sort((a, b) => a.scheduledTime - b.scheduledTime);
+
+                let eventIndex = 0;
+                while (stockTime < weekEnd) {
+                    // Apply any manual KM castings before critical point
+                    while (eventIndex < manualEvents.length) {
+                        const ev = manualEvents[eventIndex];
+                        if (ev.scheduledTime > stockTime) break;
+                        currentStock = getStockAfterUsage(currentStock, dailyUsage, stockTime, ev.scheduledTime);
+                        currentStock += OUR_CASTING_AMOUNT;
+                        stockTime = new Date(ev.scheduledTime);
+                        eventIndex++;
+                    }
+                    const hoursLeft = dailyUsage > 0 ? (currentStock / dailyUsage) * 24 : Number.POSITIVE_INFINITY;
+                    const emptyTime = new Date(stockTime.getTime() + hoursLeft * 3600000);
+                    if (emptyTime >= weekEnd) break;
+                    const criticalTime = new Date(emptyTime.getTime() - prepHours * 3600000);
+                    criticals.push({
+                        diameter,
+                        criticalTime,
+                        emptyTime,
+                        dailyUsage,
+                        sourceStock: currentStock,
+                        stockTime: new Date(stockTime),
+                        castingNumber: castingNumber++
+                    });
+                    // Advance: assume a casting happens at criticalTime
+                    const stockBeforeCasting = getStockAfterUsage(currentStock, dailyUsage, stockTime, criticalTime);
+                    currentStock = stockBeforeCasting + OUR_CASTING_AMOUNT;
+                    stockTime = new Date(criticalTime);
+                    if (castingNumber > 20) break;
+                }
+            }
+            return criticals.sort((a, b) => a.criticalTime - b.criticalTime);
+        }
+
+        function calculateKmNeedUntil(diameter, targetTime) {
+            const usage = Math.max(0, diameters[diameter].daily_usage || 0);
+            if (usage <= 0 || Number.isNaN(targetTime.getTime()) || targetTime <= new Date()) {
+                return { requiredKmCastings: 0, missingStock: 0 };
+            }
+
+            const hours = Math.max(0, (targetTime - new Date()) / 3600000);
+            const stock = Math.max(0, stocks[diameter] || 0);
+            const requiredStock = usage * hours / 24;
+            const missingStock = Math.max(0, requiredStock - stock);
+            const requiredKmCastings = missingStock > 0
+                ? Math.ceil(missingStock / OUR_CASTING_AMOUNT)
+                : 0;
+
+            return { requiredKmCastings, missingStock };
+        }
+
+        function getStockNeedRowsData(until) {
+            const now = new Date();
+            const baseTime = getStockBaseTime();
+            const elapsedHours = Math.max(0, (now - baseTime) / 3600000);
+            return Object.keys(diameters).map(diameter => {
+                const usage = Math.max(0, diameters[diameter].daily_usage || 0);
+                const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
+                const currentStock = Math.max(0, rawStock - (usage * elapsedHours / 24));
+                const hours = Math.max(0, (until - now) / 3600000);
+                const consumed = usage * hours / 24;
+                const needed = Math.max(0, consumed - currentStock);
+                const kmCount = Math.ceil(needed / OUR_CASTING_AMOUNT);
+                const level = kmCount === 0 ? "is-good" : kmCount <= 1 ? "is-warning" : "is-danger";
+                const statusText = kmCount === 0 ? "Stok yeterli" : `${needed.toFixed(1)} ton`;
+                return { diameter, kmCount, level, statusText };
+            });
+        }
+
+        function updateStockNeedDashboard() {
+            const input = document.getElementById("stockNeedUntil");
+            const labelEl = document.getElementById("stockNeedDayLabel");
+            const container = document.getElementById("stockNeedRows");
+            if (!input || !container) return;
+            const until = input.value ? new Date(input.value) : null;
+            if (labelEl && until) {
+                labelEl.textContent = until.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
+            }
+            if (!until || isNaN(until.getTime())) { container.innerHTML = ""; return; }
+            const rows = getStockNeedRowsData(until).map(row =>
+                `<div class="stock-need-row ${row.level}"><strong>${row.diameter}mm</strong><span>${row.statusText}</span><b>${row.kmCount} KM</b></div>`
+            );
+            container.innerHTML = rows.join("");
+        }
+
+        function getCastingForecastData(until) {
+            const now = new Date();
+            const intervalMs = Math.max(1, CASTING_INTERVAL) * 3600000;
+            const activeOvens = getActiveOvens();
+
+            // Her aktif ocak için ilk döküm saatinden hedef tarihe kadar kaç döküm sığar
+            let totalCastings = 0;
+            for (const ovenIndex of activeOvens) {
+                const start = getFirstSlotForOven(ovenIndex, now);
+                if (start > until) continue;
+                totalCastings += Math.floor((until - start) / intervalMs) + 1;
+            }
+
+            // Her çap için: mevcut stok + o tarihe kadar zaten planlanmış KM dökümlerinin
+            // sağladığı stok, talebi karşılamıyorsa kaç ek KM gerektiğini hesapla.
+            // Mevcut gerçek stok: stok saatinden bu yana geçen tüketim düşülmüş
+            const baseTime = getStockBaseTime();
+            const elapsedHours = Math.max(0, (now - baseTime) / 3600000);
+            const hoursUntil = Math.max(0, (until - now) / 3600000);
+            let totalKm = 0;
+            for (const diameter of Object.keys(diameters)) {
+                const usage = Math.max(0, diameters[diameter].daily_usage || 0);
+                const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
+                const alreadyConsumed = usage * elapsedHours / 24;
+                const currentStock = Math.max(0, rawStock - alreadyConsumed);
+                const scheduledCount = castings.filter(c => c.type === "own" && c.diameter === diameter && c.scheduledTime <= until).length;
+                const scheduledReplenishment = scheduledCount * OUR_CASTING_AMOUNT;
+                const stillNeeded = usage * hoursUntil / 24;
+                const shortfall = Math.max(0, stillNeeded - (currentStock + scheduledReplenishment));
+                const extraNeeded = Math.ceil(shortfall / OUR_CASTING_AMOUNT);
+                totalKm += scheduledCount + extraNeeded;
+            }
+            totalKm = Math.min(totalKm, totalCastings);
+            const totalCustomer = Math.max(0, totalCastings - totalKm);
+
+            return { totalCastings, totalCustomer, totalKm };
+        }
+
+        function updateCastingForecast() {
+            const input = document.getElementById("forecastUntil");
+            const labelEl = document.getElementById("forecastDayLabel");
+            const totalEl = document.getElementById("forecastTotal");
+            const customerEl = document.getElementById("forecastCustomer");
+            const kmEl = document.getElementById("forecastKm");
+            if (!input) return;
+            const until = input.value ? new Date(input.value) : null;
+            if (labelEl && until) {
+                labelEl.textContent = until.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
+            }
+            if (!until || isNaN(until.getTime())) {
+                if (totalEl) totalEl.textContent = "0";
+                if (customerEl) customerEl.textContent = "0";
+                if (kmEl) kmEl.textContent = "0";
+                return;
+            }
+
+            const { totalCastings, totalCustomer, totalKm } = getCastingForecastData(until);
+
+            if (totalEl) totalEl.textContent = totalCastings;
+            if (customerEl) customerEl.textContent = totalCustomer;
+            if (kmEl) kmEl.textContent = totalKm;
+        }
+
+        // ==================== İŞ MANTIĞI: SİPARİŞ / SLOT ATAMA ====================
+        function getBaseLotNumber() {
+            const input = document.getElementById("baseLotNumber");
+            const lot = input ? parseInt(input.value, 10) : NaN;
+            if (Number.isFinite(lot)) {
+                return lot;
+            }
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+                const savedLot = parseInt(saved.baseLotNumber, 10);
+                return Number.isFinite(savedLot) ? savedLot : null;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function getLotNumberForSlot(slotNumber) {
+            const baseLot = getBaseLotNumber();
+            return baseLot === null ? "" : String(baseLot + slotNumber - 1);
+        }
+
+        function assignSelectedOrder() {
+            const orderSelect = document.getElementById("orderSelect");
+            const slotSelect = document.getElementById("slotSelect");
+            assignOrderToSlot(orderSelect.value, parseInt(slotSelect.value, 10));
+        }
+
+        function assignOrderToSlot(orderId, slotNumber) {
+            const order = pendingOrders.find(item => item.id === orderId);
+            const casting = castings.find(item => item.slotNumber === slotNumber);
+
+            if (!order || !casting || casting.type !== "customer") {
+                showAlert("Geçerli sipariş ve müşteri slotu seçin!", "error");
+                return;
+            }
+
+            pendingOrders.forEach(item => {
+                if (item.assignedSlot === slotNumber) {
+                    item.assignedSlot = null;
+                }
+            });
+
+            order.assignedSlot = slotNumber;
+            logAuditEvent("add:planSlot", `Lot ${getLotNumberForSlot(slotNumber)}: ${order.customer || ""} ${order.diameter || ""}mm`);
+            savePendingOrders();
+            refreshOrderAssignmentViews();
+            showAlert(`Slot ${slotNumber} siparişe atandı.`, "success");
+        }
+
+        function refreshOrderAssignmentViews() {
+            applyAssignedOrdersToGeneratedPlan();
+            updatePlanTable();
+            updateSlotCombo();
+            updateReportSlotCombo();
+            updateCastingForecast();
+            updateStockPreviewSlotCombo();
+            updateOrderBoard();
+            scheduleCloudPlanSync();
+        }
+
+        function unassignOrder(orderId, event) {
+            if (event) {
+                event.stopPropagation();
+                event.preventDefault();
+            }
+
+            const order = pendingOrders.find(item => item.id === orderId);
+            if (!order) {
+                return;
+            }
+
+            logAuditEvent("delete:planSlot", `Lot ${order.assignedSlot ? getLotNumberForSlot(order.assignedSlot) : ""}: ${order.customer || ""} ${order.diameter || ""}mm`);
+
+            if (order.isManualPlanRow || order.isUserTyped) {
+                pendingOrders = pendingOrders.filter(item => item.id !== orderId);
+            } else {
+                order.assignedSlot = null;
+            }
+            savePendingOrders();
+            refreshOrderAssignmentViews();
+            showAlert("Sipariş slot ataması kaldırıldı.", "success");
+        }
+
+        async function deleteOrder(orderId, event) {
+            if (event) {
+                event.stopPropagation();
+                event.preventDefault();
+            }
+
+            if (!await showConfirm("Bu sipariş silinsin mi?")) return;
+
+            const beforeCount = pendingOrders.length;
+            const removedOrder = pendingOrders.find(item => item.id === orderId);
+            pendingOrders = pendingOrders.filter(item => item.id !== orderId);
+            if (pendingOrders.length === beforeCount) {
+                return;
+            }
+            logAuditEvent("delete:order", removedOrder ? `${removedOrder.customer || ""} ${removedOrder.diameter || ""}mm` : orderId);
+
+            savePendingOrders();
+            refreshOrderAssignmentViews();
+            showAlert("Sipariş silindi.", "success");
+        }
+
+        function updateAssignedOrderField(orderId, field, value) {
+            const order = pendingOrders.find(item => item.id === orderId);
+            if (!order) {
+                return;
+            }
+
+            const wasKmOrder = isKmOrder(order);
+            const previousCustomer = (order.customer || "").trim();
+            if (field === "diameter") {
+                if (!CUSTOMER_DIAMETERS.includes(String(value))) {
+                    return;
+                }
+                order.diameter = String(value);
+                if (!wasKmOrder) {
+                    const matchedAnalysis = order.analysisId ? analysisPortfolio.find(e => e.id === order.analysisId) : null;
+                    const diameterLength = matchedAnalysis ? getLengthForDiameter(matchedAnalysis, order.diameter) : "";
+                    const customerLength = diameterLength || getCustomerDefaultLength(order.customer);
+                    const preferredLength = customerLength || order.length;
+                    order.length = capCustomerLength(preferredLength, order.diameter);
+                    if (matchedAnalysis) {
+                        order.analysis = getAnalysisForDiameter(matchedAnalysis, order.diameter) || matchedAnalysis.analysis;
+                        order.note = getNoteForDiameter(matchedAnalysis, order.diameter) || matchedAnalysis.note || "";
+                    }
+                }
+            } else if (field === "customer") {
+                order.customer = upperText(value).trim();
+                order.analysisId = "";
+            } else if (field === "length") {
+                const length = Math.max(1, parseInt(value, 10) || 0);
+                if (!length) {
+                    showAlert("Boy bilgisini mm cinsinden girin.", "error");
+                    return;
+                }
+                order.length = isKmOrder(order) ? String(length) : capCustomerLength(String(length), order.diameter);
+            } else if (field === "quality") {
+                order.quality = upperText(value).trim();
+                order.analysisId = "";
+            } else if (field === "analysis") {
+                const analysis = String(value || "").trim();
+                order.analysisId = "";
+                order.customAnalysis = analysis;
+                order.analysis = analysis;
+                if (isKmOrder(order)) order.kmAnalysisCustomized = true;
+            } else if (field === "note") {
+                order.note = String(value || "").trim();
+            } else {
+                return;
+            }
+
+            if (field === "quality" && isKmOrder(order)) {
+                order.kmQualityCustomized = true;
+            }
+
+            if (isKmOrder(order)) {
+                if (!diameters[order.diameter]) {
+                    order.diameter = getPriorityDiameter();
+                }
+                if (!order.length || (!wasKmOrder && field === "customer")) {
+                    order.length = KM_LENGTH;
+                }
+                if (!order.quality || (!wasKmOrder && field === "customer")) {
+                    order.quality = getKmDefaultQuality(order.diameter);
+                }
+                if (field === "diameter" || field === "customer") {
+                    order.analysisId = "";
+                    order.customAnalysis = getKmAnalysis(order.diameter);
+                    order.analysis = order.customAnalysis;
+                    order.kmAnalysisCustomized = false;
+                    order.kmQualityCustomized = false;
+                }
+            } else if (field === "customer") {
+                if (!applyLastCustomerCastingDefaults(order)) {
+                    applyCustomerPortfolioDefaultsToOrder(order, {
+                        forceLength: true,
+                        forceNote: true
+                    });
+                }
+            } else if (field === "quality") {
+                applyCustomerPortfolioDefaultsToOrder(order, { forceNote: true });
+                if (order.quality && !order.analysisId && !isKmOrder(order)) {
+                    showAlert(`${upperText(order.customer)} müşterisi için "${order.quality}" kalitesinde kayıtlı analiz bulunamadı.`, "error");
+                }
+            }
+
+            if (order.isManualPlanRow) {
+                order.isUserTyped = true;
+            }
+
+            const isNowKmOrder = isKmOrder(order);
+            if (isNowKmOrder && field === "diameter" && Number.isInteger(order.assignedSlot)) {
+                let manualKmSlot = manualKmSlots.find(item =>
+                    item.slotNumber === order.assignedSlot ||
+                    item.slotKey === `slot:${order.assignedSlot}`
+                );
+                if (!manualKmSlot) {
+                    manualKmSlot = {
+                        slotKey: `slot:${order.assignedSlot}`,
+                        slotNumber: order.assignedSlot,
+                        source: "user",
+                        diameter: order.diameter
+                    };
+                    manualKmSlots.push(manualKmSlot);
+                }
+                manualKmSlot.diameter = order.diameter;
+                manualKmSlot.source = "user";
+                saveManualKmSlots();
+            }
+
+            if (wasKmOrder && !isNowKmOrder && Number.isInteger(order.assignedSlot)) {
+                manualKmSlots = manualKmSlots.filter(item =>
+                    item.slotNumber !== order.assignedSlot &&
+                    item.slotKey !== `slot:${order.assignedSlot}`
+                );
+                saveManualKmSlots();
+            }
+
+            if (field === "customer" && !previousCustomer && order.customer && Number.isInteger(order.assignedSlot)) {
+                logAuditEvent("add:planSlot", `Lot ${getLotNumberForSlot(order.assignedSlot)}: ${order.customer} ${order.diameter || ""}mm`);
+            }
+
+            savePendingOrders();
+            if (wasKmOrder !== isNowKmOrder || isNowKmOrder) {
+                generatePlan();
+            } else {
+                refreshOrderAssignmentViews();
+            }
+        }
+
+        function getOrCreateKmOrderForSlot(casting) {
+            let order = pendingOrders.find(item => item.assignedSlot === casting.slotNumber && isKmOrder(item));
+            if (order) {
+                if (!order.length) order.length = KM_LENGTH;
+                if (!order.quality) order.quality = getKmDefaultQuality(order.diameter || casting.diameter);
+                if (!order.analysis && !order.customAnalysis && !order.analysisId) {
+                    order.customAnalysis = getKmAnalysis(order.diameter || casting.diameter);
+                    order.analysis = order.customAnalysis;
+                }
+                return order;
+            }
+
+            order = {
+                id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+                customer: "KM",
+                diameter: String(casting.diameter || getPriorityDiameter()),
+                length: KM_LENGTH,
+                quality: getKmDefaultQuality(casting.diameter),
+                analysisId: "",
+                analysis: getKmAnalysis(casting.diameter),
+                customAnalysis: getKmAnalysis(casting.diameter),
+                note: casting.note || "",
+                weightKg: null,
+                pourCount: null,
+                assignedSlot: casting.slotNumber,
+                isManualPlanRow: true
+            };
+            pendingOrders.push(order);
+            return order;
+        }
+
+        function getOrCreateManualOrderForSlot(slotNumber) {
+            let order = pendingOrders.find(item => item.assignedSlot === slotNumber && !isKmOrder(item));
+            if (order) {
+                if (!order.isUserTyped) order.isUserTyped = true;
+                return order;
+            }
+
+            order = {
+                id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+                customer: "",
+                diameter: "127",
+                length: "",
+                quality: "",
+                analysisId: "",
+                analysis: "",
+                customAnalysis: "",
+                note: "",
+                weightKg: null,
+                pourCount: null,
+                assignedSlot: slotNumber,
+                isUserTyped: true
+            };
+            pendingOrders.push(order);
+            return order;
+        }
+
+        function updateManualSlotOrderField(slotNumber, field, value) {
+            const order = getOrCreateManualOrderForSlot(slotNumber);
+            updateAssignedOrderField(order.id, field, value);
+        }
+
+        // ==================== İŞ MANTIĞI: AKTİVİTE GEÇMİŞİ LOGLAMA ====================
+        const AUDIT_ACTION_LABELS = {
+            "add:order": "Sipariş Eklendi",
+            "add:planSlot": "Sipariş Slota Atandı",
+            "add:analysis": "Analiz Eklendi",
+            "update:analysis": "Analiz Güncellendi",
+            "update:customer": "Müşteri Adı Güncellendi",
+            "delete:qualityPortfolioEntry": "Kalite Portföyünden Silindi",
+            "delete:planSlot": "Sipariş Slot Ataması Kaldırıldı",
+            "delete:order": "Sipariş Silindi",
+            "delete:completedCasting": "Geçmiş Döküm Silindi",
+            "delete:analysis": "Analiz Silindi",
+            "delete:customer": "Müşteri Silindi"
+        };
+
+        function getAuditActionLabel(action) {
+            return AUDIT_ACTION_LABELS[action] || action || "";
+        }
+
+        function logAuditEvent(action, detail) {
+            try {
+                if (window.networkStore && window.networkStore.logAudit) {
+                    window.networkStore.logAudit(action, detail ? String(detail) : "");
+                }
+            } catch (error) {
+                console.warn("Audit log gönderilemedi", error);
+            }
+        }
+
+        // ==================== İŞ MANTIĞI BÖLÜMÜ SONU ====================
 
         function loadPlannerSettings() {
             try {
@@ -6455,7 +6978,7 @@
             const defaultQualitySet = new Set(DEFAULT_QUALITY_PORTFOLIO.map(normalizeQualityValue));
             list.innerHTML = qualityPortfolio.map(quality => `
                 <span class="quality-chip">${escapeHtml(quality)}
-                    ${defaultQualitySet.has(quality) ? "" : `<button type="button" title="Sil" onclick='deleteQualityPortfolioEntry(${JSON.stringify(quality)})'>x</button>`}
+                    ${defaultQualitySet.has(quality) ? "" : `<button type="button" title="Sil" onclick='deleteQualityPortfolioEntry(${escapeHtml(JSON.stringify(quality))})'>x</button>`}
                 </span>
             `).join("");
         }
@@ -7449,6 +7972,7 @@
                 document.getElementById("customerAnalysisText").value = "";
             }
             updateNewOrderAnalysisOptions();
+            logAuditEvent("add:order", `${customerName} ${diameter}mm`);
             savePendingOrders();
             updatePlanTable();
             updateOrderBoard();
@@ -7619,6 +8143,7 @@
 
             const existingId = idInput ? idInput.value : "";
             const existing = analysisPortfolio.find(entry => entry.id === existingId);
+            const isNewEntry = !existing && !findAnalysisEntry(customer, quality);
             if (existing) {
                 existing.customer = customer;
                 existing.customerCode = customerCode || getCustomerCode(customer);
@@ -7662,6 +8187,7 @@
             if (analysisInput) analysisInput.value = "";
             if (noteInput) noteInput.value = "";
             selectedAnalysisCustomer = customer;
+            logAuditEvent(isNewEntry ? "add:analysis" : "update:analysis", `${customer} | ${quality}`);
             saveAnalysisPortfolio();
             renderAnalysisPortfolioList();
             renderQualityPortfolioList();
@@ -7835,6 +8361,7 @@
             entry.analysis = analysis;
             entry.note = note;
             editingCustomerAnalysisId = "";
+            logAuditEvent("update:analysis", `${entry.customer} | ${quality}`);
             if (!qualityPortfolio.includes(quality)) {
                 qualityPortfolio.push(quality);
                 qualityPortfolio.sort((a, b) => a.localeCompare(b, "tr"));
@@ -7858,6 +8385,7 @@
             if (!await showConfirm(`${entry.quality} kalite analizi silinsin mi?`)) {
                 return;
             }
+            logAuditEvent("delete:analysis", `${entry.customer} | ${entry.quality}`);
             markDefaultAsDeleted(entryId);
             analysisPortfolio = analysisPortfolio.filter(entry => entry.id !== entryId);
             pruneUnusedQualityPortfolioEntry(entry.quality);
@@ -8018,6 +8546,7 @@
                 return;
             }
             syncCustomerCode(customerName, customerCode);
+            logAuditEvent("update:customer", `${customerName} kodu: "${currentCode || "-"}" → "${customerCode || "-"}"`);
             saveAnalysisPortfolio();
             renderAnalysisPortfolioList();
             updateNewOrderAnalysisOptions();
@@ -8039,6 +8568,7 @@
                 return;
             }
             syncCustomerLength(customerName, value);
+            logAuditEvent("update:customer", `${customerName} boyu: "${currentLength || "-"}" → "${newLength || "-"}" mm`);
             saveAnalysisPortfolio();
             renderAnalysisPortfolioList();
             refreshOrderAssignmentViews();
@@ -8053,6 +8583,7 @@
                 return;
             }
 
+            logAuditEvent("delete:customer", customerName);
             const removedEntries = analysisPortfolio.filter(entry => normalizeCustomerValue(entry.customer) === customerName);
             const removedIds = new Set(removedEntries.map(entry => entry.id));
             removedIds.forEach(id => markDefaultAsDeleted(id));
@@ -8448,6 +8979,7 @@
                     casting.customer = newName;
                 }
             });
+            logAuditEvent("update:customer", `${oldName} → ${newName}`);
             saveAnalysisPortfolio();
             savePlannerSettings();
             if (normalizeCustomerValue(selectedAnalysisCustomer) === normalOld) {
@@ -8823,88 +9355,6 @@
             });
         }
 
-        function assignSelectedOrder() {
-            const orderSelect = document.getElementById("orderSelect");
-            const slotSelect = document.getElementById("slotSelect");
-            assignOrderToSlot(orderSelect.value, parseInt(slotSelect.value, 10));
-        }
-
-        function assignOrderToSlot(orderId, slotNumber) {
-            const order = pendingOrders.find(item => item.id === orderId);
-            const casting = castings.find(item => item.slotNumber === slotNumber);
-
-            if (!order || !casting || casting.type !== "customer") {
-                showAlert("Geçerli sipariş ve müşteri slotu seçin!", "error");
-                return;
-            }
-
-            pendingOrders.forEach(item => {
-                if (item.assignedSlot === slotNumber) {
-                    item.assignedSlot = null;
-                }
-            });
-
-            order.assignedSlot = slotNumber;
-            savePendingOrders();
-            refreshOrderAssignmentViews();
-            showAlert(`Slot ${slotNumber} siparişe atandı.`, "success");
-        }
-
-        function refreshOrderAssignmentViews() {
-            applyAssignedOrdersToGeneratedPlan();
-            updatePlanTable();
-            updateSlotCombo();
-            updateReportSlotCombo();
-            updateCastingForecast();
-            updateStockPreviewSlotCombo();
-            updateOrderBoard();
-            scheduleCloudPlanSync();
-        }
-
-        function unassignOrder(orderId, event) {
-            if (event) {
-                event.stopPropagation();
-                event.preventDefault();
-            }
-
-            const order = pendingOrders.find(item => item.id === orderId);
-            if (!order) {
-                return;
-            }
-
-            logAuditEvent("delete:planSlot", `Slot ${order.assignedSlot || ""}: ${order.customer || ""} ${order.diameter || ""}mm`);
-
-            if (order.isManualPlanRow || order.isUserTyped) {
-                pendingOrders = pendingOrders.filter(item => item.id !== orderId);
-            } else {
-                order.assignedSlot = null;
-            }
-            savePendingOrders();
-            refreshOrderAssignmentViews();
-            showAlert("Sipariş slot ataması kaldırıldı.", "success");
-        }
-
-        async function deleteOrder(orderId, event) {
-            if (event) {
-                event.stopPropagation();
-                event.preventDefault();
-            }
-
-            if (!await showConfirm("Bu sipariş silinsin mi?")) return;
-
-            const beforeCount = pendingOrders.length;
-            const removedOrder = pendingOrders.find(item => item.id === orderId);
-            pendingOrders = pendingOrders.filter(item => item.id !== orderId);
-            if (pendingOrders.length === beforeCount) {
-                return;
-            }
-            logAuditEvent("delete:order", removedOrder ? `${removedOrder.customer || ""} ${removedOrder.diameter || ""}mm` : orderId);
-
-            savePendingOrders();
-            refreshOrderAssignmentViews();
-            showAlert("Sipariş silindi.", "success");
-        }
-
         async function deleteAllOrders() {
             const unassignedOrders = getUnassignedPendingOrders();
             if (unassignedOrders.length === 0) {
@@ -9043,160 +9493,6 @@
             return true;
         }
 
-        function updateAssignedOrderField(orderId, field, value) {
-            const order = pendingOrders.find(item => item.id === orderId);
-            if (!order) {
-                return;
-            }
-
-            const wasKmOrder = isKmOrder(order);
-            if (field === "diameter") {
-                if (!CUSTOMER_DIAMETERS.includes(String(value))) {
-                    return;
-                }
-                order.diameter = String(value);
-                if (!wasKmOrder) {
-                    const matchedAnalysis = order.analysisId ? analysisPortfolio.find(e => e.id === order.analysisId) : null;
-                    const diameterLength = matchedAnalysis ? getLengthForDiameter(matchedAnalysis, order.diameter) : "";
-                    const customerLength = diameterLength || getCustomerDefaultLength(order.customer);
-                    const preferredLength = customerLength || order.length;
-                    order.length = capCustomerLength(preferredLength, order.diameter);
-                    if (matchedAnalysis) {
-                        order.analysis = getAnalysisForDiameter(matchedAnalysis, order.diameter) || matchedAnalysis.analysis;
-                        order.note = getNoteForDiameter(matchedAnalysis, order.diameter) || matchedAnalysis.note || "";
-                    }
-                }
-            } else if (field === "customer") {
-                order.customer = upperText(value).trim();
-                order.analysisId = "";
-            } else if (field === "length") {
-                const length = Math.max(1, parseInt(value, 10) || 0);
-                if (!length) {
-                    showAlert("Boy bilgisini mm cinsinden girin.", "error");
-                    return;
-                }
-                order.length = isKmOrder(order) ? String(length) : capCustomerLength(String(length), order.diameter);
-            } else if (field === "quality") {
-                order.quality = upperText(value).trim();
-                order.analysisId = "";
-            } else if (field === "analysis") {
-                const analysis = String(value || "").trim();
-                order.analysisId = "";
-                order.customAnalysis = analysis;
-                order.analysis = analysis;
-                if (isKmOrder(order)) order.kmAnalysisCustomized = true;
-            } else if (field === "note") {
-                order.note = String(value || "").trim();
-            } else {
-                return;
-            }
-
-            if (field === "quality" && isKmOrder(order)) {
-                order.kmQualityCustomized = true;
-            }
-
-            if (isKmOrder(order)) {
-                if (!diameters[order.diameter]) {
-                    order.diameter = getPriorityDiameter();
-                }
-                if (!order.length || (!wasKmOrder && field === "customer")) {
-                    order.length = KM_LENGTH;
-                }
-                if (!order.quality || (!wasKmOrder && field === "customer")) {
-                    order.quality = getKmDefaultQuality(order.diameter);
-                }
-                if (field === "diameter" || field === "customer") {
-                    order.analysisId = "";
-                    order.customAnalysis = getKmAnalysis(order.diameter);
-                    order.analysis = order.customAnalysis;
-                    order.kmAnalysisCustomized = false;
-                    order.kmQualityCustomized = false;
-                }
-            } else if (field === "customer") {
-                if (!applyLastCustomerCastingDefaults(order)) {
-                    applyCustomerPortfolioDefaultsToOrder(order, {
-                        forceLength: true,
-                        forceNote: true
-                    });
-                }
-            } else if (field === "quality") {
-                applyCustomerPortfolioDefaultsToOrder(order, { forceNote: true });
-                if (order.quality && !order.analysisId && !isKmOrder(order)) {
-                    showAlert(`${upperText(order.customer)} müşterisi için "${order.quality}" kalitesinde kayıtlı analiz bulunamadı.`, "error");
-                }
-            }
-
-            if (order.isManualPlanRow) {
-                order.isUserTyped = true;
-            }
-
-            const isNowKmOrder = isKmOrder(order);
-            if (isNowKmOrder && field === "diameter" && Number.isInteger(order.assignedSlot)) {
-                let manualKmSlot = manualKmSlots.find(item =>
-                    item.slotNumber === order.assignedSlot ||
-                    item.slotKey === `slot:${order.assignedSlot}`
-                );
-                if (!manualKmSlot) {
-                    manualKmSlot = {
-                        slotKey: `slot:${order.assignedSlot}`,
-                        slotNumber: order.assignedSlot,
-                        source: "user",
-                        diameter: order.diameter
-                    };
-                    manualKmSlots.push(manualKmSlot);
-                }
-                manualKmSlot.diameter = order.diameter;
-                manualKmSlot.source = "user";
-                saveManualKmSlots();
-            }
-
-            if (wasKmOrder && !isNowKmOrder && Number.isInteger(order.assignedSlot)) {
-                manualKmSlots = manualKmSlots.filter(item =>
-                    item.slotNumber !== order.assignedSlot &&
-                    item.slotKey !== `slot:${order.assignedSlot}`
-                );
-                saveManualKmSlots();
-            }
-
-            savePendingOrders();
-            if (wasKmOrder !== isNowKmOrder || isNowKmOrder) {
-                generatePlan();
-            } else {
-                refreshOrderAssignmentViews();
-            }
-        }
-
-        function getOrCreateKmOrderForSlot(casting) {
-            let order = pendingOrders.find(item => item.assignedSlot === casting.slotNumber && isKmOrder(item));
-            if (order) {
-                if (!order.length) order.length = KM_LENGTH;
-                if (!order.quality) order.quality = getKmDefaultQuality(order.diameter || casting.diameter);
-                if (!order.analysis && !order.customAnalysis && !order.analysisId) {
-                    order.customAnalysis = getKmAnalysis(order.diameter || casting.diameter);
-                    order.analysis = order.customAnalysis;
-                }
-                return order;
-            }
-
-            order = {
-                id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-                customer: "KM",
-                diameter: String(casting.diameter || getPriorityDiameter()),
-                length: KM_LENGTH,
-                quality: getKmDefaultQuality(casting.diameter),
-                analysisId: "",
-                analysis: getKmAnalysis(casting.diameter),
-                customAnalysis: getKmAnalysis(casting.diameter),
-                note: casting.note || "",
-                weightKg: null,
-                pourCount: null,
-                assignedSlot: casting.slotNumber,
-                isManualPlanRow: true
-            };
-            pendingOrders.push(order);
-            return order;
-        }
-
         function buildCustomerDiameterEditor(order) {
             if (!order) {
                 return "";
@@ -9240,37 +9536,6 @@
             }
 
             return `<input class="plan-inline-input" type="text" list="qualityPortfolioOptions" value="${escapeHtml(upperText(order.quality || ""))}" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" onchange="updateAssignedOrderField('${order.id}', 'quality', this.value)">`;
-        }
-
-        function getOrCreateManualOrderForSlot(slotNumber) {
-            let order = pendingOrders.find(item => item.assignedSlot === slotNumber && !isKmOrder(item));
-            if (order) {
-                if (!order.isUserTyped) order.isUserTyped = true;
-                return order;
-            }
-
-            order = {
-                id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-                customer: "",
-                diameter: "127",
-                length: "",
-                quality: "",
-                analysisId: "",
-                analysis: "",
-                customAnalysis: "",
-                note: "",
-                weightKg: null,
-                pourCount: null,
-                assignedSlot: slotNumber,
-                isUserTyped: true
-            };
-            pendingOrders.push(order);
-            return order;
-        }
-
-        function updateManualSlotOrderField(slotNumber, field, value) {
-            const order = getOrCreateManualOrderForSlot(slotNumber);
-            updateAssignedOrderField(order.id, field, value);
         }
 
         function buildManualSlotCustomerEditor(casting) {
@@ -9490,7 +9755,7 @@
                 return;
             }
 
-            logAuditEvent("delete:planSlot", `Slot ${slotNumber}: KM ${casting.diameter || ""}mm`);
+            logAuditEvent("delete:planSlot", `Lot ${getLotNumberForSlot(slotNumber)}: KM ${casting.diameter || ""}mm`);
 
             setPlanRowData(slotNumber, {
                 sourceSlot: slotNumber,
@@ -10014,26 +10279,6 @@
             return Number.isFinite(value) ? value : fallback;
         }
 
-        function getBaseLotNumber() {
-            const input = document.getElementById("baseLotNumber");
-            const lot = input ? parseInt(input.value, 10) : NaN;
-            if (Number.isFinite(lot)) {
-                return lot;
-            }
-            try {
-                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-                const savedLot = parseInt(saved.baseLotNumber, 10);
-                return Number.isFinite(savedLot) ? savedLot : null;
-            } catch (error) {
-                return null;
-            }
-        }
-
-        function getLotNumberForSlot(slotNumber) {
-            const baseLot = getBaseLotNumber();
-            return baseLot === null ? "" : String(baseLot + slotNumber - 1);
-        }
-
         function updateLotNumbers() {
             document.querySelectorAll("[data-lot-slot]").forEach(element => {
                 const slotNumber = parseInt(element.dataset.lotSlot, 10);
@@ -10105,20 +10350,6 @@
                 hour: "2-digit",
                 minute: "2-digit"
             });
-        }
-
-        function getStockBaseTime() {
-            const input = document.getElementById("stockBaseTime");
-            const value = input && input.value ? input.value : "08:00";
-            const [hours, minutes] = value.split(":").map(Number);
-            const baseTime = new Date();
-            baseTime.setHours(
-                Number.isFinite(hours) ? hours : 8,
-                Number.isFinite(minutes) ? minutes : 0,
-                0,
-                0
-            );
-            return baseTime;
         }
 
         function updatePlanningSettings() {
@@ -10272,62 +10503,6 @@
             }
 
             return bestDiameter;
-        }
-
-        function getStockAfterUsage(stock, dailyUsage, fromTime, toTime) {
-            const hours = Math.max(0, (toTime - fromTime) / 3600000);
-            return Math.max(0, stock - (dailyUsage * hours / 24));
-        }
-
-        function calculateCriticalTimes(manualKmCastings = []) {
-            const now = new Date();
-            const weekEnd = new Date(now.getTime() + WEEK_HOURS * 3600000);
-            const criticals = [];
-
-            for (const [diameter, info] of Object.entries(diameters)) {
-                const dailyUsage = Math.max(0, info.daily_usage || 0);
-                if (dailyUsage === 0) continue;
-                const prepHours = info.prep_hours || 24;
-                let currentStock = Math.max(0, stocks[diameter] || 0);
-                let stockTime = new Date(now);
-                let castingNumber = 1;
-
-                const manualEvents = manualKmCastings
-                    .filter(c => c.diameter === diameter)
-                    .sort((a, b) => a.scheduledTime - b.scheduledTime);
-
-                let eventIndex = 0;
-                while (stockTime < weekEnd) {
-                    // Apply any manual KM castings before critical point
-                    while (eventIndex < manualEvents.length) {
-                        const ev = manualEvents[eventIndex];
-                        if (ev.scheduledTime > stockTime) break;
-                        currentStock = getStockAfterUsage(currentStock, dailyUsage, stockTime, ev.scheduledTime);
-                        currentStock += OUR_CASTING_AMOUNT;
-                        stockTime = new Date(ev.scheduledTime);
-                        eventIndex++;
-                    }
-                    const hoursLeft = dailyUsage > 0 ? (currentStock / dailyUsage) * 24 : Number.POSITIVE_INFINITY;
-                    const emptyTime = new Date(stockTime.getTime() + hoursLeft * 3600000);
-                    if (emptyTime >= weekEnd) break;
-                    const criticalTime = new Date(emptyTime.getTime() - prepHours * 3600000);
-                    criticals.push({
-                        diameter,
-                        criticalTime,
-                        emptyTime,
-                        dailyUsage,
-                        sourceStock: currentStock,
-                        stockTime: new Date(stockTime),
-                        castingNumber: castingNumber++
-                    });
-                    // Advance: assume a casting happens at criticalTime
-                    const stockBeforeCasting = getStockAfterUsage(currentStock, dailyUsage, stockTime, criticalTime);
-                    currentStock = stockBeforeCasting + OUR_CASTING_AMOUNT;
-                    stockTime = new Date(criticalTime);
-                    if (castingNumber > 20) break;
-                }
-            }
-            return criticals.sort((a, b) => a.criticalTime - b.criticalTime);
         }
 
         function getFirstSlotForOven(ovenIndex, now) {
@@ -11783,12 +11958,6 @@
             saveStockDashboardState();
         }
 
-        function getStockExtraAmount(diameter) {
-            const extra = stockExtraDays[diameter] || 0;
-            const usage = Math.max(0, diameters[diameter]?.daily_usage || 0);
-            return extra * usage;
-        }
-
         function changeStockSimCount(diameter, delta) {
             const current = parseInt(stockSimCounts[diameter], 10) || 0;
             stockSimCounts[diameter] = Math.max(0, current + delta);
@@ -12080,120 +12249,6 @@
             } catch (error) {
                 showAlert("Stok görseli kopyalanamadı.", "error");
             }
-        }
-
-        function calculateKmNeedUntil(diameter, targetTime) {
-            const usage = Math.max(0, diameters[diameter].daily_usage || 0);
-            if (usage <= 0 || Number.isNaN(targetTime.getTime()) || targetTime <= new Date()) {
-                return { requiredKmCastings: 0, missingStock: 0 };
-            }
-
-            const hours = Math.max(0, (targetTime - new Date()) / 3600000);
-            const stock = Math.max(0, stocks[diameter] || 0);
-            const requiredStock = usage * hours / 24;
-            const missingStock = Math.max(0, requiredStock - stock);
-            const requiredKmCastings = missingStock > 0
-                ? Math.ceil(missingStock / OUR_CASTING_AMOUNT)
-                : 0;
-
-            return { requiredKmCastings, missingStock };
-        }
-
-        function getStockNeedRowsData(until) {
-            const now = new Date();
-            const baseTime = getStockBaseTime();
-            const elapsedHours = Math.max(0, (now - baseTime) / 3600000);
-            return Object.keys(diameters).map(diameter => {
-                const usage = Math.max(0, diameters[diameter].daily_usage || 0);
-                const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
-                const currentStock = Math.max(0, rawStock - (usage * elapsedHours / 24));
-                const hours = Math.max(0, (until - now) / 3600000);
-                const consumed = usage * hours / 24;
-                const needed = Math.max(0, consumed - currentStock);
-                const kmCount = Math.ceil(needed / OUR_CASTING_AMOUNT);
-                const level = kmCount === 0 ? "is-good" : kmCount <= 1 ? "is-warning" : "is-danger";
-                const statusText = kmCount === 0 ? "Stok yeterli" : `${needed.toFixed(1)} ton`;
-                return { diameter, kmCount, level, statusText };
-            });
-        }
-
-        function updateStockNeedDashboard() {
-            const input = document.getElementById("stockNeedUntil");
-            const labelEl = document.getElementById("stockNeedDayLabel");
-            const container = document.getElementById("stockNeedRows");
-            if (!input || !container) return;
-            const until = input.value ? new Date(input.value) : null;
-            if (labelEl && until) {
-                labelEl.textContent = until.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
-            }
-            if (!until || isNaN(until.getTime())) { container.innerHTML = ""; return; }
-            const rows = getStockNeedRowsData(until).map(row =>
-                `<div class="stock-need-row ${row.level}"><strong>${row.diameter}mm</strong><span>${row.statusText}</span><b>${row.kmCount} KM</b></div>`
-            );
-            container.innerHTML = rows.join("");
-        }
-
-        function getCastingForecastData(until) {
-            const now = new Date();
-            const intervalMs = Math.max(1, CASTING_INTERVAL) * 3600000;
-            const activeOvens = getActiveOvens();
-
-            // Her aktif ocak için ilk döküm saatinden hedef tarihe kadar kaç döküm sığar
-            let totalCastings = 0;
-            for (const ovenIndex of activeOvens) {
-                const start = getFirstSlotForOven(ovenIndex, now);
-                if (start > until) continue;
-                totalCastings += Math.floor((until - start) / intervalMs) + 1;
-            }
-
-            // Her çap için: mevcut stok + o tarihe kadar zaten planlanmış KM dökümlerinin
-            // sağladığı stok, talebi karşılamıyorsa kaç ek KM gerektiğini hesapla.
-            // Mevcut gerçek stok: stok saatinden bu yana geçen tüketim düşülmüş
-            const baseTime = getStockBaseTime();
-            const elapsedHours = Math.max(0, (now - baseTime) / 3600000);
-            const hoursUntil = Math.max(0, (until - now) / 3600000);
-            let totalKm = 0;
-            for (const diameter of Object.keys(diameters)) {
-                const usage = Math.max(0, diameters[diameter].daily_usage || 0);
-                const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
-                const alreadyConsumed = usage * elapsedHours / 24;
-                const currentStock = Math.max(0, rawStock - alreadyConsumed);
-                const scheduledCount = castings.filter(c => c.type === "own" && c.diameter === diameter && c.scheduledTime <= until).length;
-                const scheduledReplenishment = scheduledCount * OUR_CASTING_AMOUNT;
-                const stillNeeded = usage * hoursUntil / 24;
-                const shortfall = Math.max(0, stillNeeded - (currentStock + scheduledReplenishment));
-                const extraNeeded = Math.ceil(shortfall / OUR_CASTING_AMOUNT);
-                totalKm += scheduledCount + extraNeeded;
-            }
-            totalKm = Math.min(totalKm, totalCastings);
-            const totalCustomer = Math.max(0, totalCastings - totalKm);
-
-            return { totalCastings, totalCustomer, totalKm };
-        }
-
-        function updateCastingForecast() {
-            const input = document.getElementById("forecastUntil");
-            const labelEl = document.getElementById("forecastDayLabel");
-            const totalEl = document.getElementById("forecastTotal");
-            const customerEl = document.getElementById("forecastCustomer");
-            const kmEl = document.getElementById("forecastKm");
-            if (!input) return;
-            const until = input.value ? new Date(input.value) : null;
-            if (labelEl && until) {
-                labelEl.textContent = until.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
-            }
-            if (!until || isNaN(until.getTime())) {
-                if (totalEl) totalEl.textContent = "0";
-                if (customerEl) customerEl.textContent = "0";
-                if (kmEl) kmEl.textContent = "0";
-                return;
-            }
-
-            const { totalCastings, totalCustomer, totalKm } = getCastingForecastData(until);
-
-            if (totalEl) totalEl.textContent = totalCastings;
-            if (customerEl) customerEl.textContent = totalCustomer;
-            if (kmEl) kmEl.textContent = totalKm;
         }
 
         function getReportSlotLimit() {
@@ -13150,7 +13205,7 @@
         function createAuditLogHtml(events) {
             const rows = events.map(evt => {
                 const ts = evt.ts ? new Date(evt.ts).toLocaleString("tr-TR") : "";
-                return `<tr><td>${escapeHtml(ts)}</td><td>${escapeHtml(evt.username || "")}</td><td>${escapeHtml(evt.action || "")}</td><td>${escapeHtml(evt.detail || "")}</td></tr>`;
+                return `<tr><td>${escapeHtml(ts)}</td><td>${escapeHtml(evt.username || "")}</td><td>${escapeHtml(getAuditActionLabel(evt.action))}</td><td>${escapeHtml(evt.detail || "")}</td></tr>`;
             }).join("") || `<tr><td colspan="4" class="empty-row">Kayıt yok</td></tr>`;
             return `
                 <!doctype html>
@@ -13186,7 +13241,7 @@
                 showAlert("Aktivite geçmişi bu ortamda desteklenmiyor.", "error");
                 return;
             }
-            const result = await window.networkStore.listAuditLog(300);
+            const result = await window.networkStore.listAuditLog(100);
             if (!result || !result.ok) {
                 showAlert("Aktivite geçmişi yüklenemedi.", "error");
                 return;
@@ -13206,7 +13261,7 @@
             const roleLabel = role => role === "admin" ? "Yönetici" : role === "editor" ? "Editör" : "Görüntüleyici";
             const rows = users.map(u => {
                 const createdAt = u.created_at ? new Date(u.created_at).toLocaleString("tr-TR") : "";
-                return `<tr><td>${escapeHtml(u.username)}</td><td>${escapeHtml(roleLabel(u.role))}</td><td>${escapeHtml(createdAt)}</td><td><button onclick='removeUser(${JSON.stringify(u.username)})'>Sil</button></td></tr>`;
+                return `<tr><td>${escapeHtml(u.username)}</td><td>${escapeHtml(roleLabel(u.role))}</td><td>${escapeHtml(createdAt)}</td><td><button onclick='removeUser(${escapeHtml(JSON.stringify(u.username))})'>Sil</button></td></tr>`;
             }).join("") || `<tr><td colspan="4" class="empty-row">Kullanıcı yok</td></tr>`;
             const bannerHtml = message
                 ? `<div class="status-banner ${message.type === "error" ? "is-error" : "is-success"}">${escapeHtml(message.text)}</div>`
@@ -13619,16 +13674,6 @@
                 reportWindow.document.write(html);
                 reportWindow.document.close();
                 reportWindow.focus();
-            }
-        }
-
-        function logAuditEvent(action, detail) {
-            try {
-                if (window.networkStore && window.networkStore.logAudit) {
-                    window.networkStore.logAudit(action, detail ? String(detail) : "");
-                }
-            } catch (error) {
-                console.warn("Audit log gönderilemedi", error);
             }
         }
 
