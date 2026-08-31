@@ -486,6 +486,13 @@ ipcMain.handle('auth-login', async (event, username, password, remember) => {
         if (remember) saveRememberedLogin({ username, password });
         else saveRememberedLogin(null);
         startSessionCheck();
+        // "Müşteriler" ilk tıklamada da anında açılsın diye arka planda
+        // gizlice hazırlanır — ama ancak GERÇEKTEN giriş yapıldıktan sonra:
+        // daha erken (ör. uygulama açılışından sabit birkaç saniye sonra)
+        // hazırlanırsa, henüz oturum yokken yüklenip kendi bayat giriş
+        // ekranını gösterip öyle kalıyor, sonra "Müşteriler"e tıklanınca
+        // -giriş yapılmış olmasına rağmen- o eski giriş ekranı görünüyordu.
+        setTimeout(prewarmCustomerWindow, 2000);
         return { ok: true, username: currentSession.username, role: currentSession.role };
     } catch (err) {
         return { ok: false, reason: 'connection_error', message: err.message };
@@ -651,14 +658,18 @@ ipcMain.handle('print-current-window', (event) => {
 // Müşteriler panelini ayrı, gerçek bir OS penceresi (native küçült/büyüt/kapat) olarak açar.
 // Oturum bilgisi (currentSession) bu process'te tutulduğu için ikinci pencere de
 // aynı oturumu paylaşır, tekrar giriş istenmez.
-function createCustomerWindow() {
-    if (customerWindow && !customerWindow.isDestroyed()) {
-        if (customerWindow.isMinimized()) customerWindow.restore();
-        customerWindow.show();
-        customerWindow.focus();
-        return;
-    }
-    customerWindow = new BrowserWindow({
+//
+// Hız için: pencere her tıklamada sıfırdan kurulup koca index.html'i baştan
+// yüklemek yerine, arka planda ÖNCEDEN hazırlanmış (gizli, içeriği yüklenip
+// hazır sinyalini vermiş) bir "prewarmedCustomerWindow" tutulur — tıklanınca
+// sadece show() edilir, anında açılır. Kapatıldığında o pencere yok edilir
+// (veri bayatlamasın diye) ve bir sonraki tıklama için hemen arka planda
+// yenisi hazırlanmaya başlanır.
+let prewarmedCustomerWindow = null;
+let prewarmedCustomerWindowReady = false;
+
+function buildCustomerWindow() {
+    const win = new BrowserWindow({
         width: 1100,
         height: 820,
         minWidth: 760,
@@ -673,6 +684,66 @@ function createCustomerWindow() {
         },
         backgroundColor: '#f0f4f8',
     });
+    win.loadFile('index.html', { search: 'view=customers' });
+    return win;
+}
+
+// Bir sonraki "Müşteriler" tıklaması için arka planda gizli bir pencere
+// hazırlar (içeriği yüklenip 'customer-window-ready' sinyalini verene kadar
+// bekler). Zaten hazırlanmış/hazırlanmakta olan bir pencere varsa tekrar
+// başlatmaz.
+function prewarmCustomerWindow() {
+    if (prewarmedCustomerWindow && !prewarmedCustomerWindow.isDestroyed()) return;
+    prewarmedCustomerWindowReady = false;
+    const win = buildCustomerWindow();
+    prewarmedCustomerWindow = win;
+    const onReady = (event) => {
+        if (BrowserWindow.fromWebContents(event.sender) === win) {
+            prewarmedCustomerWindowReady = true;
+        }
+    };
+    ipcMain.on('customer-window-ready', onReady);
+    win.on('closed', () => {
+        ipcMain.removeListener('customer-window-ready', onReady);
+        if (prewarmedCustomerWindow === win) {
+            prewarmedCustomerWindow = null;
+            prewarmedCustomerWindowReady = false;
+        }
+    });
+}
+
+function createCustomerWindow() {
+    if (customerWindow && !customerWindow.isDestroyed()) {
+        if (customerWindow.isMinimized()) customerWindow.restore();
+        customerWindow.show();
+        customerWindow.focus();
+        return;
+    }
+
+    const usePrewarmed = prewarmedCustomerWindow && !prewarmedCustomerWindow.isDestroyed() && prewarmedCustomerWindowReady;
+    if (usePrewarmed) {
+        customerWindow = prewarmedCustomerWindow;
+        prewarmedCustomerWindow = null;
+        prewarmedCustomerWindowReady = false;
+        customerWindow.show();
+        customerWindow.focus();
+        customerWindow.on('closed', () => {
+            customerWindow = null;
+            // Kapandı; bir sonraki tıklama anında açılsın diye hemen yenisini hazırla.
+            prewarmCustomerWindow();
+        });
+        return;
+    }
+
+    // Önceden hazırlanmış pencere henüz hazır değilse (ör. çok erken
+    // tıklanmışsa) onu iptal edip normal (biraz daha yavaş) yoldan aç.
+    if (prewarmedCustomerWindow && !prewarmedCustomerWindow.isDestroyed()) {
+        prewarmedCustomerWindow.destroy();
+    }
+    prewarmedCustomerWindow = null;
+    prewarmedCustomerWindowReady = false;
+
+    customerWindow = buildCustomerWindow();
     // "ready-to-show" sayfanın ilk boyanmasında tetiklenir — bu an, oturum
     // kontrolü (asenkron IPC) ve müşteri panelinin gerçek içerikle
     // doldurulmasından ÖNCE olabilir, bu yüzden pencereyi erken gösterirsek
@@ -692,11 +763,12 @@ function createCustomerWindow() {
         if (BrowserWindow.fromWebContents(event.sender) === customerWindow) showCustomerWindowOnce();
     };
     ipcMain.on('customer-window-ready', onCustomerWindowReady);
-    customerWindow.loadFile('index.html', { search: 'view=customers' });
     customerWindow.once('ready-to-show', () => setTimeout(showCustomerWindowOnce, 500));
     customerWindow.on('closed', () => {
         ipcMain.removeListener('customer-window-ready', onCustomerWindowReady);
         customerWindow = null;
+        // Bir sonraki tıklama anında açılsın diye hemen arka planda yenisini hazırla.
+        prewarmCustomerWindow();
     });
 }
 
@@ -833,6 +905,14 @@ function createWindow() {
     mainWindow.on('closed', () => {
         ipcMain.removeListener('main-window-ready', onMainWindowReady);
         if (triggerMainWindowShow === thisWindowTrigger) triggerMainWindowShow = null;
+        // Arka planda önceden hazırlanmış (gizli, kullanıcıya görünmeyen)
+        // bir Müşteriler penceresi varsa, ana pencere kapanırken onu da yok
+        // et — aksi halde Electron bu görünmez pencereyi "hâlâ açık pencere
+        // var" sayıp 'window-all-closed' hiç tetiklenmez ve uygulama görünmez
+        // şekilde arka planda çalışmaya devam eder.
+        if (prewarmedCustomerWindow && !prewarmedCustomerWindow.isDestroyed()) {
+            prewarmedCustomerWindow.destroy();
+        }
     });
 }
 

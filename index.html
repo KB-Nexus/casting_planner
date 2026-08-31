@@ -10825,7 +10825,17 @@
 
         function generatePlan() {
             savePlannerSettings();
+            regeneratePlanDisplay();
+        }
 
+        // generatePlan()'ın kaydetme (savePlannerSettings -> buluta senkron)
+        // dışındaki kısmı. Başka bir pencerede yapılan bir değişikliği (ör.
+        // Müşteriler penceresinde KM analizi/kalite güncellemesi) yansıtmak
+        // için ekranı yenilemek gerektiğinde kullanılır — bu pencerede zaten
+        // değişen bir ayar olmadığından tekrar kaydetmeye/buluta senkrona
+        // gerek yoktur (iki pencerenin aynı anda kaydetmeye çalışıp sahte
+        // "başka bir oturum kaydetti" çakışması çıkarmasını önler).
+        function regeneratePlanDisplay() {
             stocks = {
                 "127": readStockTons("127"),
                 "178": readStockTons("178"),
@@ -14023,7 +14033,9 @@
             renderAnalysisPortfolioList();
             updateNewOrderAnalysisOptions();
             syncAllTimePartsFromHidden();
-            generatePlan();
+            if (!document.body.classList.contains('customer-window-mode')) {
+                generatePlan();
+            }
             updateStockNeedDashboard();
         }
 
@@ -14520,7 +14532,14 @@
             syncAllTimePartsFromHidden();
             bindPersistentInputs();
             bindStockInputNavigation();
-            generatePlan();
+            // Müşteriler penceresi hiç göstermediği üretim planını yeniden
+            // üretmeye (ve bunun tetiklediği savePlannerSettings() -> buluta
+            // kayıt zincirine) ihtiyaç duymaz. Bunu atlamak hem gereksiz bir
+            // bulut yazmasını (ana pencereyle çakışma riski) önler hem de
+            // bu pencerenin açılışını hızlandırır.
+            if (!document.body.classList.contains('customer-window-mode')) {
+                generatePlan();
+            }
             updateStockNeedDashboard();
             initializeUndoHistory();
 
@@ -14567,15 +14586,17 @@
                 updateNewOrderAnalysisOptions();
                 updateOrderBoard();
             }
-            if (event.key === KM_ANALYSIS_STORAGE_KEY) {
-                // generatePlan() DEĞİL: o, savePlannerSettings() üzerinden
-                // buluta ayrı bir kayıt daha tetikliyor (scheduleSyncToNetwork).
-                // İki pencere neredeyse aynı anda kaydedince bu, "başka bir
-                // oturum kaydetti" sürüm çakışmasına yol açıyordu — burada
-                // sadece görünümü tazelemek yeterli, tekrar kaydetmeye gerek yok.
-                loadKmAnalysisSettings();
-                updateKmPlanTable();
-                updateOrderBoard();
+            if (event.key === KM_ANALYSIS_STORAGE_KEY || event.key === ORDER_STORAGE_KEY) {
+                // generatePlan() DEĞİL, regeneratePlanDisplay(): generatePlan()
+                // içindeki savePlannerSettings() buluta ayrı bir kayıt daha
+                // tetikliyor (scheduleSyncToNetwork). İki pencere neredeyse
+                // aynı anda kaydedince bu, "başka bir oturum kaydetti" sürüm
+                // çakışmasına yol açıyordu — bu pencerede zaten bir ayar
+                // değişmediğinden, sadece görünümü (KM analizi/kalitesi ile
+                // güncellenmiş sipariş/plan listesi) tazelemek yeterli.
+                if (event.key === KM_ANALYSIS_STORAGE_KEY) loadKmAnalysisSettings();
+                loadPendingOrders();
+                regeneratePlanDisplay();
             }
         });
 
