@@ -1,1 +1,3 @@
-- KM (Dökümhane'ye ait) slotların kalitesi artık her zaman kendi çapına göre atanıyor. Önceden ilk oluşturulan KM slotları çap fark etmeksizin tek bir genel varsayılan kaliteye düşebiliyordu (ör. 254mm için ayarlanmış "6063-A" yerine başka bir çapın kalitesi görünebiliyordu).
+- KM slot çapı değiştirildiğinde kalite artık her zaman yeni çapın kayıtlı varsayılan kalitesine güncelleniyor (önceden eski çapın kalitesinde takılı kalabiliyordu, ör. 254mm için 6063-A yerine 6060-A1 görünmeye devam edebiliyordu).
+- KM slotlarında çap/kalite senkronizasyonu güçlendirildi: eski/uyumsuz bir kayıt artık doğru siparişi ezip yanlış çap veya kaliteye geri döndürmüyor.
+- Açılıştaki bulut senkronizasyonu tamamlanmadan hemen önce yapılan değişiklikler (ör. slot tarih/saati) artık bulut verisiyle ezilip kendiliğinden eski haline dönmüyor.

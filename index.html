@@ -6108,6 +6108,7 @@
                     order.analysis = order.customAnalysis;
                     order.kmAnalysisCustomized = false;
                     order.kmQualityCustomized = false;
+                    order.quality = getKmDefaultQuality(order.diameter);
                 }
             } else if (field === "customer") {
                 if (!applyLastCustomerCastingDefaults(order)) {
@@ -6170,6 +6171,14 @@
         function getOrCreateKmOrderForSlot(casting) {
             let order = pendingOrders.find(item => item.assignedSlot === casting.slotNumber && isKmOrder(item));
             if (order) {
+                const diameterMismatch = casting.diameter && order.diameter && String(order.diameter) !== String(casting.diameter);
+                if (diameterMismatch) {
+                    order.diameter = String(casting.diameter);
+                    order.quality = getKmDefaultQuality(order.diameter);
+                    order.customAnalysis = getKmAnalysis(order.diameter);
+                    order.analysis = order.customAnalysis;
+                    order.analysisId = "";
+                }
                 if (!order.length) order.length = KM_LENGTH;
                 if (!order.quality) order.quality = getKmDefaultQuality(order.diameter || casting.diameter);
                 if (!order.analysis && !order.customAnalysis && !order.analysisId) {
@@ -7474,7 +7483,7 @@
                     slotKey,
                     slotNumber: currentCasting.slotNumber,
                     source: "user",
-                    diameter: currentCasting && diameters[currentCasting.diameter]
+                    diameter: currentCasting && currentCasting.diameter
                         ? currentCasting.diameter
                         : getPriorityDiameter()
                 });
@@ -7517,6 +7526,24 @@
 
             manual.diameter = diameter;
             saveManualKmSlots();
+
+            // İlgili KM siparişinin çapını/kalitesini/analizini de senkron tut.
+            // Aksi halde sipariş eski çapta kalır, bir sonraki plan yenilemesinde
+            // manualKmSlots ile pendingOrders çakışır ve yeni seçim eski değere
+            // (ör. 254mm / 6060-A1) geri dönermiş gibi görünürdü.
+            const order = pendingOrders.find(o => o.assignedSlot === manual.slotNumber && isKmOrder(o));
+            if (order && String(order.diameter) !== String(diameter)) {
+                order.diameter = diameter;
+                order.quality = getKmDefaultQuality(diameter);
+                order.kmQualityCustomized = false;
+                order.analysisId = "";
+                const freshAnalysis = getKmAnalysis(diameter);
+                order.analysis = freshAnalysis;
+                order.customAnalysis = freshAnalysis;
+                order.kmAnalysisCustomized = false;
+                savePendingOrders();
+            }
+
             generatePlan();
         }
 
@@ -10127,6 +10154,21 @@
                 }
             });
 
+            // manualKmSlots'taki (aşağıda asıl uygulanacak olan) çap tercihini
+            // burada önceden bir haritaya çıkarıyoruz ki hemen aşağıdaki
+            // varsayılan kalite/analiz ataması DAHA İLK SEFERDE doğru çapı
+            // kullansın. Aksi halde: eski çapın varsayılanı bir an için
+            // hesaplanıp gösteriliyor, sonra fonksiyonun sonundaki
+            // manualKmSlots döngüsü onu yeni çapın değerine "düzeltiyordu" —
+            // kullanıcı bunu kalitenin önce yanlış yazılıp hemen ardından
+            // doğruya değişmesi olarak görüyordu.
+            const pendingKmDiameterBySlot = {};
+            manualKmSlots.forEach(pref => {
+                if (Number.isInteger(pref.slotNumber) && diameters[pref.diameter]) {
+                    pendingKmDiameterBySlot[pref.slotNumber] = pref.diameter;
+                }
+            });
+
             castings.forEach(casting => {
                 if (casting.type === "customer") {
                     casting.customer = null;
@@ -10140,10 +10182,11 @@
                     casting.status = "Müşteri dökümü için uygun";
                 }
                 if (casting.type === "own") {
+                    const effectiveDiameter = pendingKmDiameterBySlot[casting.slotNumber] || casting.diameter;
                     casting.customer = "KM";
                     casting.length = KM_LENGTH;
-                    casting.quality = getKmDefaultQuality(casting.diameter);
-                    casting.analysis = getKmAnalysis(casting.diameter);
+                    casting.quality = getKmDefaultQuality(effectiveDiameter);
+                    casting.analysis = getKmAnalysis(effectiveDiameter);
                     casting.note = "";
                     casting.customerCode = "KM";
                     casting.orderCode = "";
@@ -10207,22 +10250,47 @@
                 if (!Number.isInteger(preference.slotNumber) || !diameters[preference.diameter]) return;
                 const casting = castings.find(c => c.slotNumber === preference.slotNumber);
                 if (!casting || casting.type !== "own") return;
+
+                // Bu slot için gerçek bir KM siparişi varsa, siparişin çapı esas alınır;
+                // manualKmSlots tercihi ona göre güncellenir. Aksi halde eski/stale bir
+                // manualKmSlots kaydı (ör. daha önce test edilmiş farklı bir çap) doğru
+                // siparişi ezip yanlış çapa/kaliteye geri döndürebiliyordu (slot 4/11 hatası).
+                const liveOrder = pendingOrders.find(o => o.assignedSlot === preference.slotNumber && isKmOrder(o));
+                if (liveOrder && liveOrder.diameter && diameters[liveOrder.diameter]) {
+                    if (preference.diameter !== liveOrder.diameter) {
+                        preference.diameter = liveOrder.diameter;
+                        saveManualKmSlots();
+                    }
+                    return;
+                }
+
                 if (casting.diameter !== preference.diameter) {
                     const wasDefaultAnalysis = (casting.analysis || "").trim() === (getKmAnalysis(casting.diameter) || "").trim();
+                    const order = pendingOrders.find(o => o.assignedSlot === preference.slotNumber && isKmOrder(o));
+                    // Kalitenin çap değişince güncellenip güncellenmeyeceği,
+                    // analizin özelleştirilmiş olup olmadığından (wasDefaultAnalysis)
+                    // BAĞIMSIZ olmalı — ikisi ayrı ayarlar. Önceden kalite de
+                    // yanlışlıkla analiz durumuna bağlıydı: analiz özelleştirilmişse
+                    // (ör. sipariş bazlı özel bir analiz atanmışsa) kalite yeni çapa
+                    // hiç güncellenmiyor, eski çapın kalitesinde kalıyordu.
+                    const qualityCustomized = order ? Boolean(order.kmQualityCustomized) : false;
                     casting.diameter = preference.diameter;
                     if (wasDefaultAnalysis) {
                         casting.analysis = getKmAnalysis(preference.diameter);
+                    }
+                    if (!qualityCustomized) {
                         casting.quality = getKmDefaultQuality(preference.diameter);
                     }
                     // Plan tablosundaki gösterimi de senkronize et
-                    const order = pendingOrders.find(o => o.assignedSlot === preference.slotNumber && isKmOrder(o));
                     if (order) {
                         order.diameter = preference.diameter;
                         pendingOrdersChanged = true;
                         if (wasDefaultAnalysis && !order.analysisId) {
-                            order.quality = casting.quality;
                             order.analysis = casting.analysis;
                             order.customAnalysis = casting.analysis;
+                        }
+                        if (!qualityCustomized) {
+                            order.quality = casting.quality;
                         }
                     }
                 }
@@ -14017,6 +14085,7 @@
         async function syncFromNetwork({ silent = false } = {}) {
             if (!window.networkStore) return;
             if (!silent) setNetworkStatus('warn', 'Bağlanıyor...');
+            const syncStartedAt = Date.now();
             try {
                 const result = await window.networkStore.load();
                 if (!result.ok) {
@@ -14035,7 +14104,17 @@
                     // veri ağa gönderiliyordu; bu, eski/bayat bir PC'nin
                     // localStorage'ını gerçek veri üzerine yazmasına yol açan
                     // bir veri kaybı riskiydi ve kaldırıldı.
-                    applyNetworkData(result.data);
+                    //
+                    // Ancak bu fetch devam ederken (özellikle açılıştaki ilk
+                    // senkronda) kullanıcı bir alanı düzenlerse (ör. slot
+                    // tarih/saati), o değişikliği burada gelen -daha eski-
+                    // bulut verisiyle ezmemek gerekir; aksi halde kullanıcının
+                    // az önce yaptığı değişiklik "kendi kendine eski haline
+                    // dönüyor" gibi görünür. Fetch başladıktan SONRA yapılmış
+                    // yerel bir yazma varsa bu uygulamayı atla.
+                    if (_lastLocalWriteTs < syncStartedAt) {
+                        applyNetworkData(result.data);
+                    }
                 }
                 setNetworkStatus('ok', 'Ağ bağlı');
                 return true;
@@ -14174,6 +14253,7 @@
         // Bu yüzden ilk ağ senkronizasyonu bitene kadar sunucuya yazma
         // ertelenir; yerel kayıt (localStorage) zaten normal şekilde oluyor.
         let initialNetworkSyncDone = false;
+        let _lastLocalWriteTs = 0;
 
         function scheduleSyncToNetwork() {
             _lastLocalWriteTs = Date.now();
