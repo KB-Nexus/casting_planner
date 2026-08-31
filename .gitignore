@@ -1,4 +1,7 @@
 node_modules/
+puppeteer-cache/
+.wwebjs_cache/
+.wwebjs_auth/
 dist/
 bin/
 obj/

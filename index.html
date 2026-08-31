@@ -5341,6 +5341,17 @@
             </div>
         </div>
 
+        <div class="confirm-overlay" id="whatsappOverlay">
+            <div class="confirm-box" style="align-items:center;text-align:center;min-width:320px;">
+                <p id="whatsappOverlayTitle" style="font-weight:800;margin:0 0 4px;"></p>
+                <p id="whatsappStatusMessage" style="margin:0 0 12px;color:#475569;font-size:13px;"></p>
+                <img id="whatsappQrImage" alt="WhatsApp QR kod" style="display:none;width:220px;height:220px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:12px;">
+                <div class="confirm-buttons">
+                    <button class="confirm-btn-no viewer-allowed" onclick="closeWhatsappOverlay()">Kapat</button>
+                </div>
+            </div>
+        </div>
+
         <div class="warning-overlay" id="customerCodeWarningOverlay" onclick="if (event.target === this) closeCustomerCodeMissingWarning()">
             <div class="warning-box">
                 <div class="warning-icon">!</div>
@@ -5397,6 +5408,8 @@
                     <button type="button" class="viewer-allowed" onclick="copyPlanShareText()">📋 Planı Kopyala</button>
                     <button type="button" class="viewer-allowed" onclick="createPdfReport()">📄 PDF Oluştur</button>
                     <button type="button" class="viewer-allowed" onclick="exportExcel()">📊 Excel Aktar</button>
+                    <button type="button" class="viewer-allowed" onclick="openLatestWhatsappPdf('loading-program')">💬 Sipariş Hattı PDF</button>
+                    <button type="button" class="viewer-allowed" onclick="openLatestWhatsappPdf('stock-list')">💬 Stok Listesi PDF</button>
                     <button type="button" onclick="openCustomersView()" class="open-customer-drawer-btn viewer-allowed" style="margin-left:auto;">📋 Müşteriler</button>
                 </div>
 
@@ -10096,10 +10109,21 @@
         }
 
         function applyAssignedOrdersToGeneratedPlan() {
+            // Bu fonksiyon her regeneratePlanDisplay() çağrısında (ör. başka bir
+            // pencereden gelen "storage" olayına tepki olarak) çalışır — yani
+            // salt-okunur bir "ekranı tazele" işlemi gibi davranması gerekir.
+            // pendingOrders'ta GERÇEKTEN bir şey değişmediyse savePendingOrders()
+            // çağırmıyoruz: aksi halde bu, aynı veriyi tekrar yazıp diğer
+            // pencerede de aynı yeniden-çizim+kaydetmeyi tetikleyerek iki pencere
+            // arasında sonsuz bir döngüye (sürekli titreme + sahte "başka
+            // oturum kaydetti" hatası) yol açıyordu.
+            let pendingOrdersChanged = false;
+
             // Müşteri adı boş olan stale siparişleri temizle (kullanıcı yazanlar hariç)
             pendingOrders.forEach(order => {
                 if (!isKmOrder(order) && order.assignedSlot && !order.customer && !order.isUserTyped) {
                     order.assignedSlot = null;
+                    pendingOrdersChanged = true;
                 }
             });
 
@@ -10133,6 +10157,7 @@
 
                 if (order.assignedSlot > MAX_SLOTS) {
                     order.assignedSlot = null;
+                    pendingOrdersChanged = true;
                     return;
                 }
 
@@ -10158,7 +10183,7 @@
                 const casting = castings.find(item => item.slotNumber === order.assignedSlot);
                 if (!casting) {
                     // isUserTyped siparişlerin slotunu asla silme; slot geçici olarak yoksa bekle
-                    if (!order.isUserTyped) order.assignedSlot = null;
+                    if (!order.isUserTyped) { order.assignedSlot = null; pendingOrdersChanged = true; }
                     return;
                 }
 
@@ -10193,6 +10218,7 @@
                     const order = pendingOrders.find(o => o.assignedSlot === preference.slotNumber && isKmOrder(o));
                     if (order) {
                         order.diameter = preference.diameter;
+                        pendingOrdersChanged = true;
                         if (wasDefaultAnalysis && !order.analysisId) {
                             order.quality = casting.quality;
                             order.analysis = casting.analysis;
@@ -10202,7 +10228,7 @@
                 }
             });
 
-            savePendingOrders();
+            if (pendingOrdersChanged) savePendingOrders();
         }
 
         function bindPersistentInputs() {
@@ -12729,7 +12755,7 @@
                     <title>Üretim Planı</title>
                     <style>
                         * { box-sizing: border-box; }
-                        @page { size: A4 portrait; margin: 6mm; }
+                        @page { size: A4 portrait; margin: 0; }
                         body { background: #eef2f6; color: #111827; font-family: Arial, sans-serif; margin: 0; padding: 88px 28px 28px; display: flex; flex-direction: column; gap: 32px; align-items: center; }
                         .print-preview-toolbar { align-items: center; background: #ffffff; border-bottom: 1px solid #d9e2ea; box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08); display: flex; gap: 12px; justify-content: space-between; left: 0; padding: 12px 18px; position: fixed; right: 0; top: 0; z-index: 10; }
                         .print-preview-toolbar strong { color: #111827; font-size: 14px; }
@@ -12741,7 +12767,15 @@
                         .print-preview-toolbar button.btn-print { background: #101820; border: 0; border-radius: 8px; color: #ffffff; cursor: pointer; font-size: 13px; font-weight: 800; padding: 9px 14px; }
                         .print-preview-toolbar button.btn-close { background: #e5e7eb; border: 0; border-radius: 8px; color: #111827; cursor: pointer; font-size: 13px; font-weight: 800; padding: 9px 14px; }
                         #sheets-container { display: contents; }
-                        .sheet { background: #ffffff; border: 1px solid #d9e2ea; border-radius: 14px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12); width: 780px; overflow: hidden; flex-shrink: 0; }
+                        /* Ekranda da gerçek bir A4 sayfası gibi görünsün diye
+                           (PDF Oluştur önizlemesiyle aynı yaklaşım): sayfa mm
+                           birimiyle tam A4 boyutunda, 6mm iç boşluk kendi
+                           kenar boşluğunu simüle ediyor (bu yüzden @page
+                           margin: 0). Ekranda ve yazdırmada aynı boyutlar
+                           kullanıldığı için önizleme gerçek çıktıyı birebir
+                           yansıtıyor. */
+                        .sheet { background: #ffffff; border: 1px solid #d9e2ea; border-radius: 10px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12); box-sizing: border-box; width: 210mm; height: 297mm; padding: 6mm; overflow: hidden; flex-shrink: 0; }
+                        .sheet tbody tr { height: 16.5mm; max-height: 16.5mm; }
                         .hero { align-items: center; background: #101820; color: #ffffff; display: flex; gap: 18px; padding: 12px 22px; flex-shrink: 0; }
                         .hero-continuation { padding: 8px 22px; }
                         .report-logo { align-items: center; background: #ffffff; border-radius: 8px; display: flex; height: 54px; justify-content: center; padding: 6px 8px; width: 160px; flex-shrink: 0; }
@@ -12780,13 +12814,10 @@
                             body { background: #ffffff; padding: 0; gap: 0; }
                             .print-preview-toolbar { display: none; }
                             .sheet {
-                                width: 100%;
-                                height: 283mm;
-                                max-height: 283mm;
-                                overflow: hidden;
                                 border: 0;
                                 border-radius: 0;
                                 box-shadow: none;
+                                margin: 0;
                                 break-inside: avoid;
                                 page-break-inside: avoid;
                                 break-after: page;
@@ -12795,7 +12826,6 @@
                             .sheet:last-child { break-after: auto; page-break-after: auto; }
                             .sheet table { width: 100%; }
                             .sheet thead { display: table-header-group; }
-                            .sheet tbody tr { height: 16.5mm; max-height: 16.5mm; }
                             .hero { gap: 10px; height: 20mm; padding: 4mm 5mm; }
                             .hero-continuation { height: 14mm; padding: 2mm 5mm; }
                             .report-logo { height: 12mm; padding: 1mm 2mm; width: 45mm; }
@@ -14078,8 +14108,6 @@
         // bunu fark edip giriş ekranına döner. Startup sync bu yüzden yeterli.
         function startPeriodicSync() { /* no-op */ }
 
-        let versionConflictPromptOpen = false;
-
         // Aynı sekmeden iki kayıt isteği üst üste (henüz ilki sunucudan
         // dönmeden) gönderilirse, ikisi de aynı eski expectedVersion ile
         // gider; sunucu ilkini kabul edip versiyonu artırınca ikincisi
@@ -14110,26 +14138,17 @@
                         const t = info.time ? new Date(info.time).toLocaleTimeString('tr-TR') : '';
                         setNetworkStatus('error', `Kilitli: ${info.username || '?'}@${info.hostname || '?'} (${t})`);
                     } else if (result.reason === 'version_conflict') {
-                        // Başka bir oturum bu arada kaydetmiş: yerel veriyi körü
-                        // körüne tekrar göndermek, o değişikliği sessizce ezer.
-                        // Bunun yerine kullanıcıyı uyarıp sayfayı yenilemesini
-                        // isteriz — yenileme sunucudaki güncel veriyi çeker.
-                        setNetworkStatus('error', 'Çakışma: başka bir oturum kaydetti');
-                        if (networkSyncDebounceTimer) { clearTimeout(networkSyncDebounceTimer); networkSyncDebounceTimer = null; }
-                        syncQueued = false;
-                        if (!versionConflictPromptOpen) {
-                            versionConflictPromptOpen = true;
-                            showConfirm(
-                                "Bu planı aynı anda başka bir oturum da kaydetti. Devam ederseniz o değişiklikler kaybolabilir. " +
-                                "Güncel veriyi almak için sayfayı şimdi yenilemek ister misiniz?"
-                            ).then(confirmed => {
-                                if (confirmed) {
-                                    location.reload();
-                                } else {
-                                    versionConflictPromptOpen = false;
-                                }
-                            });
-                        }
+                        // Sunucu tek seferde tek gerçek kullanıcı oturumuna izin
+                        // veriyor, bu yüzden bu ASLA gerçekten "başka biri
+                        // kaydetti" değildir — aynı kullanıcının başka bir
+                        // penceresiyle (ör. Müşteriler) kendi kendine yarışması.
+                        // main.js zaten sürümü güncelleyip birkaç kez sessizce
+                        // yeniden deniyor; buraya düşülmesi son derece nadir
+                        // olmalı. Kullanıcıyı alarma edip sayfa yenilemeye
+                        // zorlamak yerine, sıradaki normal (debounce'lı) kayıt
+                        // denemesi zaten güncel sürümle kendiliğinden düzelecektir.
+                        setNetworkStatus('warn', 'Senkronize ediliyor...');
+                        scheduleSyncToNetwork();
                     } else {
                         setNetworkStatus('error', 'Kayıt hatası');
                     }
@@ -14596,9 +14615,29 @@
                 // güncellenmiş sipariş/plan listesi) tazelemek yeterli.
                 if (event.key === KM_ANALYSIS_STORAGE_KEY) loadKmAnalysisSettings();
                 loadPendingOrders();
-                regeneratePlanDisplay();
+                safeRegeneratePlanDisplay();
             }
         });
+
+        // Plan tablosunu (regeneratePlanDisplay) diğer bir pencereden gelen
+        // değişiklik yüzünden yeniden çizmek, kullanıcı o an tabloda bir
+        // alana (müşteri adı, çap seçimi vb.) yazıyor/seçim yapıyorsa DOM'u
+        // altından çekip yazmayı bozuyor, seçim kutusunu anında kapatıyor,
+        // hatta yarım kalmış girişin yanlış satıra uygulanmasına yol
+        // açabiliyordu. Aktif düzenleme varsa yeniden çizimi, alan
+        // bırakılana (blur) kadar erteler.
+        function safeRegeneratePlanDisplay() {
+            const active = document.activeElement;
+            const isEditingPlanTable = active
+                && typeof active.closest === 'function'
+                && active.closest('#planTable')
+                && ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName);
+            if (isEditingPlanTable) {
+                active.addEventListener('blur', () => regeneratePlanDisplay(), { once: true });
+                return;
+            }
+            regeneratePlanDisplay();
+        }
 
         window.addEventListener("keydown", event => {
             if (preventPlanNumberArrowChange(event)) {
@@ -14651,6 +14690,110 @@
                 return;
             }
             openCustomerDrawer();
+        }
+
+        const WHATSAPP_STATUS_MESSAGES = {
+            connecting: "WhatsApp'a bağlanılıyor…",
+            qr: "Telefonunuzdaki WhatsApp'tan bu kodu okutun.",
+            loading: "WhatsApp yükleniyor…",
+            retrying: "Bağlantı takıldı, tekrar deneniyor…",
+            ready: "Bağlandı, grup aranıyor…",
+            searching: "Grup aranıyor…",
+            downloading: "Son PDF indiriliyor…",
+        };
+
+        const WHATSAPP_PDF_KINDS = {
+            "loading-program": {
+                title: "Dökümhane Sipariş Hattı",
+                call: () => window.whatsappStore.openLatestPdf(),
+                groupNotFoundMessage: '"Dökümhane sipariş hattı" grubu bulunamadı. Grup adının doğru olduğundan ve bu WhatsApp hesabının grupta olduğundan emin olun.',
+                pdfNotFoundMessage: "Grupta son mesajlar arasında bir yükleme programı PDF'i bulunamadı.",
+                missingSuffix: " yükleme programı bulunamadı.",
+            },
+            "stock-list": {
+                title: "Dökümhane Sevkiyat",
+                call: () => window.whatsappStore.openLatestStockPdf(),
+                groupNotFoundMessage: '"Dökümhane Sevkiyat" grubu bulunamadı. Grup adının doğru olduğundan ve bu WhatsApp hesabının grupta olduğundan emin olun.',
+                pdfNotFoundMessage: "Grupta son mesajlar arasında bir stok listesi PDF'i bulunamadı.",
+                missingSuffix: " bulunamadı.",
+            },
+        };
+
+        function showWhatsappOverlay(title) {
+            const overlay = document.getElementById("whatsappOverlay");
+            const titleEl = document.getElementById("whatsappOverlayTitle");
+            if (titleEl) titleEl.textContent = title || "";
+            if (overlay) overlay.classList.add("visible");
+        }
+
+        function closeWhatsappOverlay() {
+            const overlay = document.getElementById("whatsappOverlay");
+            if (overlay) overlay.classList.remove("visible");
+            const qrImage = document.getElementById("whatsappQrImage");
+            if (qrImage) { qrImage.style.display = "none"; qrImage.src = ""; }
+        }
+
+        function setWhatsappStatus(text) {
+            const el = document.getElementById("whatsappStatusMessage");
+            if (el) el.textContent = text || "";
+        }
+
+        let whatsappListenersBound = false;
+        function bindWhatsappListenersOnce() {
+            if (whatsappListenersBound || !window.whatsappStore) return;
+            whatsappListenersBound = true;
+            window.whatsappStore.onQr(dataUrl => {
+                const qrImage = document.getElementById("whatsappQrImage");
+                if (qrImage) { qrImage.src = dataUrl; qrImage.style.display = "block"; }
+            });
+            window.whatsappStore.onStatus(status => {
+                const qrImage = document.getElementById("whatsappQrImage");
+                if (status && status.stage && status.stage !== "qr" && qrImage) {
+                    qrImage.style.display = "none";
+                }
+                const base = WHATSAPP_STATUS_MESSAGES[status && status.stage] || "";
+                const withPercent = status && status.stage === "loading" && typeof status.percent === "number"
+                    ? `${base} (%${status.percent})`
+                    : base;
+                setWhatsappStatus(withPercent);
+            });
+        }
+
+        async function openLatestWhatsappPdf(kind) {
+            const config = WHATSAPP_PDF_KINDS[kind];
+            if (!config) return;
+            if (!window.whatsappStore) {
+                showAlert("WhatsApp entegrasyonu bu ortamda kullanılamıyor.", "error");
+                return;
+            }
+            bindWhatsappListenersOnce();
+            setWhatsappStatus("Bağlanılıyor…");
+            showWhatsappOverlay(config.title);
+            try {
+                const result = await config.call();
+                if (result && result.ok) {
+                    closeWhatsappOverlay();
+                    const opened = (result.files || []).map(f => `${f.label}: ${f.fileName}`).join(" | ");
+                    if (result.missing && result.missing.length) {
+                        showAlert(`Açıldı: ${opened}. ${result.missing.join(" ve ")}${config.missingSuffix}`, "error");
+                    } else {
+                        showAlert(`Açıldı: ${opened}`, "success");
+                    }
+                    return;
+                }
+                const messages = {
+                    group_not_found: config.groupNotFoundMessage,
+                    pdf_not_found: config.pdfNotFoundMessage,
+                    qr_timeout: "QR kod süresi doldu, tekrar deneyin.",
+                    connection_error: "WhatsApp'a bağlanılamadı, tekrar deneyin.",
+                    fetch_error: "Grup/PDF aranırken hata oluştu, tekrar deneyin.",
+                };
+                const baseMessage = (result && messages[result.reason]) || "Bir hata oluştu, tekrar deneyin.";
+                const detail = result && result.message ? ` (${result.message})` : "";
+                setWhatsappStatus(baseMessage + detail);
+            } catch (err) {
+                setWhatsappStatus("Bir hata oluştu, tekrar deneyin.");
+            }
         }
 
         function openCustomerDrawer() {

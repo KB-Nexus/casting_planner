@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, screen, safeStorage } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, screen, safeStorage, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -416,8 +416,15 @@ ipcMain.handle('network-load', async () => {
 });
 
 // IPC: save data to cloud backend
+// Not: sunucu tek seferde tek gerçek kullanıcı oturumuna izin veriyor (girişte
+// önceki oturum düşürülüyor) — yani bir "version_conflict" ASLA gerçekten
+// "başka biri kaydetti" anlamına gelmiyor, sadece AYNI kullanıcının birden
+// fazla penceresinin (ana pencere + Müşteriler) neredeyse aynı anda
+// kaydetmeye çalışıp kendi kendine yarışması demek. Bu yüzden kullanıcıyı
+// hiçbir zaman alarma edip sayfa yenilemeye zorlamıyoruz — sürümü güncelleyip
+// SESSİZCE birkaç kez daha deneriz; neredeyse her zaman ilk denemede çözülür.
 ipcMain.handle('network-save', async (event, data) => {
-    const result = await cloudRequest('/api/state', {
+    const attemptSave = () => cloudRequest('/api/state', {
         method: 'POST',
         body: {
             payload: data,
@@ -427,6 +434,14 @@ ipcMain.handle('network-save', async (event, data) => {
             sessionToken: currentSession && currentSession.token,
         },
     });
+
+    const MAX_SAVE_ATTEMPTS = 5;
+    let result = await attemptSave();
+    for (let attempt = 1; result.status === 409 && attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+        lastKnownStateVersion = (result.data && result.data.currentVersion) || lastKnownStateVersion;
+        result = await attemptSave();
+    }
+
     if (result.reason === 'not_configured') return { ok: false, reason: 'not_configured' };
     if (result.reason === 'connection_error') return { ok: false, reason: 'network_unavailable' };
     if (!result.ok) {
@@ -439,9 +454,8 @@ ipcMain.handle('network-save', async (event, data) => {
             return { ok: false, reason: 'session_expired' };
         }
         if (result.status === 409) {
-            // Başka bir istemci araya yazmış — güncel sürümü çekip tekrar denemesi
-            // için renderer'a bildir (yerel veriyi renderer'ın kendi mantığıyla
-            // birleştirmesi/üzerine yazması gerekir).
+            // MAX_SAVE_ATTEMPTS kez denedik, yine de çakıştı — son derece
+            // nadir olmalı (art arda çok yoğun eşzamanlı yazma).
             lastKnownStateVersion = (result.data && result.data.currentVersion) || lastKnownStateVersion;
             return { ok: false, reason: 'version_conflict', currentVersion: lastKnownStateVersion };
         }
@@ -493,6 +507,11 @@ ipcMain.handle('auth-login', async (event, username, password, remember) => {
         // ekranını gösterip öyle kalıyor, sonra "Müşteriler"e tıklanınca
         // -giriş yapılmış olmasına rağmen- o eski giriş ekranı görünüyordu.
         setTimeout(prewarmCustomerWindow, 2000);
+        // NOT: WhatsApp bağlantısını otomatik ön-ısıtma buradan kaldırıldı —
+        // her girişte otomatik bağlanmaya çalışmak, WhatsApp'ın bu hesabı
+        // şüpheli/otomasyon olarak algılayıp yavaşlatmasına (throttling)
+        // katkıda bulunuyor olabilir. Artık yalnızca kullanıcı butona
+        // bastığında bağlanılıyor.
         return { ok: true, username: currentSession.username, role: currentSession.role };
     } catch (err) {
         return { ok: false, reason: 'connection_error', message: err.message };
@@ -990,4 +1009,353 @@ app.on('before-quit', (event) => {
         headers: { 'Content-Type': 'application/json; charset=utf-8' },
         body: JSON.stringify({ sessionToken: token }),
     }), 3000).catch(() => { /* en iyi çaba; pasif zaman aşımı yedek olarak kalır */ }).finally(finish);
+});
+
+// ── WhatsApp: "Dökümhane sipariş hattı" grubundan son PDF'i açar ──────────
+// whatsapp-web.js, WhatsApp Web'i arka planda bir Chromium (Puppeteer)
+// örneğiyle kontrol eder. İlk kullanımda QR kod okutulması gerekir; oturum
+// diske kaydedilir (LocalAuth), sonraki açılışlarda tekrar QR istemez.
+const WHATSAPP_GROUP_NAME = 'Dökümhane sipariş hattı';
+const WHATSAPP_SHIPPING_GROUP_NAME = 'Dökümhane Sevkiyat';
+const WHATSAPP_READY_TIMEOUT_MS = 3 * 60 * 1000; // QR okutmak için kullanıcıya makul süre
+// WhatsApp Web bazen kimlik doğrulamadan sonra "loading_screen %100"e gelip
+// hiç 'ready' vermeden takılı kalıyor (bilinen, aralıklı bir whatsapp-web.js/
+// WhatsApp Web uyumluluk sorunu). QR bekleme aşaması hariç, herhangi bir
+// ilerleme olayından (loading_screen/change_state) bu kadar süre hiç yeni
+// olay gelmezse "takıldı" sayılıp istemci yok edilip otomatik yeniden denenir.
+const WA_STALL_MS = 25 * 1000;
+// NOT: 1 olarak bırakıldı (otomatik yeniden deneme yok) — art arda çok fazla
+// bağlanma denemesinin WhatsApp tarafında bu hesabı şüpheli/otomasyon olarak
+// işaretleyip yavaşlatmasına (throttling) katkıda bulunduğundan şüpheleniliyor.
+const WA_MAX_ATTEMPTS = 1;
+
+let waClient = null;
+let waReady = false;
+let waInitPromise = null;
+// Bağlantı arka planda (sender=null ile) önceden ısıtılmışsa ve QR gerekiyorsa,
+// QR yalnızca o ilk (null) çağrıya gönderilip kaybolmasın diye burada da
+// saklanır — kullanıcı gerçekten butona bastığında (yeni bir gerçek pencere/
+// sender ile) devam eden bağlantıya "katılırken" bu son QR'ı hemen görür.
+let lastWaQrDataUrl = null;
+
+function sendToSender(sender, channel, payload) {
+    if (!sender || sender.isDestroyed()) return;
+    try { sender.send(channel, payload); } catch { /* pencere kapanmışsa yoksay */ }
+}
+
+// GEÇİCİ TEŞHİS: hangi adımda başarısız olduğunu görebilmek için gerçek hata
+// mesajlarını diske yazıyoruz — genel "bağlanılamadı" mesajı tek başına
+// hangi aşamada (Puppeteer başlatma, QR/kimlik doğrulama, grup/PDF arama)
+// başarısız olduğunu söylemiyor. Sorun teşhis edilince kaldırılabilir.
+const WA_DEBUG_LOG_PATH = path.join(app.getPath('userData'), 'whatsapp-debug.log');
+function waDebugLog(msg) {
+    try {
+        fs.appendFileSync(WA_DEBUG_LOG_PATH, `[${new Date().toISOString()}] ${msg}\n`);
+    } catch { /* yazılamazsa sessizce geç */ }
+}
+
+// Paketlenmiş (kurulu) uygulamada Puppeteer'ın indirdiği Chromium,
+// electron-builder ile "resources/puppeteer-chrome" altına kopyalanır (bkz.
+// package.json > build.extraResources). Geliştirme sırasında (npm start)
+// bu klasör yoktur; o zaman Puppeteer kendi varsayılan (kullanıcı profili
+// içindeki) önbelleğini kullanır.
+function getBundledChromeExecutablePath() {
+    if (!app.isPackaged) return null;
+    const bundledDir = path.join(process.resourcesPath, 'puppeteer-chrome');
+    try {
+        const versionDirs = fs.readdirSync(bundledDir).filter(name => name.startsWith('win64-'));
+        for (const versionDir of versionDirs) {
+            const candidate = path.join(bundledDir, versionDir, 'chrome-win64', 'chrome.exe');
+            if (fs.existsSync(candidate)) return candidate;
+        }
+    } catch { /* bulunamadıysa Puppeteer'ın kendi varsayılanına düşülür */ }
+    return null;
+}
+
+function createWaClient() {
+    const { Client, LocalAuth } = require('whatsapp-web.js');
+    const executablePath = getBundledChromeExecutablePath();
+    waDebugLog(`createWaClient: isPackaged=${app.isPackaged}, executablePath=${executablePath || '(puppeteer varsayılanı)'}`);
+    return new Client({
+        authStrategy: new LocalAuth({
+            clientId: 'kenan-metal-planner',
+            dataPath: path.join(app.getPath('userData'), 'wwebjs_auth'),
+        }),
+        puppeteer: {
+            headless: true,
+            ...(executablePath ? { executablePath } : {}),
+            args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        },
+    });
+}
+
+// Tek bir bağlanma denemesi: yeni bir istemci kurar, 'ready' olunca çözülen
+// bir Promise döner. QR gerekirse 'whatsapp-qr' ile bildirilir. Kimlik
+// doğrulama sonrası (loading_screen/change_state) hiçbir ilerleme olmadan
+// WA_STALL_MS geçerse "stalled" hatasıyla reddeder (üst katman bunu görüp
+// istemciyi yok edip yeniden dener) — WhatsApp Web'in bazen kimlik
+// doğrulamadan sonra hiç 'ready' vermeden takılı kalması bilinen bir sorun.
+function attemptWaConnect(sender, attempt) {
+    const client = createWaClient();
+    waClient = client;
+    sendToSender(sender, 'whatsapp-status', { stage: 'connecting', attempt });
+    waDebugLog(`attemptWaConnect: ${attempt}. deneme başladı, initialize() çağrılıyor`);
+
+    return new Promise((resolve, reject) => {
+        let stallTimer = null;
+        const overallTimer = setTimeout(() => {
+            waDebugLog(`attemptWaConnect: ${WHATSAPP_READY_TIMEOUT_MS}ms genel zaman aşımı`);
+            cleanup();
+            reject(new Error('timeout'));
+        }, WHATSAPP_READY_TIMEOUT_MS);
+
+        const armStallTimer = () => {
+            if (stallTimer) clearTimeout(stallTimer);
+            stallTimer = setTimeout(() => {
+                waDebugLog(`attemptWaConnect: ${WA_STALL_MS}ms boyunca ilerleme yok — takıldı sayılıyor`);
+                cleanup();
+                reject(new Error('stalled'));
+            }, WA_STALL_MS);
+        };
+
+        const cleanup = () => {
+            clearTimeout(overallTimer);
+            if (stallTimer) clearTimeout(stallTimer);
+            client.removeListener('qr', onQr);
+            client.removeListener('ready', onReady);
+            client.removeListener('auth_failure', onFail);
+            client.removeListener('change_state', onChangeState);
+            client.removeListener('loading_screen', onLoadingScreen);
+        };
+        const onQr = async (qr) => {
+            waDebugLog('attemptWaConnect: qr olayı alındı');
+            try {
+                const dataUrl = await require('qrcode').toDataURL(qr, { width: 320, margin: 1 });
+                lastWaQrDataUrl = dataUrl;
+                sendToSender(sender, 'whatsapp-qr', dataUrl);
+                sendToSender(sender, 'whatsapp-status', { stage: 'qr' });
+            } catch (err) {
+                waDebugLog(`attemptWaConnect: QR görseli oluşturulamadı — ${err && err.message}`);
+            }
+        };
+        const onChangeState = (state) => {
+            waDebugLog(`attemptWaConnect: change_state — ${state}`);
+            armStallTimer();
+        };
+        const onLoadingScreen = (percent, message) => {
+            waDebugLog(`attemptWaConnect: loading_screen — ${percent}% ${message}`);
+            sendToSender(sender, 'whatsapp-status', { stage: 'loading', percent });
+            armStallTimer();
+        };
+        const onReady = () => {
+            waDebugLog('attemptWaConnect: ready olayı alındı');
+            cleanup();
+            waReady = true;
+            lastWaQrDataUrl = null;
+            sendToSender(sender, 'whatsapp-status', { stage: 'ready' });
+            resolve();
+        };
+        const onFail = (message) => {
+            waDebugLog(`attemptWaConnect: auth_failure — ${message}`);
+            cleanup();
+            lastWaQrDataUrl = null;
+            reject(new Error(message || 'auth_failure'));
+        };
+
+        client.on('qr', onQr);
+        client.on('ready', onReady);
+        client.on('auth_failure', onFail);
+        client.on('change_state', onChangeState);
+        client.on('loading_screen', onLoadingScreen);
+        client.on('disconnected', (reason) => {
+            waDebugLog(`attemptWaConnect: disconnected — ${reason}`);
+            if (waClient === client) { waClient = null; waReady = false; }
+        });
+
+        client.initialize().catch(err => {
+            waDebugLog(`attemptWaConnect: initialize() HATA — ${err && err.stack || err}`);
+            cleanup();
+            reject(err);
+        });
+    }).catch(err => {
+        if (waClient === client) waClient = null;
+        waReady = false;
+        client.destroy().catch(() => {});
+        throw err;
+    });
+}
+
+// Takılma durumunda (stalled) istemciyi yok edip WA_MAX_ATTEMPTS'e kadar
+// otomatik olarak yeniden dener; kullanıcı QR bekliyorsa (henüz kimlik
+// doğrulamadıysa) bu yeniden deneme tetiklenmez, çünkü stall zamanlayıcısı
+// ancak kimlik doğrulama sonrası ilk ilerleme olayıyla kurulur.
+async function connectWaWithRetry(sender, attempt = 1) {
+    try {
+        await attemptWaConnect(sender, attempt);
+    } catch (err) {
+        if (err && err.message === 'stalled' && attempt < WA_MAX_ATTEMPTS) {
+            sendToSender(sender, 'whatsapp-status', { stage: 'retrying' });
+            return connectWaWithRetry(sender, attempt + 1);
+        }
+        throw err;
+    }
+}
+
+// WhatsApp istemcisini (yoksa) başlatır ve 'ready' olana kadar bekleyen bir
+// Promise döner. `sender` ön-ısıtma (prewarm) sırasında null olabilir —
+// bildirim gönderecek bir pencere yoktur, sadece bağlantı arka planda kurulur.
+function ensureWaClientReady(sender) {
+    if (waReady && waClient) return Promise.resolve();
+    if (waInitPromise) {
+        // Devam eden bir bağlantıya (ör. arka planda önceden ısıtılmış,
+        // sender=null ile başlamış olan) "katılıyoruz" — bu gerçek sender
+        // olayları kendi başına almayacağı için, bilinen son durumu (QR
+        // varsa) hemen ona da gönderiyoruz ki kullanıcı boş ekranla kalmasın.
+        if (lastWaQrDataUrl) {
+            sendToSender(sender, 'whatsapp-qr', lastWaQrDataUrl);
+            sendToSender(sender, 'whatsapp-status', { stage: 'qr' });
+        } else {
+            sendToSender(sender, 'whatsapp-status', { stage: 'connecting' });
+        }
+        return waInitPromise;
+    }
+
+    waInitPromise = connectWaWithRetry(sender, 1).finally(() => {
+        if (!waReady) waInitPromise = null;
+    });
+
+    return waInitPromise;
+}
+
+// Dosya adına bakarak bir "yükleme programı" PDF'inin yurtiçi mi ihracat mı
+// olduğunu belirler. İsimler zaman zaman değişebiliyor (ör. "İHRACAT YÜKLEME
+// PROGRAMI.pdf", "YURTİÇİ YUKLEME PROGRAMI .pdf", ya da hiçbir ek belirteç
+// olmadan sade "Yükleme Programı.pdf"/"YÜKLEME PROGRAMI (7).pdf") — bu
+// yüzden anahtar kelimeye göre esnek eşleştiriyoruz. Ne "yükleme programı"
+// ne de bir tür belirteci içermeyen dosyalar (grup içindeki alakasız PDF'ler)
+// null döner ve tamamen elenir. Belirteç yoksa varsayılan olarak yurtdışı
+// (ihracat) sayılır (kullanıcı isteğiyle netleştirildi).
+function classifyLoadingProgramPdf(fileName) {
+    const name = (fileName || '').toLocaleUpperCase('tr-TR');
+    if (!/Y[UÜ]KLEME\s*PROGRAM/.test(name)) return null;
+    if (name.includes('İÇİ') || name.includes('ICI') || name.includes('IÇI')) return 'domestic';
+    if (name.includes('İHRACAT') || name.includes('IHRACAT') || name.includes('DIŞI') || name.includes('DISI')) return 'export';
+    return 'export';
+}
+
+const WA_LOADING_PROGRAM_LABELS = { domestic: 'Yurtiçi', export: 'İhracat' };
+
+// "Dökümhane sipariş hattı" grubunda en yeniden eskiye tarayıp, hem en son
+// yurtiçi hem de en son ihracat yükleme programı PDF'ini bulup ikisini de
+// açar. Aynı türden art arda birden fazla atılmışsa yalnızca en yenisi
+// alınır (aranan tür zaten bulunduysa sonraki adaylar o tür için atlanır).
+async function fetchAndOpenLatestGroupPdf(sender) {
+    sender.send('whatsapp-status', { stage: 'searching' });
+    const chats = await waClient.getChats();
+    waDebugLog(`fetchAndOpenLatestGroupPdf: ${chats.length} sohbet bulundu, gruplar: ${chats.filter(c => c.isGroup).map(c => c.name).join(' | ')}`);
+    const group = chats.find(chat => chat.isGroup && chat.name === WHATSAPP_GROUP_NAME);
+    if (!group) return { ok: false, reason: 'group_not_found' };
+
+    sender.send('whatsapp-status', { stage: 'downloading' });
+    const messages = await group.fetchMessages({ limit: 200 });
+    const candidates = messages.filter(m => m.hasMedia && m.type === 'document').reverse();
+    waDebugLog(`fetchAndOpenLatestGroupPdf: grup bulundu, ${messages.length} mesajdan ${candidates.length} belge adayı var`);
+
+    const found = {}; // { domestic: {fileName}, export: {fileName} }
+    for (const message of candidates) {
+        if (found.domestic && found.export) break;
+        try {
+            const media = await message.downloadMedia();
+            if (!media || media.mimetype !== 'application/pdf') continue;
+            const fileName = media.filename || `yukleme-programi-${Date.now()}.pdf`;
+            const type = classifyLoadingProgramPdf(fileName);
+            if (!type || found[type]) continue; // alakasız PDF ya da bu tür zaten bulundu (daha eski, atla)
+            const filePath = path.join(os.tmpdir(), fileName);
+            await fsp.writeFile(filePath, Buffer.from(media.data, 'base64'));
+            await shell.openPath(filePath);
+            found[type] = { fileName };
+            waDebugLog(`fetchAndOpenLatestGroupPdf: ${type} bulundu — ${fileName}`);
+        } catch (err) {
+            // Bu mesaj indirilemedi/PDF değil — bir öncekini (daha eskiyi) dene.
+            waDebugLog(`fetchAndOpenLatestGroupPdf: bir aday indirilemedi — ${err && err.message}`);
+        }
+    }
+
+    if (!found.domestic && !found.export) return { ok: false, reason: 'pdf_not_found' };
+    return {
+        ok: true,
+        files: Object.entries(found).map(([type, info]) => ({ type, label: WA_LOADING_PROGRAM_LABELS[type], fileName: info.fileName })),
+        missing: ['domestic', 'export'].filter(type => !found[type]).map(type => WA_LOADING_PROGRAM_LABELS[type]),
+    };
+}
+
+// Dosya adında "STOK" geçiyor mu diye bakar (isim zaman zaman değişebilir,
+// ör. "Stok Listesi.pdf", "STOK LİSTESİ (2).pdf") — grupta stok listesiyle
+// alakasız başka bir PDF gelirse onu yanlışlıkla açmamak için.
+function isStockListPdfName(fileName) {
+    const name = (fileName || '').toLocaleUpperCase('tr-TR');
+    return name.includes('STOK');
+}
+
+// "Dökümhane Sevkiyat" grubunda en yeniden eskiye tarayıp adında "STOK"
+// geçen en son PDF'i (Stok Listesi) bulup açar.
+async function fetchAndOpenLatestStockListPdf(sender) {
+    sender.send('whatsapp-status', { stage: 'searching' });
+    const chats = await waClient.getChats();
+    const group = chats.find(chat => chat.isGroup && chat.name === WHATSAPP_SHIPPING_GROUP_NAME);
+    if (!group) return { ok: false, reason: 'group_not_found' };
+
+    sender.send('whatsapp-status', { stage: 'downloading' });
+    const messages = await group.fetchMessages({ limit: 100 });
+    const candidates = messages.filter(m => m.hasMedia && m.type === 'document').reverse();
+    waDebugLog(`fetchAndOpenLatestStockListPdf: grup bulundu, ${messages.length} mesajdan ${candidates.length} belge adayı var`);
+
+    for (const message of candidates) {
+        try {
+            const media = await message.downloadMedia();
+            if (!media || media.mimetype !== 'application/pdf') continue;
+            const fileName = media.filename || `stok-listesi-${Date.now()}.pdf`;
+            if (!isStockListPdfName(fileName)) continue; // alakasız PDF, atla
+            const filePath = path.join(os.tmpdir(), fileName);
+            await fsp.writeFile(filePath, Buffer.from(media.data, 'base64'));
+            await shell.openPath(filePath);
+            waDebugLog(`fetchAndOpenLatestStockListPdf: bulundu — ${fileName}`);
+            return { ok: true, files: [{ type: 'stock', label: 'Stok Listesi', fileName }], missing: [] };
+        } catch (err) {
+            waDebugLog(`fetchAndOpenLatestStockListPdf: bir aday indirilemedi — ${err && err.message}`);
+        }
+    }
+    return { ok: false, reason: 'pdf_not_found' };
+}
+
+async function handleWaFetchRequest(event, ipcName, fetchFn) {
+    const sender = event.sender;
+    try {
+        await ensureWaClientReady(sender);
+    } catch (err) {
+        waDebugLog(`${ipcName}: bağlantı aşamasında hata — ${err && err.stack || err}`);
+        const reason = err && err.message === 'timeout' ? 'qr_timeout' : 'connection_error';
+        return { ok: false, reason, message: err && err.message };
+    }
+    try {
+        return await fetchFn(sender);
+    } catch (err) {
+        waDebugLog(`${ipcName}: grup/PDF arama aşamasında hata — ${err && err.stack || err}`);
+        return { ok: false, reason: 'fetch_error', message: err && err.message };
+    }
+}
+
+ipcMain.handle('whatsapp-open-latest-pdf', (event) =>
+    handleWaFetchRequest(event, 'whatsapp-open-latest-pdf', fetchAndOpenLatestGroupPdf));
+
+ipcMain.handle('whatsapp-open-latest-stock-pdf', (event) =>
+    handleWaFetchRequest(event, 'whatsapp-open-latest-stock-pdf', fetchAndOpenLatestStockListPdf));
+
+app.on('before-quit', () => {
+    if (waClient) {
+        const client = waClient;
+        waClient = null;
+        waReady = false;
+        client.destroy().catch(() => {});
+    }
 });

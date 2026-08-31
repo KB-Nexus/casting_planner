@@ -18,6 +18,13 @@ contextBridge.exposeInMainWorld('networkStore', {
     notifyMainWindowReady: () => ipcRenderer.send('main-window-ready'),
 });
 
+contextBridge.exposeInMainWorld('whatsappStore', {
+    openLatestPdf: () => ipcRenderer.invoke('whatsapp-open-latest-pdf'),
+    openLatestStockPdf: () => ipcRenderer.invoke('whatsapp-open-latest-stock-pdf'),
+    onQr: (callback) => ipcRenderer.on('whatsapp-qr', (event, dataUrl) => callback(dataUrl)),
+    onStatus: (callback) => ipcRenderer.on('whatsapp-status', (event, status) => callback(status)),
+});
+
 contextBridge.exposeInMainWorld('authStore', {
     getSession: () => ipcRenderer.invoke('auth-get-session'),
     getRemembered: () => ipcRenderer.invoke('auth-get-remembered'),

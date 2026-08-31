@@ -1,6 +1,6 @@
 {
   "name": "casting-planner",
-  "version": "1.6.42",
+  "version": "1.6.43",
   "description": "Kenan Metal Döküm Planlayıcı",
   "main": "main.js",
   "scripts": {
@@ -38,6 +38,12 @@
       "package.json",
       "cloud-plan.config.json"
     ],
+    "extraResources": [
+      {
+        "from": "puppeteer-cache/chrome",
+        "to": "puppeteer-chrome"
+      }
+    ],
     "win": {
       "target": [
         {
@@ -66,6 +72,8 @@
     "png-to-ico": "^3.0.1"
   },
   "dependencies": {
-    "electron-updater": "^6.8.9"
+    "electron-updater": "^6.8.9",
+    "qrcode": "^1.5.4",
+    "whatsapp-web.js": "github:carlosalaniz/whatsapp-web.js#fix/lid-getchats-crash"
   }
 }

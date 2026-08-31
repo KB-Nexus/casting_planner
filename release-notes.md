@@ -1,4 +1,5 @@
-- Müşteriler penceresinde açılış hızlandırıldı: pencere artık her tıklamada sıfırdan kurulmuyor, arka planda önceden hazırlanmış (gizli) bir pencere anında gösteriliyor.
-- Müşteriler penceresinde KM analizi/kalitesi değiştirilip kaydedildiğinde, açık duran ana plan penceresindeki sipariş ve plan listeleri hem analiz hem kalite bakımından otomatik güncelleniyor.
-- Müşteriler penceresi ile ana pencere arasında bazı durumlarda çıkan sahte "başka bir oturum kaydetti" sürüm çakışması uyarısı giderildi.
-- Müşteriler penceresine bazen giriş yapılmış olmasına rağmen giriş ekranının görünmesine yol açan bir yarış durumu düzeltildi.
+- WhatsApp'tan doğrudan PDF görüntüleme eklendi: "Dökümhane Sipariş Hattı" grubundan en son yurtiçi/ihracat yükleme programlarını, "Dökümhane Sevkiyat" grubundan en son stok listesini tek tıkla açan yeni butonlar.
+- Müşteriler penceresi arka planda önceden hazırlanıp tıklanınca anında açılıyor.
+- Sahte "başka bir oturum kaydetti" uyarısına yol açan, iki pencere arasında sonsuz döngüye neden olan bir hata giderildi (plan ekranını sadece tazelemesi gereken bir işlem, gerçekte bir şey değişmediği halde tekrar tekrar kaydediyordu).
+- Bu uyarı artık hiç gösterilmiyor: sunucu tek oturuma izin verdiği için sürüm çakışması sessizce, birkaç kez otomatik yeniden denenerek çözülüyor.
+- Başka bir pencerede yapılan değişiklik yüzünden plan tablosunun yeniden çizilmesi, siz o an bir alanı düzenliyorsanız (yazıyor/seçim yapıyorsanız) artık araya girmiyor, alanı bıraktığınızda uygulanıyor — önceden yazmayı bozuyor, seçim kutusunu anında kapatıyor, hatta yanlış satıra uygulanmasına yol açabiliyordu.
