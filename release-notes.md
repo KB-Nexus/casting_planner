@@ -1,5 +1,1 @@
-- WhatsApp'tan doğrudan PDF görüntüleme eklendi: "Dökümhane Sipariş Hattı" grubundan en son yurtiçi/ihracat yükleme programlarını, "Dökümhane Sevkiyat" grubundan en son stok listesini tek tıkla açan yeni butonlar.
-- Müşteriler penceresi arka planda önceden hazırlanıp tıklanınca anında açılıyor.
-- Sahte "başka bir oturum kaydetti" uyarısına yol açan, iki pencere arasında sonsuz döngüye neden olan bir hata giderildi (plan ekranını sadece tazelemesi gereken bir işlem, gerçekte bir şey değişmediği halde tekrar tekrar kaydediyordu).
-- Bu uyarı artık hiç gösterilmiyor: sunucu tek oturuma izin verdiği için sürüm çakışması sessizce, birkaç kez otomatik yeniden denenerek çözülüyor.
-- Başka bir pencerede yapılan değişiklik yüzünden plan tablosunun yeniden çizilmesi, siz o an bir alanı düzenliyorsanız (yazıyor/seçim yapıyorsanız) artık araya girmiyor, alanı bıraktığınızda uygulanıyor — önceden yazmayı bozuyor, seçim kutusunu anında kapatıyor, hatta yanlış satıra uygulanmasına yol açabiliyordu.
+- KM (Dökümhane'ye ait) slotların kalitesi artık her zaman kendi çapına göre atanıyor. Önceden ilk oluşturulan KM slotları çap fark etmeksizin tek bir genel varsayılan kaliteye düşebiliyordu (ör. 254mm için ayarlanmış "6063-A" yerine başka bir çapın kalitesi görünebiliyordu).
