@@ -14,10 +14,13 @@ contextBridge.exposeInMainWorld('networkStore', {
     openReportWindow: (html) => ipcRenderer.invoke('open-report-window', html),
     printCurrentWindow: () => ipcRenderer.invoke('print-current-window'),
     openCustomerWindow: () => ipcRenderer.invoke('open-customer-window'),
+    notifyCustomerWindowReady: () => ipcRenderer.send('customer-window-ready'),
+    notifyMainWindowReady: () => ipcRenderer.send('main-window-ready'),
 });
 
 contextBridge.exposeInMainWorld('authStore', {
     getSession: () => ipcRenderer.invoke('auth-get-session'),
+    getRemembered: () => ipcRenderer.invoke('auth-get-remembered'),
     login: (username, password, remember) => ipcRenderer.invoke('auth-login', username, password, remember),
     logout: () => ipcRenderer.invoke('auth-logout'),
     listUsers: () => ipcRenderer.invoke('auth-list-users'),

@@ -25,6 +25,12 @@ let sessionCheckTimer = null;
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) app.quit();
 
+// Bazı Windows sürümlerinde Chromium'un pencere görünürlüğünü izleme
+// (occlusion) özelliği, gizli bir pencere ilk kez gösterilirken kısa bir
+// beyaz ekran/çerçeve yeniden boyaması (flash) olarak kendini gösteriyor.
+// Bu bilinen davranış devre dışı bırakılır.
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+
 function getSessionFilePath() { return path.join(app.getPath('userData'), 'user-session.json'); }
 
 // Oturum token'ı diskte düz metin durmasın diye OS kullanıcı hesabına bağlı
@@ -63,6 +69,34 @@ function saveStoredSession(session) {
             fs.unlinkSync(getSessionFilePath());
         }
     } catch { /* diske yazılamazsa oturum sadece bellekte kalır */ }
+}
+
+// "Beni hatırla" artık oturumu otomatik açmaz — sadece kullanıcı adı/şifreyi
+// giriş ekranında hazır doldurmak için saklar, girişi yine kullanıcı tıklar.
+function getRememberedLoginFilePath() { return path.join(app.getPath('userData'), 'remembered-login.json'); }
+
+function loadRememberedLogin() {
+    try {
+        const raw = fs.readFileSync(getRememberedLoginFilePath());
+        const jsonText = safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(raw) : raw.toString('utf8');
+        const parsed = JSON.parse(jsonText);
+        if (parsed && parsed.username && parsed.password) return parsed;
+    } catch { /* kayıtlı bilgi yok veya bozuk */ }
+    return null;
+}
+
+function saveRememberedLogin(creds) {
+    try {
+        if (creds) {
+            const jsonText = JSON.stringify(creds);
+            const toWrite = safeStorage.isEncryptionAvailable()
+                ? safeStorage.encryptString(jsonText)
+                : Buffer.from(jsonText, 'utf8');
+            fs.writeFileSync(getRememberedLoginFilePath(), toWrite);
+        } else if (fs.existsSync(getRememberedLoginFilePath())) {
+            fs.unlinkSync(getRememberedLoginFilePath());
+        }
+    } catch { /* diske yazılamazsa sadece hatırlatma çalışmaz */ }
 }
 
 // safeStorage yalnızca app hazır olduktan sonra kullanılabilir; bu yüzden
@@ -427,6 +461,10 @@ ipcMain.handle('network-status', async () => {
 // IPC: giriş yapan kullanıcının oturumunu döner (varsa)
 ipcMain.handle('auth-get-session', () => currentSession);
 
+// IPC: "beni hatırla" ile saklanan kullanıcı adı/şifreyi döner (varsa) —
+// giriş ekranını otomatik atlamaz, sadece alanları hazır doldurur.
+ipcMain.handle('auth-get-remembered', () => loadRememberedLogin());
+
 // IPC: kullanıcı adı/şifre ile buluta giriş yapar, oturumu diske kaydeder
 ipcMain.handle('auth-login', async (event, username, password, remember) => {
     const config = readCloudConfig();
@@ -440,10 +478,13 @@ ipcMain.handle('auth-login', async (event, username, password, remember) => {
         const data = await response.json().catch(() => null);
         if (!response.ok) return { ok: false, reason: (data && data.error) || 'login_failed' };
         currentSession = { token: data.token, username: data.username, role: data.role, expiresAt: data.expiresAt };
-        // "Beni hatırla" işaretli değilse oturumu diske yazma; uygulama kapanıp
-        // açıldığında currentSession sıfırdan yüklendiği için tekrar giriş istenir.
-        if (remember) saveStoredSession(currentSession);
-        else saveStoredSession(null);
+        // Oturum token'ı hiçbir zaman diske yazılmaz: her açılışta kullanıcı
+        // giriş ekranını görüp kendi tıklamasıyla giriş yapar (otomatik/sessiz
+        // giriş yok). "Beni hatırla" yalnızca kullanıcı adı/şifreyi giriş
+        // ekranında hazır doldurmak için saklanır.
+        saveStoredSession(null);
+        if (remember) saveRememberedLogin({ username, password });
+        else saveRememberedLogin(null);
         startSessionCheck();
         return { ok: true, username: currentSession.username, role: currentSession.role };
     } catch (err) {
@@ -568,8 +609,8 @@ ipcMain.handle('open-report-window', async (event, html) => {
         html = html.replace('<head>', `<head><base href="${baseHref}">`);
         await fsp.writeFile(tmpPath, html, 'utf8');
         const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
-        const winW = Math.min(820, sw);
-        const winH = Math.min(1080, sh);
+        const winW = Math.min(1100, sw);
+        const winH = sh;
         const win = new BrowserWindow({
             width: winW,
             height: winH,
@@ -632,9 +673,31 @@ function createCustomerWindow() {
         },
         backgroundColor: '#f0f4f8',
     });
+    // "ready-to-show" sayfanın ilk boyanmasında tetiklenir — bu an, oturum
+    // kontrolü (asenkron IPC) ve müşteri panelinin gerçek içerikle
+    // doldurulmasından ÖNCE olabilir, bu yüzden pencereyi erken gösterirsek
+    // kısa bir an ana planlayıcı ekranı görünüp müşteri paneli üstüne
+    // oturana kadar bir "yanıp sönme" hissi oluşuyordu. Bunun yerine
+    // renderer, kendi içeriğini (giriş ekranı ya da müşteri paneli) tam
+    // hazırladıktan sonra 'customer-window-ready' sinyali gönderir; pencere
+    // ancak o zaman gösterilir. Sinyal bir sebeple gelmezse (hata vb.)
+    // yine de takılı kalmasın diye kısa bir yedek süre sonunda gösterilir.
+    let customerWindowShown = false;
+    const showCustomerWindowOnce = () => {
+        if (customerWindowShown || !customerWindow || customerWindow.isDestroyed()) return;
+        customerWindowShown = true;
+        customerWindow.show();
+    };
+    const onCustomerWindowReady = (event) => {
+        if (BrowserWindow.fromWebContents(event.sender) === customerWindow) showCustomerWindowOnce();
+    };
+    ipcMain.on('customer-window-ready', onCustomerWindowReady);
     customerWindow.loadFile('index.html', { search: 'view=customers' });
-    customerWindow.once('ready-to-show', () => customerWindow.show());
-    customerWindow.on('closed', () => { customerWindow = null; });
+    customerWindow.once('ready-to-show', () => setTimeout(showCustomerWindowOnce, 500));
+    customerWindow.on('closed', () => {
+        ipcMain.removeListener('customer-window-ready', onCustomerWindowReady);
+        customerWindow = null;
+    });
 }
 
 ipcMain.handle('open-customer-window', () => {
@@ -642,10 +705,27 @@ ipcMain.handle('open-customer-window', () => {
     return { ok: true };
 });
 
+// Açılışta güncelleme kontrolü bitene kadar (aşağıda whenReady içinde)
+// ana pencerenin gösterilmesini erteler: aksi halde pencere önce görünüp
+// az sonra güncelleme bulunursa uygulama hemen yeniden başlayacağı için
+// kullanıcı "bir pencere anlık açılıp kapandı" hissi yaşıyordu.
+let startupUpdateGateOpen = false;
+let triggerMainWindowShow = null;
+
 function createWindow() {
+    // Pencere daha en başta, oluşturulduğu anda zaten doğru tam ekran
+    // boyutunda açılır. Önceki sürümde 1440x920 ile oluşturulup gösterilmeden
+    // hemen önce setBounds() ile büyütülüyordu — ekran kaydıyla doğrulandı:
+    // bu, ekranın bir kısmının boyanmamış (beyaz) kalıp diğer kısmının doğru
+    // renkte göründüğü bir kısmi-yeniden-boyama hatasına yol açıyordu.
+    // Hiç yeniden boyutlandırma yapmadan, ilk andan itibaren doğru boyutta
+    // oluşturmak bu sınıf hataları tamamen ortadan kaldırır.
+    const primaryWorkArea = screen.getPrimaryDisplay().workArea;
     mainWindow = new BrowserWindow({
-        width: 1440,
-        height: 920,
+        x: primaryWorkArea.x,
+        y: primaryWorkArea.y,
+        width: primaryWorkArea.width,
+        height: primaryWorkArea.height,
         minWidth: 900,
         minHeight: 600,
         show: false,
@@ -674,22 +754,109 @@ function createWindow() {
         );
         mainWindow.webContents.setZoomFactor(factor);
     };
-    mainWindow.maximize();
     mainWindow.loadFile('index.html');
-    mainWindow.once('ready-to-show', () => {
+
+    // "ready-to-show" ilk boyamada tetiklenir — bu an, oturum kontrolü
+    // (asenkron IPC) ve giriş ekranının/ana panonun asıl içeriğiyle
+    // doldurulmasından ÖNCE olabilir. Pencereyi o an gösterirsek, içerik
+    // bir sonraki adımda yerine oturana kadar kısa bir "ekran git gel"
+    // hissi oluşuyordu. Bunun yerine renderer kendi içeriğini (giriş ekranı
+    // ya da dolu ana pano) hazırladıktan sonra 'main-window-ready' sinyali
+    // gönderir; pencere ancak o zaman gösterilir. Sinyal bir sebeple
+    // gelmezse yine de takılı kalmasın diye kısa bir yedek süre sonunda
+    // gösterilir.
+    // maximize() de show()'dan önce değil, tam o anda çağrılıyor: gizli bir
+    // pencereyi önceden büyütmek bazı Windows kurulumlarında pencere
+    // görünür olduğunda beyaz bir çerçeve/anlık beyaz ekran (flash) olarak
+    // yeniden boyanmasına yol açabiliyor.
+    // İki ayrı koşul var ve İKİSİ de sağlanmadan pencere gösterilmemeli:
+    // (1) açılış güncelleme kontrolü sonuçlanmış olmalı (updateCheckDone),
+    // (2) renderer içeriğini gerçekten hazırlamış olmalı (contentReady).
+    // Önceki sürümde bu ikisi karışmıştı: güncelleme kontrolü bitince pencere
+    // içerik henüz yüklenmeden gösteriliyordu (did-finish-load'dan yüzlerce
+    // ms önce), bu da "boş/beyaz ekran anlık görünüp içerik üstüne oturuyor"
+    // şeklindeki flaşın asıl nedeniydi (log ile doğrulandı).
+    let mainWindowShown = false;
+    let updateCheckDone = false;
+    let contentReady = false;
+    const tryShowMainWindow = () => {
+        if (mainWindowShown || !mainWindow || mainWindow.isDestroyed()) return;
+        if (!updateCheckDone || !contentReady) return;
+        mainWindowShown = true;
+        // Pencere zaten oluşturulduğu andan beri doğru tam ekran boyutunda
+        // (bkz. createWindow). Burada artık setBounds() ile yeniden
+        // boyutlandırma YAPILMIYOR — ekran kaydıyla doğrulandı: gösterilmeden
+        // hemen önce boyut değiştirmek, ekranın bir kısmının boyanmamış
+        // (beyaz) kalıp diğer kısmının doğru renkte göründüğü bir kısmi-
+        // yeniden-boyama hatasına yol açıyordu. maximize() sadece OS'un
+        // "maximized" durum bayrağını (görev çubuğu/geri yükle davranışı
+        // için) ayarlar; boyut zaten doğru olduğundan görünür bir animasyon
+        // tetiklemiyor.
+        mainWindow.maximize();
         applyResponsiveZoom();
         mainWindow.show();
-    });
+    };
+    triggerMainWindowShow = () => {
+        updateCheckDone = true;
+        tryShowMainWindow();
+    };
+    const onMainWindowReady = (event) => {
+        if (BrowserWindow.fromWebContents(event.sender) === mainWindow) {
+            contentReady = true;
+            tryShowMainWindow();
+        }
+    };
+    ipcMain.on('main-window-ready', onMainWindowReady);
+    mainWindow.once('ready-to-show', () => setTimeout(() => {
+        contentReady = true;
+        tryShowMainWindow();
+    }, 500));
+    // MUTLAK GÜVENLİK AĞI: yukarıdaki iki tetikleyici de (renderer sinyali,
+    // ready-to-show sonrası 500ms) "ready-to-show" olayının gerçekleşmesine
+    // bağlı. Renderer çökerse ya da ilk boyama hiç gerçekleşmezse bu olay
+    // hiç ateşlenmez ve pencere SONSUZA KADAR gizli kalır — süreç yine de
+    // çalışmaya devam edip tek-örnek kilidini elinde tutar, bu yüzden
+    // sonraki her açma denemesi de sessizce hiçbir şey göstermeden ölür.
+    // Ekran kaydıyla doğrulanan "uygulama hiç açılmıyor" şikâyetinin asıl
+    // nedeni buydu. 'ready-to-show'dan bağımsız, mutlak bir zaman aşımı ile
+    // pencere ne olursa olsun görünür hale getiriliyor.
+    setTimeout(() => {
+        if (mainWindowShown) return;
+        updateCheckDone = true;
+        contentReady = true;
+        tryShowMainWindow();
+    }, 8000);
     mainWindow.webContents.on('did-finish-load', applyResponsiveZoom);
     mainWindow.on('resize', applyResponsiveZoom);
     mainWindow.on('move', applyResponsiveZoom);
+    const thisWindowTrigger = triggerMainWindowShow;
+    mainWindow.on('closed', () => {
+        ipcMain.removeListener('main-window-ready', onMainWindowReady);
+        if (triggerMainWindowShow === thisWindowTrigger) triggerMainWindowShow = null;
+    });
 }
 
 app.whenReady().then(async () => {
     if (!gotSingleInstanceLock) return;
     currentSession = loadStoredSession();
-    if (await checkForStartupUpdate()) return;
+    // Pencereyi (gizli) HEMEN oluştur — asıl gösterimi zaten renderer'ın
+    // hazır sinyaline kadar erteliyoruz, ama pencerenin kendisi bu kadar
+    // erken var olmazsa Windows, uygulama açılış güncelleme kontrolünü
+    // (ağ isteği, birkaç saniyeye kadar sürebilir) bitirene kadar geçen
+    // sürede gerçek pencere yerine boş/beyaz bir "hayalet" pencere
+    // gösterebiliyor — kullanıcının "başka bir pencere açılıp kapanıyor
+    // gibi" olarak tarif ettiği şey muhtemelen budur.
     createWindow();
+    let updateApplied = false;
+    try {
+        updateApplied = await checkForStartupUpdate();
+    } finally {
+        if (!updateApplied) {
+            startupUpdateGateOpen = true;
+            if (triggerMainWindowShow) triggerMainWindowShow();
+        }
+    }
+    if (updateApplied) return;
     if (currentSession) {
         // Sayfa (ve renderer'daki 'auth-forced-logout' dinleyicisi) tam
         // yüklenmeden ilk anlık kontrolü tetiklersek olay kaybolabilir —
@@ -702,8 +869,20 @@ app.whenReady().then(async () => {
 });
 
 app.on('second-instance', () => {
-    if (!mainWindow) return;
+    if (!mainWindow || mainWindow.isDestroyed()) {
+        createWindow();
+        return;
+    }
+    // Pencere ekran dışında bir konuma sıkışmış olabilir (ör. artık bağlı
+    // olmayan ikinci bir monitörün koordinatlarında) — bu yüzden görünür
+    // olmasını sadece show()/focus()'a değil, ekranın çalışma alanına
+    // zorla taşımaya da bırakıyoruz.
     if (mainWindow.isMinimized()) mainWindow.restore();
+    try {
+        const workArea = screen.getDisplayMatching(mainWindow.getBounds()).workArea;
+        mainWindow.setBounds(workArea);
+        mainWindow.maximize();
+    } catch { /* ekran bilgisi alınamazsa sadece show/focus ile devam et */ }
     mainWindow.show();
     mainWindow.focus();
 });

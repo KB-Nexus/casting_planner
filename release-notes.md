@@ -1,3 +1,5 @@
-- Bulut sunucusuna (worker) yazma isteklerinde (plan/geçmiş yükleme ve durum kaydetme) hız sınırlama eklendi; paylaşılan yükleme anahtarı sızsa bile sınırsız istek gönderilemiyor.
-- Bazı butonlarda (kalite portföyü silme, kullanıcı silme) kullanıcı adı/kalite adı içinde tek tırnak (') karakteri olduğunda ortaya çıkabilecek bir güvenlik açığı kapatıldı.
-- Kullanılmayan eski dosyalar (eski Python/PyQt5 prototipi, kullanılmayan planner.html) depodan temizlendi.
+- PDF Oluştur ve Plan Çıktısı raporlarında sütun genişlikleri artık içeriğe göre otomatik ayarlanıyor, boşta kalan alan tüm sütunlara eşit dağılıyor; uzun açıklama metinleri diğer sütunları optimize bırakıp taşan genişliği üstleniyor.
+- PDF Oluştur ve Plan Çıktısı artık gerçek A4 sayfalarına bölünerek önizleniyor (yazdırıldığında kaç sayfa çıkacağı önceden görülebiliyor) ve gösterilecek slot sayısı pencereden ayarlanabiliyor.
+- "Beni hatırla" artık otomatik giriş yapmıyor; sadece kullanıcı adı/şifreyi giriş ekranında hazır dolduruyor, girişi kullanıcı kendi onaylıyor.
+- Uygulama açılışında ve Müşteriler penceresinde bazı durumlarda görülen anlık boş/yarım ekran görünümü giderildi.
+- Müşteriler penceresinde KM analizi ayarlarında yapılan değişikliklerin açık duran ana plan penceresine yansımaması ve bu sırada bazen çıkan sahte "başka bir oturum kaydetti" çakışma uyarısı düzeltildi.
