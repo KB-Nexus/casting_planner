@@ -1,3 +1,2 @@
-- KM slot çapı değiştirildiğinde kalite artık her zaman yeni çapın kayıtlı varsayılan kalitesine güncelleniyor (önceden eski çapın kalitesinde takılı kalabiliyordu, ör. 254mm için 6063-A yerine 6060-A1 görünmeye devam edebiliyordu).
-- KM slotlarında çap/kalite senkronizasyonu güçlendirildi: eski/uyumsuz bir kayıt artık doğru siparişi ezip yanlış çap veya kaliteye geri döndürmüyor.
-- Açılıştaki bulut senkronizasyonu tamamlanmadan hemen önce yapılan değişiklikler (ör. slot tarih/saati) artık bulut verisiyle ezilip kendiliğinden eski haline dönmüyor.
+- WhatsApp'tan PDF açma (Yükleme Programı / Stok Listesi) artık her indirmede ayrı bir geçici dosyaya yazıyor. Önceden aynı isimli bir önceki PDF hâlâ açık duran bir görüntüleyicide kilitliyse, yeni indirme başarısız olup "grupta bulunamadı" hatası veriyordu — halbuki PDF grupta gerçekten vardı.
+- WhatsApp grup mesaj geçmişi bağlantı kurulduktan hemen sonra tam senkronize olmamışsa, PDF arama artık birkaç saniye sonra otomatik olarak tekrar deneniyor.

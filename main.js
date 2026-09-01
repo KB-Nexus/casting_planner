@@ -1270,7 +1270,7 @@ async function fetchAndOpenLatestGroupPdf(sender) {
             const fileName = media.filename || `yukleme-programi-${Date.now()}.pdf`;
             const type = classifyLoadingProgramPdf(fileName);
             if (!type || found[type]) continue; // alakasız PDF ya da bu tür zaten bulundu (daha eski, atla)
-            const filePath = path.join(os.tmpdir(), fileName);
+            const filePath = uniqueTempFilePath(fileName);
             await fsp.writeFile(filePath, Buffer.from(media.data, 'base64'));
             await shell.openPath(filePath);
             found[type] = { fileName };
@@ -1287,6 +1287,20 @@ async function fetchAndOpenLatestGroupPdf(sender) {
         files: Object.entries(found).map(([type, info]) => ({ type, label: WA_LOADING_PROGRAM_LABELS[type], fileName: info.fileName })),
         missing: ['domestic', 'export'].filter(type => !found[type]).map(type => WA_LOADING_PROGRAM_LABELS[type]),
     };
+}
+
+// PDF'i geçici klasöre yazarken görünen dosya adını olduğu gibi kullanmak,
+// aynı isimli bir önceki PDF hâlâ bir görüntüleyicide açık duruyorsa
+// (Windows dosyayı kilitler) sonraki denemelerin tamamının "EBUSY: resource
+// busy or locked" ile başarısız olmasına yol açıyordu — grup içindeki tüm
+// adaylar genelde aynı ada sahip olduğundan (ör. hepsi "Stok Listesi.pdf"),
+// bu da PDF gerçekten mevcutken "bulunamadı" gibi görünüyordu. Her yazma
+// için benzersiz bir alt klasör kullanarak bu çakışmayı kökten önlüyoruz;
+// kullanıcıya/açılan dosyaya gösterilen isim (fileName) değişmiyor.
+function uniqueTempFilePath(fileName) {
+    const uniqueDir = path.join(os.tmpdir(), `castingplanner-wa-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+    fs.mkdirSync(uniqueDir, { recursive: true });
+    return path.join(uniqueDir, fileName);
 }
 
 // Dosya adında "STOK" geçiyor mu diye bakar (isim zaman zaman değişebilir,
@@ -1316,7 +1330,7 @@ async function fetchAndOpenLatestStockListPdf(sender) {
             if (!media || media.mimetype !== 'application/pdf') continue;
             const fileName = media.filename || `stok-listesi-${Date.now()}.pdf`;
             if (!isStockListPdfName(fileName)) continue; // alakasız PDF, atla
-            const filePath = path.join(os.tmpdir(), fileName);
+            const filePath = uniqueTempFilePath(fileName);
             await fsp.writeFile(filePath, Buffer.from(media.data, 'base64'));
             await shell.openPath(filePath);
             waDebugLog(`fetchAndOpenLatestStockListPdf: bulundu — ${fileName}`);
@@ -1326,6 +1340,18 @@ async function fetchAndOpenLatestStockListPdf(sender) {
         }
     }
     return { ok: false, reason: 'pdf_not_found' };
+}
+
+// whatsapp-web.js 'ready' olayını, grubun mesaj geçmişi arka planda henüz
+// tam senkronize olmadan da tetikleyebiliyor. Bu durumda gerçekte var olan
+// bir PDF, ilk denemede "bulunamadı" (pdf_not_found) dönebiliyor; kısa bir
+// süre sonra senkron tamamlanınca aynı istek sorunsuz çalışıyor. Bunu
+// kullanıcıya "az önce hata verdi, şimdi çalışıyor" olarak yansıtmak yerine
+// burada birkaç saniye bekleyip otomatik olarak yeniden deniyoruz.
+const WA_PDF_NOT_FOUND_RETRY_DELAYS_MS = [3000, 5000];
+
+function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 async function handleWaFetchRequest(event, ipcName, fetchFn) {
@@ -1338,7 +1364,15 @@ async function handleWaFetchRequest(event, ipcName, fetchFn) {
         return { ok: false, reason, message: err && err.message };
     }
     try {
-        return await fetchFn(sender);
+        let result = await fetchFn(sender);
+        for (const delayMs of WA_PDF_NOT_FOUND_RETRY_DELAYS_MS) {
+            if (result.ok || result.reason !== 'pdf_not_found') break;
+            waDebugLog(`${ipcName}: pdf_not_found — grup mesaj geçmişi henüz senkronize olmamış olabilir, ${delayMs}ms sonra tekrar denenecek`);
+            sender.send('whatsapp-status', { stage: 'searching' });
+            await delay(delayMs);
+            result = await fetchFn(sender);
+        }
+        return result;
     } catch (err) {
         waDebugLog(`${ipcName}: grup/PDF arama aşamasında hata — ${err && err.stack || err}`);
         return { ok: false, reason: 'fetch_error', message: err && err.message };
