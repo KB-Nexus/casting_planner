@@ -1024,10 +1024,13 @@ const WHATSAPP_READY_TIMEOUT_MS = 3 * 60 * 1000; // QR okutmak için kullanıcı
 // ilerleme olayından (loading_screen/change_state) bu kadar süre hiç yeni
 // olay gelmezse "takıldı" sayılıp istemci yok edilip otomatik yeniden denenir.
 const WA_STALL_MS = 25 * 1000;
-// NOT: 1 olarak bırakıldı (otomatik yeniden deneme yok) — art arda çok fazla
-// bağlanma denemesinin WhatsApp tarafında bu hesabı şüpheli/otomasyon olarak
-// işaretleyip yavaşlatmasına (throttling) katkıda bulunduğundan şüpheleniliyor.
-const WA_MAX_ATTEMPTS = 1;
+// 2'ye çıkarıldı: tek seferlik körü körüne yeniden deneme değil, aradaki
+// clearStaleWaBrowserCache() çağrısıyla eski/uyumsuz önbelleği temizleyip
+// bir kez daha deniyoruz (bkz. connectWaWithRetry). Daha fazlası art arda
+// çok fazla bağlanma denemesinin WhatsApp tarafında bu hesabı şüpheli/
+// otomasyon olarak işaretleyip yavaşlatmasına (throttling) katkıda
+// bulunduğundan şüphelenildiği için kaçınılıyor.
+const WA_MAX_ATTEMPTS = 2;
 
 let waClient = null;
 let waReady = false;
@@ -1072,14 +1075,41 @@ function getBundledChromeExecutablePath() {
     return null;
 }
 
+const WA_AUTH_CLIENT_ID = 'kenan-metal-planner';
+const WA_AUTH_DATA_PATH = path.join(app.getPath('userData'), 'wwebjs_auth');
+// LocalAuth, Chromium profilini <dataPath>/session-<clientId> altına koyar;
+// Chromium da bunun içinde kendi "Default" alt profilini oluşturur.
+const WA_CHROMIUM_PROFILE_DIR = path.join(WA_AUTH_DATA_PATH, `session-${WA_AUTH_CLIENT_ID}`, 'Default');
+
+// WhatsApp periyodik olarak web istemcisinin sürümünü (ör. 2.3000.x dalına)
+// sunucu tarafında günceller. Kalıcı Chromium profilinde önbelleğe alınmış
+// ESKİ bir Service Worker/kod önbelleği, yeni sürümle uyumsuz kalıp sayfanın
+// "loading_screen %100"e gelip hiç 'ready' vermeden takılı kalmasına yol
+// açabiliyor (whatsapp-web.js'in bilinen bir belirtisi). Oturum açma
+// bilgilerini (Local Storage/IndexedDB/Cookies — kullanıcının tekrar QR
+// okutmasını gerektirir) SİLMEDEN yalnızca bu önbellek klasörlerini
+// temizlemek, tarayıcının yeni sürümün kodunu sıfırdan indirmesini sağlar.
+function clearStaleWaBrowserCache() {
+    const cacheDirs = ['Service Worker', 'Code Cache', 'GPUCache', 'Cache'];
+    for (const dir of cacheDirs) {
+        const fullPath = path.join(WA_CHROMIUM_PROFILE_DIR, dir);
+        try {
+            fs.rmSync(fullPath, { recursive: true, force: true });
+        } catch (err) {
+            waDebugLog(`clearStaleWaBrowserCache: '${dir}' silinemedi — ${err && err.message}`);
+        }
+    }
+    waDebugLog('clearStaleWaBrowserCache: eski Service Worker/kod önbelleği temizlendi');
+}
+
 function createWaClient() {
     const { Client, LocalAuth } = require('whatsapp-web.js');
     const executablePath = getBundledChromeExecutablePath();
     waDebugLog(`createWaClient: isPackaged=${app.isPackaged}, executablePath=${executablePath || '(puppeteer varsayılanı)'}`);
     return new Client({
         authStrategy: new LocalAuth({
-            clientId: 'kenan-metal-planner',
-            dataPath: path.join(app.getPath('userData'), 'wwebjs_auth'),
+            clientId: WA_AUTH_CLIENT_ID,
+            dataPath: WA_AUTH_DATA_PATH,
         }),
         puppeteer: {
             headless: true,
@@ -1194,6 +1224,7 @@ async function connectWaWithRetry(sender, attempt = 1) {
         await attemptWaConnect(sender, attempt);
     } catch (err) {
         if (err && err.message === 'stalled' && attempt < WA_MAX_ATTEMPTS) {
+            clearStaleWaBrowserCache();
             sendToSender(sender, 'whatsapp-status', { stage: 'retrying' });
             return connectWaWithRetry(sender, attempt + 1);
         }
