@@ -1035,6 +1035,11 @@ const WA_MAX_ATTEMPTS = 2;
 let waClient = null;
 let waReady = false;
 let waInitPromise = null;
+// connectWaWithRetry'nin, normal (hafif) yeniden denemeler tükendiğinde tüm
+// oturum profilini sıfırlayıp son bir kez daha denediği "sert sıfırlama"nın
+// her bağlantı dizisi başına yalnızca bir kez tetiklenmesini sağlar —
+// ensureWaClientReady yeni bir dizi başlattığında sıfırlanır.
+let waHardResetAttempted = false;
 // Bağlantı arka planda (sender=null ile) önceden ısıtılmışsa ve QR gerekiyorsa,
 // QR yalnızca o ilk (null) çağrıya gönderilip kaybolmasın diye burada da
 // saklanır — kullanıcı gerçekten butona bastığında (yeni bir gerçek pencere/
@@ -1102,6 +1107,24 @@ function clearStaleWaBrowserCache() {
     waDebugLog('clearStaleWaBrowserCache: eski Service Worker/kod önbelleği temizlendi');
 }
 
+// clearStaleWaBrowserCache yalnızca belirli önbellek klasörlerini temizliyor
+// ve normal koşulda yeterli oluyor. Ama bazen WebSocket bağlantısının hiç
+// açılamaması (Socket.state hep 'OPENING'de kalması) gibi daha derin bir
+// bozulma, önbellek dışındaki IndexedDB/LocalStorage'daki oturum durumundan
+// kaynaklanabiliyor — bu durumda hafif temizlik yetersiz kalıyor. Bu fonksiyon
+// tüm kalıcı profili (kimlik doğrulama bilgisi dahil) siler; kullanıcı bir
+// sonraki bağlantıda yeniden QR okutmak zorunda kalır. Yalnızca normal
+// (hafif) yeniden denemeler de başarısız olduğunda, son çare olarak
+// connectWaWithRetry tarafından otomatik çağrılır.
+function clearWaAuthProfile() {
+    try {
+        fs.rmSync(WA_AUTH_DATA_PATH, { recursive: true, force: true });
+        waDebugLog('clearWaAuthProfile: WhatsApp oturum profili tamamen sıfırlandı (yeniden QR gerekecek)');
+    } catch (err) {
+        waDebugLog(`clearWaAuthProfile: profil silinemedi — ${err && err.message}`);
+    }
+}
+
 function createWaClient() {
     const { Client, LocalAuth } = require('whatsapp-web.js');
     const executablePath = getBundledChromeExecutablePath();
@@ -1115,7 +1138,18 @@ function createWaClient() {
             headless: true,
             ...(executablePath ? { executablePath } : {}),
             args: ['--no-sandbox', '--disable-setuid-sandbox'],
+            // Puppeteer'ın varsayılanı (180000ms) büyük grup/mesaj listeleri
+            // (getChats/fetchMessages) yavaş makinelerde bazen yetmiyor ve
+            // "Runtime.callFunctionOn timed out" hatasına yol açıyor.
+            protocolTimeout: 300000,
         },
+        // whatsapp-web.js varsayılanı 30000ms — sayfa JS paketinin
+        // (window.Debug.VERSION) yüklenmesini bu süre içinde bekliyor ve
+        // internet hızından bağımsız olarak (yavaş makine, ilk yükleme,
+        // eski önbellek) bu süre bazen yetmiyor. Daha fazla nefes payı
+        // veriyoruz; asıl "takılma" koruması zaten WA_STALL_MS ile ayrıca
+        // sağlanıyor.
+        authTimeoutMs: 60000,
     });
 }
 
@@ -1219,14 +1253,46 @@ function attemptWaConnect(sender, attempt) {
 // otomatik olarak yeniden dener; kullanıcı QR bekliyorsa (henüz kimlik
 // doğrulamadıysa) bu yeniden deneme tetiklenmez, çünkü stall zamanlayıcısı
 // ancak kimlik doğrulama sonrası ilk ilerleme olayıyla kurulur.
+// 'stalled' (kimlik doğrulama sonrası ilerleme yok) yanında, whatsapp-web.js'in
+// kendi iç authTimeoutMs süresi dolduğunda attemptWaConnect'in initialize()
+// .catch bloğundan reject ettiği 'auth timeout' hatası da aynı şekilde
+// (eski önbellek temizlenip) yeniden denenir — bu ikisi de genelde aynı kök
+// nedenden (kalıcı Chromium profilindeki eski/bozuk önbellek) kaynaklanıyor.
+// Ayrıca whatsapp-web.js'in kimlik doğrulama sonrası WebSocket durumunu
+// beklediği ikinci adım (Socket.state hep 'OPENING' kalması) kendi hatasını
+// SARMALAMADAN doğrudan Puppeteer'ın ham "TimeoutError: Waiting failed"
+// hatasını fırlatıyor — bunu da aynı kategori sayıyoruz.
+function isRetryableWaError(err) {
+    if (!err) return false;
+    if (err === 'auth timeout') return true;
+    const message = err.message || '';
+    return message === 'stalled' || message === 'auth timeout' ||
+        err.name === 'TimeoutError' || /Waiting failed/i.test(message);
+}
+
 async function connectWaWithRetry(sender, attempt = 1) {
     try {
         await attemptWaConnect(sender, attempt);
+        waHardResetAttempted = false;
     } catch (err) {
-        if (err && err.message === 'stalled' && attempt < WA_MAX_ATTEMPTS) {
+        if (isRetryableWaError(err) && attempt < WA_MAX_ATTEMPTS) {
             clearStaleWaBrowserCache();
             sendToSender(sender, 'whatsapp-status', { stage: 'retrying' });
             return connectWaWithRetry(sender, attempt + 1);
+        }
+        // Hafif önbellek temizliğiyle yapılan normal yeniden denemeler de
+        // tükendiyse, sorun kalıcı profildeki daha derin bir bozulmadan
+        // (ör. WebSocket bağlantısının hiç açılamaması) kaynaklanıyor olabilir.
+        // Bu durumda — bağlantı dizisi başına yalnızca bir kez — tüm oturum
+        // profilini sıfırlayıp son bir kez daha deniyoruz. Böylece kullanıcının
+        // bunu elle silmesi gerekmiyor; bedeli, oturumun sıfırlanıp yeniden QR
+        // okutmak gerekmesi.
+        if (isRetryableWaError(err) && !waHardResetAttempted) {
+            waHardResetAttempted = true;
+            waDebugLog('connectWaWithRetry: normal denemeler yetersiz kaldı, oturum profili tamamen sıfırlanıp son kez deneniyor');
+            clearWaAuthProfile();
+            sendToSender(sender, 'whatsapp-status', { stage: 'retrying' });
+            return connectWaWithRetry(sender, 1);
         }
         throw err;
     }
@@ -1251,6 +1317,7 @@ function ensureWaClientReady(sender) {
         return waInitPromise;
     }
 
+    waHardResetAttempted = false;
     waInitPromise = connectWaWithRetry(sender, 1).finally(() => {
         if (!waReady) waInitPromise = null;
     });

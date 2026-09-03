@@ -5424,7 +5424,6 @@
                         <span class="ns-dot" style="width:8px;height:8px;border-radius:50%;background:#94a3b8;flex-shrink:0;"></span>
                         <span class="ns-label" style="font-size:11px;font-weight:600;color:#334155;white-space:nowrap;">Başlatılıyor</span>
                     </div>
-                    <button type="button" class="viewer-hidden" onclick="manualSyncFromNetwork()" title="Ağdan en son veriyi yükle">Kayıttan Yükle</button>
                     <div style="display:flex;align-items:center;gap:2px;margin-left:4px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:2px 6px;" title="Yakınlaştırma (Ctrl+= / Ctrl+-)">
                         <button type="button" onclick="adjustZoom(-0.1)" style="background:none;border:none;font-size:14px;font-weight:700;color:#475569;cursor:pointer;padding:0 3px;line-height:1;">−</button>
                         <span id="zoomLabel" style="font-size:11px;font-weight:600;color:#334155;min-width:32px;text-align:center;">100%</span>
@@ -5729,6 +5728,7 @@
         let draggingOrderId = null;
         let currentPlannerPage = "km";
         let undoHistory = [];
+        let redoHistory = [];
         let lastUndoSnapshot = "";
         let isRestoringUndo = false;
         let isUndoRecordingSuppressed = false;
@@ -7102,6 +7102,7 @@
                 undoHistory.shift();
             }
             lastUndoSnapshot = currentSnapshot;
+            redoHistory = [];
             saveUndoHistory();
         }
 
@@ -7114,6 +7115,7 @@
                 undoHistory.shift();
             }
             lastUndoSnapshot = serializeUndoState();
+            redoHistory = [];
             saveUndoHistory();
         }
 
@@ -7126,7 +7128,7 @@
             }
         }
 
-        function restoreUndoState(snapshot) {
+        function restoreUndoState(snapshot, successMessage = "Son işlem geri alındı.") {
             if (!snapshot) {
                 return;
             }
@@ -7196,7 +7198,7 @@
                 generatePlan();
                 lastUndoSnapshot = serializeUndoState();
                 saveUndoHistory();
-                showAlert("Son işlem geri alındı.", "success");
+                showAlert(successMessage, "success");
             } finally {
                 isRestoringUndo = false;
             }
@@ -7208,7 +7210,26 @@
                 showAlert("Geri alınacak işlem yok.", "error");
                 return;
             }
+            const currentSnapshot = lastUndoSnapshot || serializeUndoState();
+            redoHistory.push(currentSnapshot);
+            if (redoHistory.length > 40) {
+                redoHistory.shift();
+            }
             restoreUndoState(snapshot);
+        }
+
+        function redoLastChange() {
+            const snapshot = redoHistory.pop();
+            if (!snapshot) {
+                showAlert("İleri alınacak işlem yok.", "error");
+                return;
+            }
+            const currentSnapshot = lastUndoSnapshot || serializeUndoState();
+            undoHistory.push(currentSnapshot);
+            if (undoHistory.length > 40) {
+                undoHistory.shift();
+            }
+            restoreUndoState(snapshot, "Son işlem ileri alındı.");
         }
 
         function loadKmAnalysisSettings() {
@@ -11695,6 +11716,7 @@
                 undoHistory.shift();
             }
             lastUndoSnapshot = serializeUndoState();
+            redoHistory = [];
             saveUndoHistory();
             } finally {
                 isUndoRecordingSuppressed = false;
@@ -13217,6 +13239,7 @@
             const monthly = new Map();
             const byCustomer = new Map();
             const byOven = new Map();
+            let recordsSince = null;
 
             completedCastings.forEach(record => {
                 const date = getRecordDate(record);
@@ -13242,6 +13265,8 @@
                 c.total += 1;
                 if (date > c.lastDate) c.lastDate = date;
 
+                if (!recordsSince || date < recordsSince) recordsSince = date;
+
                 if (ovenIndex !== null) {
                     if (!byOven.has(ovenIndex)) byOven.set(ovenIndex, { total: 0, dates: [] });
                     const o = byOven.get(ovenIndex);
@@ -13250,45 +13275,47 @@
                 }
             });
 
-            return { weekly, monthly, byCustomer, byOven };
+            return { weekly, monthly, byCustomer, byOven, recordsSince };
         }
 
         function createProductionReportHtml() {
-            const { weekly, monthly, byCustomer, byOven } = buildProductionReportData();
+            const { weekly, monthly, byCustomer, byOven, recordsSince } = buildProductionReportData();
             const fmtDate = d => d.toLocaleDateString("tr-TR");
 
             const sortedWeeks = Array.from(weekly.entries()).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 12);
             const sortedMonths = Array.from(monthly.entries()).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 12);
             const sortedCustomers = Array.from(byCustomer.entries())
-                .filter(([name]) => name !== "KM")
                 .sort((a, b) => b[1].total - a[1].total || (b[1].lastDate - a[1].lastDate));
             const sortedOvens = Array.from(byOven.entries()).sort((a, b) => a[0] - b[0]);
 
-            const diameterBreakdownText = byDiameter => Object.entries(byDiameter)
-                .sort((a, b) => b[1] - a[1])
-                .map(([d, c]) => `${d}mm: ${c}`)
-                .join(", ");
+            const DIAMETER_ORDER = [127, 152, 178, 203, 229, 254];
+            const diameterBreakdownHtml = byDiameter => {
+                const extras = Object.keys(byDiameter)
+                    .map(Number)
+                    .filter(d => !DIAMETER_ORDER.includes(d))
+                    .sort((a, b) => a - b);
+                const orderedDiameters = [...DIAMETER_ORDER, ...extras];
+                return `<div class="diameter-dist">${orderedDiameters.map(d =>
+                    `<span class="diameter-cell"><b>${d}mm</b>: ${byDiameter[d] || 0}</span>`
+                ).join("")}</div>`;
+            };
 
             const weeklyRows = sortedWeeks.map(([key, data]) =>
-                `<tr><td>${key}</td><td>${data.total}</td><td>${escapeHtml(diameterBreakdownText(data.byDiameter))}</td></tr>`
+                `<tr><td>${key}</td><td>${data.total}</td><td>${diameterBreakdownHtml(data.byDiameter)}</td></tr>`
             ).join("") || `<tr><td colspan="3" class="empty-row">Veri yok</td></tr>`;
 
             const monthlyRows = sortedMonths.map(([key, data]) =>
-                `<tr><td>${key}</td><td>${data.total}</td><td>${escapeHtml(diameterBreakdownText(data.byDiameter))}</td></tr>`
+                `<tr><td>${key}</td><td>${data.total}</td><td>${diameterBreakdownHtml(data.byDiameter)}</td></tr>`
             ).join("") || `<tr><td colspan="3" class="empty-row">Veri yok</td></tr>`;
 
             const customerRows = sortedCustomers.map(([name, data]) =>
                 `<tr><td>${escapeHtml(name)}</td><td>${data.total}</td><td>${fmtDate(data.lastDate)}</td></tr>`
             ).join("") || `<tr><td colspan="3" class="empty-row">Veri yok</td></tr>`;
+            const recordsSinceText = recordsSince ? fmtDate(recordsSince) : "-";
 
-            const ovenRows = sortedOvens.map(([ovenIndex, data]) => {
-                const dates = data.dates.slice().sort((a, b) => a - b);
-                let idleHours = 0;
-                for (let i = 1; i < dates.length; i++) {
-                    idleHours += Math.max(0, (dates[i] - dates[i - 1]) / 3600000 - CASTING_INTERVAL);
-                }
-                return `<tr><td>Ocak ${ovenIndex + 1}</td><td>${data.total}</td><td>${dates.length > 1 ? Math.round(idleHours) + " saat" : "-"}</td></tr>`;
-            }).join("") || `<tr><td colspan="3" class="empty-row">Veri yok</td></tr>`;
+            const ovenRows = sortedOvens.map(([ovenIndex, data]) =>
+                `<tr><td>Ocak ${ovenIndex + 1}</td><td>${data.total}</td></tr>`
+            ).join("") || `<tr><td colspan="2" class="empty-row">Veri yok</td></tr>`;
 
             return `
                 <!doctype html>
@@ -13307,6 +13334,9 @@
                         td { border-top: 1px solid #edf2f7; padding: 5px 10px; }
                         tr:nth-child(even) td { background: #f8fafc; }
                         .empty-row { color: #94a3b8; font-weight: 700; text-align: center; }
+                        .diameter-dist { display: flex; gap: 2px; }
+                        .diameter-cell { display: inline-block; width: 78px; flex-shrink: 0; }
+                        .diameter-cell b { color: #0f172a; }
                     </style>
                 </head>
                 <body>
@@ -13319,12 +13349,12 @@
                         <table><thead><tr><th>Ay</th><th>Toplam Döküm</th><th>Çap Dağılımı</th></tr></thead><tbody>${monthlyRows}</tbody></table>
                     </main>
                     <main class="sheet">
-                        <div class="hero"><h1>Müşteri Bazlı Döküm Geçmişi</h1></div>
+                        <div class="hero"><h1>Müşteri Bazlı Döküm Geçmişi <span style="font-size:11px;font-weight:400;opacity:0.8;">(Kayıt tutulmaya başlandığı tarih: ${recordsSinceText})</span></h1></div>
                         <table><thead><tr><th>Müşteri</th><th>Toplam Döküm</th><th>Son Döküm Tarihi</th></tr></thead><tbody>${customerRows}</tbody></table>
                     </main>
                     <main class="sheet">
-                        <div class="hero"><h1>Ocak Bazlı Üretim ve Boşta Kalma</h1></div>
-                        <table><thead><tr><th>Ocak</th><th>Toplam Döküm</th><th>Tahmini Boşta Kalma</th></tr></thead><tbody>${ovenRows}</tbody></table>
+                        <div class="hero"><h1>Ocak Bazlı Üretim</h1></div>
+                        <table><thead><tr><th>Ocak</th><th>Toplam Döküm</th></tr></thead><tbody>${ovenRows}</tbody></table>
                     </main>
                 </body>
                 </html>
@@ -14739,10 +14769,40 @@
                 return;
             }
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
-                event.preventDefault();
-                undoLastChange();
+                if (isPlanUndoRedoShortcutAvailable(event)) {
+                    event.preventDefault();
+                    undoLastChange();
+                }
+                return;
+            }
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
+                if (isPlanUndoRedoShortcutAvailable(event)) {
+                    event.preventDefault();
+                    redoLastChange();
+                }
+                return;
             }
         });
+
+        // Ctrl+Z / Ctrl+Y yalnızca Üretim Planı tablosuyla çalışırken etkili
+        // olsun istendi — başka bir metin alanına yazarken (ör. müşteri
+        // panelinde bir not düzenlerken) ya da bir onay/modal penceresi
+        // açıkken yanlışlıkla tüm planı geri/ileri almasını önlemek için.
+        function isPlanUndoRedoShortcutAvailable(event) {
+            const target = event.target;
+            if (target && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable)) {
+                return false;
+            }
+            const confirmOverlay = document.getElementById("confirmOverlay");
+            if (confirmOverlay && confirmOverlay.classList.contains("visible")) {
+                return false;
+            }
+            const drawer = document.getElementById("customerDrawer");
+            if (drawer && drawer.classList.contains("open")) {
+                return false;
+            }
+            return true;
+        }
 
         document.addEventListener("pointerdown", event => {
             if (
