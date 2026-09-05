@@ -507,11 +507,17 @@ ipcMain.handle('auth-login', async (event, username, password, remember) => {
         // ekranını gösterip öyle kalıyor, sonra "Müşteriler"e tıklanınca
         // -giriş yapılmış olmasına rağmen- o eski giriş ekranı görünüyordu.
         setTimeout(prewarmCustomerWindow, 2000);
-        // NOT: WhatsApp bağlantısını otomatik ön-ısıtma buradan kaldırıldı —
-        // her girişte otomatik bağlanmaya çalışmak, WhatsApp'ın bu hesabı
-        // şüpheli/otomasyon olarak algılayıp yavaşlatmasına (throttling)
-        // katkıda bulunuyor olabilir. Artık yalnızca kullanıcı butona
-        // bastığında bağlanılıyor.
+        // WhatsApp bağlantısı sayfa yükleme + WebSocket el sıkışması nedeniyle
+        // 60-90 saniye sürebiliyor; kullanıcı butona basıp bu süre boyunca
+        // "bağlanılıyor" yazısını hareketsiz görünce sabırsızlanıp uygulamayı
+        // kapatıp açıyor ya da tekrar tıklıyor — bu da QR kodunun ekranda
+        // kalıcı olmasını engelleyip sorunu kendi kendine tetikliyordu. Bunun
+        // yerine her girişte arka planda (sender=null, bildirim göstermeden)
+        // sessizce bağlanmayı deniyoruz; kullanıcı "Sevkiyat" butonuna
+        // bastığında bağlantı çoğunlukla zaten kurulmuş ya da ilerlemiş
+        // oluyor. Tek bir bağlantı denemesi olduğundan WhatsApp'ın bunu
+        // otomasyon olarak algılama riski düşük.
+        setTimeout(() => { ensureWaClientReady(null).catch(() => {}); }, 4000);
         return { ok: true, username: currentSession.username, role: currentSession.role };
     } catch (err) {
         return { ok: false, reason: 'connection_error', message: err.message };
@@ -1094,15 +1100,34 @@ const WA_CHROMIUM_PROFILE_DIR = path.join(WA_AUTH_DATA_PATH, `session-${WA_AUTH_
 // bilgilerini (Local Storage/IndexedDB/Cookies — kullanıcının tekrar QR
 // okutmasını gerektirir) SİLMEDEN yalnızca bu önbellek klasörlerini
 // temizlemek, tarayıcının yeni sürümün kodunu sıfırdan indirmesini sağlar.
-function clearStaleWaBrowserCache() {
+function waDelay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Az önce destroy() edilmiş bir Chromium süreci, işletim sistemi dosya
+// tanıtıcılarını (handle) hemen değil birkaç yüz ms sonra serbest
+// bırakabiliyor — bu yüzden silme ilk denemede EPERM/ENOTEMPTY ile
+// başarısız olabiliyor. Birkaç kez kısa aralıklarla yeniden deniyoruz.
+async function rmWithRetry(targetPath, label, attempts = 5, delayMs = 300) {
+    for (let i = 0; i < attempts; i++) {
+        try {
+            fs.rmSync(targetPath, { recursive: true, force: true });
+            return true;
+        } catch (err) {
+            if (i === attempts - 1) {
+                waDebugLog(`rmWithRetry: '${label}' silinemedi — ${err && err.message}`);
+                return false;
+            }
+            await waDelay(delayMs);
+        }
+    }
+    return false;
+}
+
+async function clearStaleWaBrowserCache() {
     const cacheDirs = ['Service Worker', 'Code Cache', 'GPUCache', 'Cache'];
     for (const dir of cacheDirs) {
-        const fullPath = path.join(WA_CHROMIUM_PROFILE_DIR, dir);
-        try {
-            fs.rmSync(fullPath, { recursive: true, force: true });
-        } catch (err) {
-            waDebugLog(`clearStaleWaBrowserCache: '${dir}' silinemedi — ${err && err.message}`);
-        }
+        await rmWithRetry(path.join(WA_CHROMIUM_PROFILE_DIR, dir), dir);
     }
     waDebugLog('clearStaleWaBrowserCache: eski Service Worker/kod önbelleği temizlendi');
 }
@@ -1116,12 +1141,10 @@ function clearStaleWaBrowserCache() {
 // sonraki bağlantıda yeniden QR okutmak zorunda kalır. Yalnızca normal
 // (hafif) yeniden denemeler de başarısız olduğunda, son çare olarak
 // connectWaWithRetry tarafından otomatik çağrılır.
-function clearWaAuthProfile() {
-    try {
-        fs.rmSync(WA_AUTH_DATA_PATH, { recursive: true, force: true });
+async function clearWaAuthProfile() {
+    const ok = await rmWithRetry(WA_AUTH_DATA_PATH, 'wwebjs_auth');
+    if (ok) {
         waDebugLog('clearWaAuthProfile: WhatsApp oturum profili tamamen sıfırlandı (yeniden QR gerekecek)');
-    } catch (err) {
-        waDebugLog(`clearWaAuthProfile: profil silinemedi — ${err && err.message}`);
     }
 }
 
@@ -1241,10 +1264,17 @@ function attemptWaConnect(sender, attempt) {
             cleanup();
             reject(err);
         });
-    }).catch(err => {
+    }).catch(async err => {
         if (waClient === client) waClient = null;
         waReady = false;
-        client.destroy().catch(() => {});
+        // Bir sonraki deneme (ör. clearStaleWaBrowserCache/clearWaAuthProfile)
+        // bu istemcinin Chromium profilindeki dosyaları silmeye çalışacak —
+        // destroy()'un bitmesini beklemeden devam edilirse tarayıcı süreci
+        // hâlâ dosyaları elinde tutarken silme EPERM/ENOTEMPTY ile başarısız
+        // oluyordu. Burada bitmesini gerçekten bekliyoruz.
+        try {
+            await client.destroy();
+        } catch { /* zaten kapanmışsa veya kapatılamıyorsa yoksay */ }
         throw err;
     });
 }
@@ -1276,7 +1306,7 @@ async function connectWaWithRetry(sender, attempt = 1) {
         waHardResetAttempted = false;
     } catch (err) {
         if (isRetryableWaError(err) && attempt < WA_MAX_ATTEMPTS) {
-            clearStaleWaBrowserCache();
+            await clearStaleWaBrowserCache();
             sendToSender(sender, 'whatsapp-status', { stage: 'retrying' });
             return connectWaWithRetry(sender, attempt + 1);
         }
@@ -1290,7 +1320,7 @@ async function connectWaWithRetry(sender, attempt = 1) {
         if (isRetryableWaError(err) && !waHardResetAttempted) {
             waHardResetAttempted = true;
             waDebugLog('connectWaWithRetry: normal denemeler yetersiz kaldı, oturum profili tamamen sıfırlanıp son kez deneniyor');
-            clearWaAuthProfile();
+            await clearWaAuthProfile();
             sendToSender(sender, 'whatsapp-status', { stage: 'retrying' });
             return connectWaWithRetry(sender, 1);
         }

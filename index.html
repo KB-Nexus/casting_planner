@@ -5352,6 +5352,32 @@
             </div>
         </div>
 
+        <div class="confirm-overlay" id="plannedDowntimeOverlay">
+            <div class="confirm-box" style="min-width:340px;max-width:460px;">
+                <p style="font-weight:800;margin:0;">Planlı Duruş</p>
+                <p style="margin:0;color:#475569;font-size:12px;line-height:1.5;">
+                    Belirli bir zaman aralığında hiç döküm yapılmayacaksa (ör. hafta sonu) buradan girin.
+                    Bu aralığa düşecek otomatik slotlar, çalışmanın yeniden başladığındaki ilk döküm saatine ötelenir.
+                </p>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                    <label for="plannedDowntimeStart" style="font-size:12px;font-weight:700;color:#334155;">Duruş başlangıcı</label>
+                    <input type="datetime-local" id="plannedDowntimeStart" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;">
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                    <label for="plannedDowntimeEnd" style="font-size:12px;font-weight:700;color:#334155;">Çalışmanın başladığı an</label>
+                    <input type="datetime-local" id="plannedDowntimeEnd" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;">
+                </div>
+                <div id="plannedDowntimeOvenInputs" style="display:flex;flex-direction:column;gap:8px;"></div>
+                <div class="confirm-buttons" style="justify-content:space-between;">
+                    <button class="confirm-btn-no viewer-allowed" onclick="clearPlannedDowntime()" style="background:#fef2f2;color:#b91c1c;">Temizle</button>
+                    <div style="display:flex;gap:10px;">
+                        <button class="confirm-btn-no viewer-allowed" onclick="closePlannedDowntimePanel()">Vazgeç</button>
+                        <button class="confirm-btn-yes viewer-allowed" onclick="commitPlannedDowntimePanel()" style="background:#0f5f56;">Kaydet</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="warning-overlay" id="customerCodeWarningOverlay" onclick="if (event.target === this) closeCustomerCodeMissingWarning()">
             <div class="warning-box">
                 <div class="warning-icon">!</div>
@@ -5441,6 +5467,7 @@
                         <button id="ovenToggleBtn1" type="button" onclick="confirmToggleOven(1)" style="font-size:9px;padding:0 14px;border-radius:3px;border:none;cursor:pointer;font-weight:700;line-height:1.1;min-width:46px;">O2</button>
                         <button id="ovenToggleBtn2" type="button" onclick="confirmToggleOven(2)" style="font-size:9px;padding:0 14px;border-radius:3px;border:none;cursor:pointer;font-weight:700;line-height:1.1;min-width:46px;">O3</button>
                     </div>
+                    <button id="plannedDowntimeBtn" type="button" class="viewer-hidden" onclick="openPlannedDowntimePanel()" title="Belirli bir zaman aralığında (ör. hafta sonu) çalışma olmayacaksa buradan girin" style="margin-left:6px;background:#f8fafc;border:1px solid #cbd5e1;">⏸️ Planlı Duruş</button>
                     <span id="currentUserBadge" class="viewer-allowed" style="margin-left:auto;"></span>
                     <button type="button" class="viewer-allowed" onclick="logoutCurrentUser()" title="Çıkış yap" style="background:#f8fafc;border:1px solid #cbd5e1;">🚪 Çıkış</button>
                 </div>
@@ -5521,6 +5548,12 @@
         const SLOT_PLAN_STORAGE_KEY = "castingPlannerSlotPlan";
         let closedOvens = []; // kapalı ocak indeksleri [0,1,2]
         const CLOSED_OVENS_STORAGE_KEY = "castingPlannerClosedOvens";
+        // Planlı duruş: belirli bir zaman aralığında (ör. hafta sonu) hiç döküm
+        // yapılmayacaksa, otomatik üretilen slotların bu aralığa düşmesini
+        // engelleyip her ocak için çalışmanın yeniden başladığındaki ilk döküm
+        // saatinden devam ettirir. { start, end: ISO string; resumeTimes: {ovenIndex: ISO string} }
+        let plannedDowntime = null;
+        const PLANNED_DOWNTIME_STORAGE_KEY = "castingPlannerPlannedDowntime";
         let MAX_SLOTS = 20;
         const KM_STOCK_TRACKING_MIN_SLOTS = 35;
         let manualInsertedSlots = [];
@@ -6487,6 +6520,135 @@
             } catch(e) { closedOvens = []; }
         }
 
+        function savePlannedDowntime() {
+            localStorage.setItem(PLANNED_DOWNTIME_STORAGE_KEY, JSON.stringify(plannedDowntime));
+        }
+
+        function loadPlannedDowntime() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(PLANNED_DOWNTIME_STORAGE_KEY) || 'null');
+                const startMs = saved && new Date(saved.start).getTime();
+                const endMs = saved && new Date(saved.end).getTime();
+                if (saved && Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs) {
+                    plannedDowntime = {
+                        start: saved.start,
+                        end: saved.end,
+                        resumeTimes: (saved.resumeTimes && typeof saved.resumeTimes === "object") ? saved.resumeTimes : {}
+                    };
+                } else {
+                    plannedDowntime = null;
+                }
+            } catch (e) { plannedDowntime = null; }
+        }
+
+        function clearPlannedDowntime() {
+            plannedDowntime = null;
+            savePlannedDowntime();
+            updatePlannedDowntimeButton();
+            closePlannedDowntimePanel();
+            generatePlan();
+        }
+
+        // Otomatik üretilen bir slot zamanı planlı duruş aralığına ([start, end))
+        // düşerse, o ocak için girilmiş "çalışma başladıktan sonraki ilk döküm"
+        // saatine ötelenir. Sonraki slotlar bu yeni zamandan itibaren normal
+        // CASTING_INTERVAL ile zincirlenmeye devam eder (çağıran yer
+        // ovenLastTime[oven]'ı döndürülen zamanla güncellemeli).
+        function applyPlannedDowntimeShift(ovenIndex, time) {
+            if (!plannedDowntime) return time;
+            const start = new Date(plannedDowntime.start).getTime();
+            const end = new Date(plannedDowntime.end).getTime();
+            const t = time.getTime();
+            if (!(t >= start && t < end)) return time;
+            const resumeRaw = plannedDowntime.resumeTimes && plannedDowntime.resumeTimes[ovenIndex];
+            const resumeMs = resumeRaw && new Date(resumeRaw).getTime();
+            if (Number.isFinite(resumeMs) && resumeMs >= end) {
+                return new Date(resumeMs);
+            }
+            // O ocak için özel bir başlangıç saati girilmemişse, duruşun
+            // bittiği ana atlanır — en azından aralığın dışına çıkarılmış olur.
+            return new Date(end);
+        }
+
+        function updatePlannedDowntimeButton() {
+            const btn = document.getElementById("plannedDowntimeBtn");
+            if (!btn) return;
+            if (plannedDowntime) {
+                const fmt = d => new Date(d).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+                btn.textContent = `⏸️ Planlı Duruş: ${fmt(plannedDowntime.start)} → ${fmt(plannedDowntime.end)}`;
+                btn.style.background = "#fef3c7";
+                btn.style.borderColor = "#f59e0b";
+            } else {
+                btn.textContent = "⏸️ Planlı Duruş";
+                btn.style.background = "#f8fafc";
+                btn.style.borderColor = "#cbd5e1";
+            }
+        }
+
+        function openPlannedDowntimePanel() {
+            const startInput = document.getElementById("plannedDowntimeStart");
+            const endInput = document.getElementById("plannedDowntimeEnd");
+            const ovenContainer = document.getElementById("plannedDowntimeOvenInputs");
+            if (!startInput || !endInput || !ovenContainer) return;
+
+            const now = new Date();
+            now.setSeconds(0, 0);
+            startInput.value = toDateTimeLocalValue(plannedDowntime ? new Date(plannedDowntime.start) : now);
+            endInput.value = toDateTimeLocalValue(plannedDowntime ? new Date(plannedDowntime.end) : new Date(now.getTime() + 24 * 3600000));
+
+            const activeOvens = getActiveOvens();
+            ovenContainer.innerHTML = activeOvens.map(ovenIndex => {
+                const resumeRaw = plannedDowntime && plannedDowntime.resumeTimes && plannedDowntime.resumeTimes[ovenIndex];
+                const value = resumeRaw ? toDateTimeLocalValue(new Date(resumeRaw)) : "";
+                return `
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                        <label for="plannedDowntimeResume${ovenIndex}" style="font-size:12px;font-weight:700;color:#334155;">Ocak ${ovenIndex + 1} — çalışma başladıktan sonraki ilk döküm</label>
+                        <input type="datetime-local" id="plannedDowntimeResume${ovenIndex}" value="${value}" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;">
+                    </div>
+                `;
+            }).join("");
+
+            document.getElementById("plannedDowntimeOverlay").classList.add("visible");
+        }
+
+        function closePlannedDowntimePanel() {
+            const overlay = document.getElementById("plannedDowntimeOverlay");
+            if (overlay) overlay.classList.remove("visible");
+        }
+
+        function commitPlannedDowntimePanel() {
+            const startInput = document.getElementById("plannedDowntimeStart");
+            const endInput = document.getElementById("plannedDowntimeEnd");
+            if (!startInput.value || !endInput.value) {
+                showAlert("Duruş başlangıcı ve çalışmanın başladığı an zorunludur.", "error");
+                return;
+            }
+            const start = new Date(startInput.value);
+            const end = new Date(endInput.value);
+            if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
+                showAlert("Çalışmanın başladığı an, duruş başlangıcından sonra olmalı.", "error");
+                return;
+            }
+
+            const resumeTimes = {};
+            getActiveOvens().forEach(ovenIndex => {
+                const input = document.getElementById(`plannedDowntimeResume${ovenIndex}`);
+                if (input && input.value) {
+                    const resumeDate = new Date(input.value);
+                    if (!isNaN(resumeDate.getTime())) {
+                        resumeTimes[ovenIndex] = resumeDate.toISOString();
+                    }
+                }
+            });
+
+            plannedDowntime = { start: start.toISOString(), end: end.toISOString(), resumeTimes };
+            savePlannedDowntime();
+            updatePlannedDowntimeButton();
+            closePlannedDowntimePanel();
+            generatePlan();
+            showAlert("Planlı duruş kaydedildi.", "success");
+        }
+
         function confirmToggleOven(ovenIndex) {
             const isClosed = closedOvens.includes(ovenIndex);
             const msg = isClosed
@@ -7051,6 +7213,7 @@
                 manualInsertedSlots: JSON.parse(JSON.stringify(manualInsertedSlots)),
                 slotPlan: JSON.parse(JSON.stringify(slotPlan)),
                 closedOvens: JSON.parse(JSON.stringify(closedOvens)),
+                plannedDowntime: plannedDowntime ? JSON.parse(JSON.stringify(plannedDowntime)) : null,
                 completedCastings: null,
                 analysisPortfolio: JSON.parse(JSON.stringify(analysisPortfolio)),
                 qualityPortfolio: JSON.parse(JSON.stringify(qualityPortfolio)),
@@ -7152,6 +7315,9 @@
                 closedOvens = Array.isArray(state.closedOvens)
                     ? state.closedOvens.filter(i => [0,1,2].includes(i))
                     : closedOvens;
+                plannedDowntime = ("plannedDowntime" in state) ? state.plannedDowntime : plannedDowntime;
+                savePlannedDowntime();
+                updatePlannedDowntimeButton();
                 if (Array.isArray(state.completedCastings)) {
                     completedCastings = state.completedCastings;
                     localStorage.setItem(COMPLETED_CASTING_STORAGE_KEY, JSON.stringify(completedCastings));
@@ -10808,14 +10974,14 @@
                     ovenIndex = activeOvens.includes(slotPlan[index].ovenIndex)
                         ? slotPlan[index].ovenIndex
                         : ovenCycle[index % ovenCycle.length];
-                    scheduledTime = new Date(slotPlan[index].time);
+                    scheduledTime = applyPlannedDowntimeShift(ovenIndex, new Date(slotPlan[index].time));
                     casting.isSlotPlan = true;
                     casting.slotPlanIndex = index;
                 } else {
                     const lastCycleIndex = ovenCycle.indexOf(lastPlannedOven);
                     ovenIndex = ovenCycle[(lastCycleIndex + 1 + ovenCycle.length) % ovenCycle.length];
                     const baseTime = ovenLastTime[ovenIndex] || castings[index - 1]?.scheduledTime || new Date();
-                    scheduledTime = new Date(baseTime.getTime() + CASTING_INTERVAL * 3600000);
+                    scheduledTime = applyPlannedDowntimeShift(ovenIndex, new Date(baseTime.getTime() + CASTING_INTERVAL * 3600000));
                     delete casting.isSlotPlan;
                     delete casting.slotPlanIndex;
                 }
@@ -12470,7 +12636,7 @@
             const includeNote = options.includeNote !== false;
             return reportCastings.map(casting => {
                 const dayTime = casting.scheduledTime.toLocaleString("tr-TR", {
-                    weekday: "short",
+                    weekday: "long",
                     day: "2-digit",
                     month: "2-digit",
                     hour: "2-digit",
@@ -14010,6 +14176,7 @@
                 manualInsertedSlots: JSON.parse(localStorage.getItem(MANUAL_INSERTED_SLOTS_KEY) || "[]"),
                 slotPlan: JSON.parse(localStorage.getItem(SLOT_PLAN_STORAGE_KEY) || "null"),
                 closedOvens: JSON.parse(localStorage.getItem(CLOSED_OVENS_STORAGE_KEY) || "[]"),
+                plannedDowntime: JSON.parse(localStorage.getItem(PLANNED_DOWNTIME_STORAGE_KEY) || "null"),
                 completedCastings: JSON.parse(localStorage.getItem(COMPLETED_CASTING_STORAGE_KEY) || "[]"),
                 analysisPortfolio: JSON.parse(localStorage.getItem(ANALYSIS_PORTFOLIO_STORAGE_KEY) || "[]"),
                 kmAnalysisSettings: JSON.parse(localStorage.getItem(KM_ANALYSIS_STORAGE_KEY) || "{}"),
@@ -14102,6 +14269,7 @@
             if (data.manualInsertedSlots) localStorage.setItem(MANUAL_INSERTED_SLOTS_KEY, JSON.stringify(data.manualInsertedSlots));
             if (data.slotPlan) localStorage.setItem(SLOT_PLAN_STORAGE_KEY, JSON.stringify(data.slotPlan));
             if (data.closedOvens) localStorage.setItem(CLOSED_OVENS_STORAGE_KEY, JSON.stringify(data.closedOvens));
+            if ("plannedDowntime" in data) localStorage.setItem(PLANNED_DOWNTIME_STORAGE_KEY, JSON.stringify(data.plannedDowntime));
             if (data.completedCastings) localStorage.setItem(COMPLETED_CASTING_STORAGE_KEY, JSON.stringify(data.completedCastings));
             if (data.analysisPortfolio) localStorage.setItem(ANALYSIS_PORTFOLIO_STORAGE_KEY, JSON.stringify(data.analysisPortfolio));
             if (data.kmAnalysisSettings) localStorage.setItem(KM_ANALYSIS_STORAGE_KEY, JSON.stringify(data.kmAnalysisSettings));
@@ -14157,6 +14325,8 @@
         function reloadAllFromStorage() {
             loadPlannerSettings();
             loadClosedOvens();
+            loadPlannedDowntime();
+            updatePlannedDowntimeButton();
             loadSlotPlan();
             updateOvenToggleBar();
             loadPendingOrders();
@@ -14644,6 +14814,8 @@
             updateAutoStockPlanningUi();
             initializeDefaultForecastUntil();
             loadClosedOvens();
+            loadPlannedDowntime();
+            updatePlannedDowntimeButton();
             loadSlotPlan();
             updateOvenToggleBar();
             loadPendingOrders();
