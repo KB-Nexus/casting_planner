@@ -5473,7 +5473,7 @@
                 </div>
 
                 <h2 class="plan-table-title">Üretim Planı</h2>
-                <div class="table-container" style="position:relative;">
+                <div class="table-container" id="planTableContainer" style="position:relative;">
                     <table class="plan-grid">
                         <colgroup>
                             <col style="width: 52px">
@@ -6466,6 +6466,7 @@
             }
 
             let lastActiveIndex = -1;
+            let changed = false;
             slotPlan = slotPlan.map(slot => {
                 const currentOven = Number.isInteger(slot && slot.ovenIndex) ? slot.ovenIndex : null;
                 if (currentOven !== null && active.includes(currentOven)) {
@@ -6474,12 +6475,22 @@
                 }
 
                 lastActiveIndex = (lastActiveIndex + 1) % active.length;
+                changed = true;
                 return {
                     ...slot,
                     ovenIndex: active[lastActiveIndex]
                 };
             });
-            saveSlotPlan();
+            // Bu fonksiyon generatePlan() içinden, yani her yeniden çizimde
+            // çağrılıyor. Koşulsuz kaydetmek slotPlan'ı hiç değişmese bile
+            // localStorage'a yazıp buluta kayıt zincirini tetikliyordu; bu da
+            // "yerel yazma" sayıldığı için açılıştaki syncFromNetwork'ün
+            // buluttan gelen gerçek planı atmasına ve bu PC'nin bayat
+            // slotPlan'ının plana geri dönmesine yol açabiliyordu.
+            // Sadece gerçekten bir ocak ataması değiştiyse kaydet.
+            if (changed) {
+                saveSlotPlan();
+            }
         }
 
         function saveSlotPlan() {
@@ -7235,12 +7246,15 @@
         }
 
         function loadUndoHistory() {
+            // Undo/redo geçmişi kasıtlı olarak kalıcı değildir: program yeniden
+            // açıldığında bir önceki oturumdan kalan geri/ileri al geçmişine
+            // erişilememesi istendi.
             try {
-                const saved = JSON.parse(localStorage.getItem(UNDO_HISTORY_STORAGE_KEY) || "[]");
-                return Array.isArray(saved) ? saved.slice(-40) : [];
+                localStorage.removeItem(UNDO_HISTORY_STORAGE_KEY);
             } catch (error) {
-                return [];
+                // yoksay
             }
+            return [];
         }
 
         function initializeUndoHistory() {
@@ -14454,10 +14468,19 @@
         // ertelenir; yerel kayıt (localStorage) zaten normal şekilde oluyor.
         let initialNetworkSyncDone = false;
         let _lastLocalWriteTs = 0;
+        // Açılış sırasında (giriş -> loadXxx() -> generatePlan()) yapılan
+        // yazmalar kullanıcının yaptığı bir düzenleme değildir; bunlar sadece
+        // localStorage'daki önceki oturum verisinin yeniden çizilmesidir.
+        // Bunları "yerel düzenleme" saymak, syncFromNetwork()'ün buluttan gelen
+        // gerçek planı atmasına ve bu PC'nin bayat verisinin (ör. 4 döküm
+        // öncesine ait slot saatlerinin) plana geri dönmesine yol açıyordu.
+        let _isBootstrapping = true;
 
         function scheduleSyncToNetwork() {
-            _lastLocalWriteTs = Date.now();
-            localStorage.setItem(LOCAL_LAST_MODIFIED_KEY, String(_lastLocalWriteTs));
+            if (!_isBootstrapping) {
+                _lastLocalWriteTs = Date.now();
+            }
+            localStorage.setItem(LOCAL_LAST_MODIFIED_KEY, String(Date.now()));
             if (initialNetworkSyncDone) {
                 if (networkSyncDebounceTimer) clearTimeout(networkSyncDebounceTimer);
                 networkSyncDebounceTimer = setTimeout(() => {
@@ -14845,6 +14868,10 @@
             initializeUndoHistory();
 
             initZoom();
+            // Açılış yazmaları bitti; bundan sonraki yazmalar gerçek kullanıcı
+            // düzenlemesi sayılır ve devam eden ağ okumasının bunları
+            // ezmesi engellenir.
+            _isBootstrapping = false;
             syncFromNetwork().then(() => {
                 initialNetworkSyncDone = true;
                 reloadAllFromStorage();
@@ -14956,13 +14983,23 @@
             }
         });
 
-        // Ctrl+Z / Ctrl+Y yalnızca Üretim Planı tablosuyla çalışırken etkili
-        // olsun istendi — başka bir metin alanına yazarken (ör. müşteri
-        // panelinde bir not düzenlerken) ya da bir onay/modal penceresi
-        // açıkken yanlışlıkla tüm planı geri/ileri almasını önlemek için.
+        // Ctrl+Z / Ctrl+Y yalnızca Üretim Planı tablosu (satır/hücre) üzerinde
+        // çalışırken etkili olsun istendi. Aktif ocaklar, planlı duruş paneli,
+        // müşteriler ekranı, geçmiş dökümler/raporlar gibi diğer hiçbir yerde
+        // ve hiçbir onay/modal penceresi açıkken çalışmamalı. Bu yüzden beyaz
+        // liste mantığı kullanılıyor: olay hedefi üretim planı tablosunun
+        // içinde değilse kısayol devre dışı kalır.
         function isPlanUndoRedoShortcutAvailable(event) {
             const target = event.target;
-            if (target && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable)) {
+            const planTableContainer = document.getElementById("planTableContainer");
+            if (!planTableContainer || !target || !target.closest || !target.closest("#planTableContainer")) {
+                return false;
+            }
+            if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable) {
+                return false;
+            }
+            const manualPagePanel = document.getElementById("manualPagePanel");
+            if (manualPagePanel && manualPagePanel.hasAttribute("hidden")) {
                 return false;
             }
             const confirmOverlay = document.getElementById("confirmOverlay");
@@ -14971,6 +15008,9 @@
             }
             const drawer = document.getElementById("customerDrawer");
             if (drawer && drawer.classList.contains("open")) {
+                return false;
+            }
+            if (document.querySelector(".confirm-overlay.visible, .warning-overlay.visible")) {
                 return false;
             }
             return true;
