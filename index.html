@@ -5473,7 +5473,7 @@
                 </div>
 
                 <h2 class="plan-table-title">Üretim Planı</h2>
-                <div class="table-container" id="planTableContainer" style="position:relative;">
+                <div class="table-container" style="position:relative;">
                     <table class="plan-grid">
                         <colgroup>
                             <col style="width: 52px">
@@ -5775,6 +5775,22 @@
             "usage127", "usage178", "usage203", "usage254",
             "ovenKmDiameter1", "ovenKmDiameter2", "ovenKmDiameter3",
             "castingInterval", "autoStockPlanning", "forecastUntil", "stockNeedUntil", "stockBaseTime", "baseLotNumber"
+        ];
+
+        // Geri al / ileri al YALNIZCA üretim planı listesindeki değişiklikleri
+        // kapsamalı. Kaydedilen ayarların tamamı (stok kg'ları, tüketim
+        // oranları, tahmin/stok saati alanları) geri alma anlık görüntüsüne
+        // dahil edildiğinde iki sorun çıkıyordu:
+        //  1) Stok bilgisine bir değer yazmak da geri alma noktası üretiyor,
+        //     böylece Ctrl+Z plandaki son değişikliği değil o stok yazımını
+        //     geri alıyordu (kullanıcıya "hiçbir şey olmuyor" gibi görünür).
+        //  2) Geri alma, kullanıcının az önce girdiği stok değerlerini de
+        //     eski haline döndürüyordu.
+        // Bu yüzden anlık görüntüye yalnızca planın içeriğini belirleyen
+        // alanlar giriyor.
+        const UNDO_TRACKED_INPUTS = [
+            "ovenKmDiameter1", "ovenKmDiameter2", "ovenKmDiameter3",
+            "castingInterval", "autoStockPlanning", "baseLotNumber"
         ];
 
         // ==================== İŞ MANTIĞI: STOK VE ÜRETİM HESAPLAMALARI ====================
@@ -7209,7 +7225,7 @@
 
         function captureUndoState() {
             const settings = {};
-            PERSISTED_INPUTS.forEach(id => {
+            UNDO_TRACKED_INPUTS.forEach(id => {
                 const element = document.getElementById(id);
                 if (element) {
                     settings[id] = element.value;
@@ -7352,7 +7368,19 @@
                     }
                 });
 
+                // Anlık görüntü artık ayarların yalnızca plana ait küçük bir
+                // alt kümesini tutuyor (bkz. UNDO_TRACKED_INPUTS). Bu yüzden
+                // kayıtlı ayarların üzerine YAZMAK yerine üzerine birleştirmek
+                // gerekiyor; aksi halde stok kg'ları, tüketim oranları gibi
+                // geri almayla ilgisi olmayan tüm ayarlar silinirdi.
+                let storedSettings = {};
+                try {
+                    storedSettings = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+                } catch (error) {
+                    storedSettings = {};
+                }
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    ...storedSettings,
                     ...(state.settings || {}),
                     activePlannerPage: currentPlannerPage,
                     maxSlots: MAX_SLOTS
@@ -11005,6 +11033,29 @@
                 ovenLastTime[ovenIndex] = scheduledTime;
                 lastPlannedOven = ovenIndex;
             });
+
+            // Manuel slot sayısının ötesindeki slotPlan kayıtları hiçbir yerde
+            // güncellenmiyordu. Bir ocak kapatılınca manuel slot sayısı düşüyor
+            // ve geride kalan kayıtlar aylar boyunca eskimiş halde duruyordu;
+            // ocak yeniden açılıp sayı büyüyünce bu çok eski tarihler (ör. iki
+            // ay önceki bir gün) plana geri geliyor, kullanıcı hepsini elle
+            // düzeltmek zorunda kalıyordu. Kuyruğu ekranda görünen otomatik
+            // plana eşitlemek hem eskimeyi tamamen önlüyor hem de ocak
+            // açıldığında planın kaldığı yerden devam etmesini sağlıyor.
+            let tailChanged = false;
+            for (let index = manualSlotCount; index < MAX_MANUAL_SLOTS; index++) {
+                const casting = castings[index];
+                if (!casting) break;
+                const time = casting.scheduledTime.toISOString();
+                const current = slotPlan[index];
+                if (!current || current.time !== time || current.ovenIndex !== casting.ovenIndex) {
+                    slotPlan[index] = { ovenIndex: casting.ovenIndex, time };
+                    tailChanged = true;
+                }
+            }
+            if (tailChanged) {
+                saveSlotPlan();
+            }
         }
 
         function generateWeeklyPlan() {
@@ -14985,40 +15036,22 @@
             }
         });
 
-        // Ctrl+Z / Ctrl+Y yalnızca Üretim Planı tablosunda yapılan değişiklikler
-        // için çalışsın istendi; stok bilgisi, aktif ocaklar, planlı duruş,
-        // müşteriler, raporlar gibi başka hiçbir yerde çalışmamalı.
+        // Ctrl+Z / Ctrl+Y yalnızca üretim planındaki değişiklikleri geri alır.
+        // Kısayolun neyi geri aldığı, imlecin o an nerede olduğuyla değil,
+        // geri alma geçmişinin kapsamıyla sınırlanıyor (bkz.
+        // UNDO_TRACKED_INPUTS): geçmişe yalnızca plan değişiklikleri girdiği
+        // için stok bilgisi gibi alanlara yazmak geri alınacak bir adım
+        // üretmiyor. Böylece kullanıcı stok kutusuna bir değer yazdıktan sonra
+        // Ctrl+Z yaptığında yine plandaki son değişiklik geri alınıyor.
         //
-        // Kısayolun tuşa basıldığı andaki odağa (event.target) bakmak yeterli
-        // değil: plan tablosundaki bir işlem (ör. ✓ ile dökümü tamamlamak)
-        // tabloyu tamamen yeniden çizdiği için tıklanan öğe yok oluyor ve odak
-        // body'ye düşüyor — yani tam da geri alınmak istenen anda kısayol
-        // kapanıyordu. Bunun yerine kullanıcının EN SON nerede çalıştığı
-        // izleniyor: plan tablosuna dokunulduğunda açılır, dışına
-        // dokunulduğunda kapanır. Yeniden çizim bu durumu bozmaz.
-        let planTableInteractionActive = false;
-
-        function updatePlanTableInteraction(target) {
-            if (!target || typeof target.closest !== "function") {
-                return;
-            }
-            // Onay/uyarı pencereleri geçicidir ve genelde plandaki bir işlemin
-            // (ör. satır silme) parçası olarak açılır. Bunlara tıklamak
-            // "artık planda çalışmıyorum" anlamına gelmemeli; yoksa onaydan
-            // hemen sonra o işlemi geri almak mümkün olmazdı.
-            if (target.closest(".confirm-overlay, .warning-overlay")) {
-                return;
-            }
-            planTableInteractionActive = Boolean(target.closest("#planTableContainer"));
-        }
-
-        document.addEventListener("pointerdown", event => updatePlanTableInteraction(event.target), true);
-        document.addEventListener("focusin", event => updatePlanTableInteraction(event.target), true);
-
+        // Odağa göre kısıtlama denendi ve kaldırıldı: plandaki bir işlem
+        // (ör. ✓ ile dökümü tamamlamak) tabloyu yeniden çizdiği için odak
+        // body'ye düşüyor, ayrıca kullanıcı araya başka bir alana tıkladığında
+        // da kısayol beklenmedik şekilde kapanıyordu.
+        //
+        // Yine de plan görünmüyorken (müşteriler, raporlar, geçmiş dökümler)
+        // ya da bir onay/modal penceresi açıkken kısayol çalışmamalı.
         function isPlanUndoRedoShortcutAvailable() {
-            if (!planTableInteractionActive) {
-                return false;
-            }
             const manualPagePanel = document.getElementById("manualPagePanel");
             if (manualPagePanel && manualPagePanel.hasAttribute("hidden")) {
                 return false;
