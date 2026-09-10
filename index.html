@@ -13059,6 +13059,10 @@
                 allRowHtmls,
                 colCount,
                 colgroupHtml,
+                // Sütun genişlikleri bu imzaya göre saklanır: başlıklar
+                // değiştiğinde (ör. Açıklama sütunu olan/olmayan çıktı) düzen
+                // de ayrı ayrı hatırlanır, biri diğerinin üzerine yazmaz.
+                headerSignature: headers.join("|"),
                 theadHtml,
                 tableClass,
                 heroFirstHtml,
@@ -13119,6 +13123,22 @@
                            kalır (Analiz kırılmaya devam eder, sadece taşan boşluğu artık
                            alamaz), boşta kalan alan Açıklama'ya gider. */
                         table.plan-grid.note-priority th.col-aciklama, table.plan-grid.note-priority td.col-aciklama { width: auto; }
+                        /* Sütun genişliğini elle ayarlama: başlıkların sağ kenarındaki
+                           tutamak sürüklenince tablo otomatik genişlikten sabit
+                           genişliğe (colgroup) geçer. Ayarlanan genişlikler, sütun
+                           başlıklarının imzasına göre ayrı ayrı saklanır; böylece
+                           "Açıklama var" ve "Açıklama yok" düzenleri birbirini
+                           bozmadan hatırlanır. */
+                        th { position: relative; }
+                        .col-resizer { bottom: 0; cursor: col-resize; position: absolute; right: 0; top: 0; width: 7px; z-index: 5; }
+                        .col-resizer:hover, .col-resizer.active { background: #2563eb; opacity: 0.55; }
+                        body.resizing { cursor: col-resize; user-select: none; }
+                        table.plan-grid.custom-cols { table-layout: fixed; }
+                        table.plan-grid.custom-cols th, table.plan-grid.custom-cols td {
+                            overflow-wrap: break-word;
+                            white-space: pre-line;
+                            width: auto;
+                        }
                         tbody tr td { min-height: 0; }
                         th, td { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
                         tr.km td { background: #12bfe3; color: #050505; }
@@ -13162,6 +13182,7 @@
                             tr { break-inside: avoid; page-break-inside: avoid; }
                             .hero { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
                             .report-logo { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+                            .col-resizer { display: none; }
                         }
                     </style>
                     <style id="color-theme-style"></style>
@@ -13177,6 +13198,7 @@
                             </div>
                             <button class="btn-bold" id="btn-bold" onclick="toggleBold()" title="Kalın / İnce yazı">K</button>
                             <button class="btn-bold" id="btn-color" onclick="cycleColorTheme()" title="Renk teması değiştir">◐</button>
+                            <button class="btn-bold" id="btn-reset-cols" onclick="resetColWidths()" title="Sütun genişliklerini otomatik haline döndür">⇔</button>
                             <button class="btn-print" onclick="(window.networkStore&&window.networkStore.printCurrentWindow)?window.networkStore.printCurrentWindow():window.print()">Yazdır</button>
                             <button class="btn-close" onclick="window.close()">Kapat</button>
                         </div>
@@ -13188,20 +13210,149 @@
                         const savedSlotCount = parseInt(localStorage.getItem('planOutputSlotCount'), 10);
                         let slotCount = (savedSlotCount > 0 && savedSlotCount <= DATA.totalSlots) ? savedSlotCount : DATA.initialSlotCount;
 
+                        // ── Sütun genişliği: elle ayarlama ve hatırlama ──────────
+                        // Genişlikler başlık imzasına göre ayrı saklanır, yani
+                        // "Açıklama" sütunlu ve sütunsuz çıktı kendi düzenini korur.
+                        const COL_WIDTH_KEY = 'planOutputColWidths:' + DATA.headerSignature;
+                        const MIN_COL_PERCENT = 2;
+                        let colWidths = loadColWidths();
+
+                        function loadColWidths() {
+                            try {
+                                const saved = JSON.parse(localStorage.getItem(COL_WIDTH_KEY) || 'null');
+                                const isValid = Array.isArray(saved) &&
+                                    saved.length === DATA.colCount &&
+                                    saved.every(value => typeof value === 'number' && isFinite(value) && value >= MIN_COL_PERCENT);
+                                return isValid ? saved : null;
+                            } catch (error) {
+                                return null;
+                            }
+                        }
+
+                        function saveColWidths() {
+                            try {
+                                localStorage.setItem(COL_WIDTH_KEY, JSON.stringify(colWidths));
+                            } catch (error) {
+                                // Kaydedilemezse düzen yine de bu pencerede geçerli kalır.
+                            }
+                        }
+
+                        function buildColgroupHtml() {
+                            if (!colWidths) return DATA.colgroupHtml;
+                            return '<colgroup>' + colWidths.map(width => '<col style="width:' + width + '%">').join('') + '</colgroup>';
+                        }
+
+                        // Otomatik düzenden sabit düzene ilk geçişte, o an ekranda
+                        // görünen genişlikler başlangıç değeri olur; böylece ilk
+                        // sürüklemede tablo yerinden zıplamaz.
+                        function measureColWidths(table) {
+                            const headerCells = table.querySelectorAll('thead th');
+                            const total = table.getBoundingClientRect().width || 1;
+                            const measured = Array.prototype.map.call(headerCells, cell =>
+                                (cell.getBoundingClientRect().width / total) * 100);
+                            const sum = measured.reduce((acc, value) => acc + value, 0) || 1;
+                            return measured.map(value => (value / sum) * 100);
+                        }
+
+                        function applyColWidths() {
+                            document.querySelectorAll('table.plan-grid').forEach(function (table) {
+                                table.classList.add('custom-cols');
+                                table.classList.remove('note-priority');
+                                let colgroup = table.querySelector('colgroup');
+                                if (!colgroup) {
+                                    colgroup = document.createElement('colgroup');
+                                    for (let i = 0; i < DATA.colCount; i++) {
+                                        colgroup.appendChild(document.createElement('col'));
+                                    }
+                                    table.insertBefore(colgroup, table.firstChild);
+                                }
+                                for (let i = 0; i < colgroup.children.length; i++) {
+                                    colgroup.children[i].style.width = colWidths[i] + '%';
+                                }
+                            });
+                        }
+
+                        function startColumnResize(index, event) {
+                            const table = event.target.closest('table');
+                            if (!table) return;
+                            event.preventDefault();
+                            if (!colWidths) {
+                                colWidths = measureColWidths(table);
+                                applyColWidths();
+                            }
+                            const tableWidth = table.getBoundingClientRect().width || 1;
+                            const startX = event.clientX;
+                            const startLeft = colWidths[index];
+                            const startRight = colWidths[index + 1];
+                            event.target.classList.add('active');
+                            document.body.classList.add('resizing');
+
+                            function onMove(moveEvent) {
+                                // Komşu sütundan alıp verdiğimiz için toplam hep %100
+                                // kalır ve tablo taşmaz.
+                                let delta = ((moveEvent.clientX - startX) / tableWidth) * 100;
+                                delta = Math.max(-(startLeft - MIN_COL_PERCENT), Math.min(startRight - MIN_COL_PERCENT, delta));
+                                colWidths[index] = startLeft + delta;
+                                colWidths[index + 1] = startRight - delta;
+                                applyColWidths();
+                            }
+
+                            function onUp() {
+                                document.removeEventListener('mousemove', onMove);
+                                document.removeEventListener('mouseup', onUp);
+                                document.body.classList.remove('resizing');
+                                event.target.classList.remove('active');
+                                saveColWidths();
+                            }
+
+                            document.addEventListener('mousemove', onMove);
+                            document.addEventListener('mouseup', onUp);
+                        }
+
+                        function attachColumnResizers() {
+                            document.querySelectorAll('table.plan-grid thead tr').forEach(function (headerRow) {
+                                const cells = headerRow.children;
+                                // Son sütunun tutamağı yok: genişlik daima komşudan
+                                // alınıp verildiği için sağında komşu kalmıyor.
+                                for (let i = 0; i < cells.length - 1; i++) {
+                                    const handle = document.createElement('span');
+                                    handle.className = 'col-resizer';
+                                    handle.title = 'Sütun genişliğini ayarlamak için sürükleyin';
+                                    handle.addEventListener('mousedown', startColumnResize.bind(null, i));
+                                    cells[i].appendChild(handle);
+                                }
+                            });
+                        }
+
+                        function resetColWidths() {
+                            colWidths = null;
+                            try {
+                                localStorage.removeItem(COL_WIDTH_KEY);
+                            } catch (error) {
+                                // yoksay
+                            }
+                            renderSheets();
+                        }
+
                         function renderSheets() {
                             const rows = DATA.allRowHtmls.slice(0, slotCount);
                             const pages = [];
                             for (let i = 0; i < rows.length || pages.length === 0; i += PAGE_SIZE) {
                                 pages.push(rows.slice(i, i + PAGE_SIZE));
                             }
+                            const colgroupHtml = buildColgroupHtml();
+                            const tableClass = DATA.tableClass + (colWidths ? ' custom-cols' : '');
                             const sheetsHtml = pages.map((pageRows, pageIndex) => {
                                 const tbody = '<tbody>' + pageRows.join('') + '</tbody>';
                                 const hero = pageIndex === 0 ? DATA.heroFirstHtml : DATA.heroContinuationHtml;
-                                return '<main class="sheet">' + hero + '<table class="' + DATA.tableClass + '">' + DATA.colgroupHtml + DATA.theadHtml + tbody + '</table></main>';
+                                return '<main class="sheet">' + hero + '<table class="' + tableClass + '">' + colgroupHtml + DATA.theadHtml + tbody + '</table></main>';
                             }).join('');
                             document.getElementById('sheets-container').innerHTML = sheetsHtml;
                             document.getElementById('slot-counter-label').textContent = slotCount + ' / ' + DATA.totalSlots + ' slot';
-                            applyNotePriority();
+                            attachColumnResizers();
+                            if (!colWidths) {
+                                applyNotePriority();
+                            }
                         }
 
                         // Açıklama metni 4 satırı aşan bir satır içeriyorsa, o tablodaki
@@ -13229,7 +13380,9 @@
                             const isBold = document.body.classList.toggle('bold-mode');
                             document.getElementById('btn-bold').classList.toggle('active', isBold);
                             localStorage.setItem('planOutputBoldMode', isBold ? '1' : '0');
-                            applyNotePriority();
+                            if (!colWidths) {
+                                applyNotePriority();
+                            }
                         }
 
                         const THEME_LABELS = ['◐', '◑', '◒', '◓', '●'];
