@@ -361,8 +361,11 @@ async function checkForStartupUpdate() {
         const notes = formatReleaseNotes(info.releaseNotes);
 
         // Onay yok — direkt progress ekranı aç ve indir
+        startupUpdateInProgress = true;
+        startupUpdateLastProgressAt = Date.now();
         progressWindow = createUpdateProgressWindow(info.version, notes);
         const onProgress = progress => {
+            startupUpdateLastProgressAt = Date.now();
             const percent = Math.max(0, Math.min(100, Math.round(progress.percent || 0)));
             if (!progressWindow.isDestroyed()) {
                 progressWindow.webContents.executeJavaScript(
@@ -390,6 +393,7 @@ async function checkForStartupUpdate() {
         autoUpdater.quitAndInstall(true, true);
         return true;
     } catch (error) {
+        startupUpdateInProgress = false;
         if (progressWindow && !progressWindow.isDestroyed()) progressWindow.destroy();
         console.warn('Açılış güncelleme kontrolü başarısız:', error && error.message);
         return false;
@@ -808,6 +812,22 @@ ipcMain.handle('open-customer-window', () => {
 // kullanıcı "bir pencere anlık açılıp kapandı" hissi yaşıyordu.
 let startupUpdateGateOpen = false;
 let triggerMainWindowShow = null;
+// Açılışta bir güncelleme gerçekten indiriliyorsa true olur. Aşağıdaki mutlak
+// güvenlik ağı zaman aşımının, indirme sürerken ana pencereyi (giriş ekranını)
+// göstermesini engeller: indirme birkaç dakika sürebildiği için pencere
+// açılıyor, indirme bitince quitAndInstall uygulamayı kapatıyordu ve kullanıcı
+// "güncelleme bitmeden giriş ekranı açılıyor, sonra kapanıyor" yaşıyordu.
+let startupUpdateInProgress = false;
+// İndirme (ya da indirme bitince quitAndInstall) takılırsa pencere sonsuza
+// kadar gizli kalmasın diye son ilerleme anı tutulur; uzun süre hiç ilerleme
+// yoksa güvenlik ağı yine devreye girip ana pencereyi gösterir.
+let startupUpdateLastProgressAt = 0;
+const STARTUP_UPDATE_STALL_MS = 180000;
+
+function isStartupUpdateActive() {
+    return startupUpdateInProgress &&
+        Date.now() - startupUpdateLastProgressAt < STARTUP_UPDATE_STALL_MS;
+}
 
 function createWindow() {
     // Pencere daha en başta, oluşturulduğu anda zaten doğru tam ekran
@@ -917,12 +937,23 @@ function createWindow() {
     // Ekran kaydıyla doğrulanan "uygulama hiç açılmıyor" şikâyetinin asıl
     // nedeni buydu. 'ready-to-show'dan bağımsız, mutlak bir zaman aşımı ile
     // pencere ne olursa olsun görünür hale getiriliyor.
-    setTimeout(() => {
+    // Ancak bu ağ, açılışta gerçekten bir güncelleme İNDİRİLİYORKEN devreye
+    // girmemeli: indirme (yüzlerce MB) 8 saniyeden çok daha uzun sürer, bu
+    // yüzden zaman aşımı giriş ekranını güncelleme ekranının üstüne açıyor,
+    // indirme bitince de quitAndInstall uygulamayı kapatıyordu. İndirme
+    // sürdüğü sürece bekle; bittiğinde ya da başarısız olduğunda ağ yine
+    // görevini yapabilsin diye yeniden kuruluyor.
+    const armAbsoluteShowFallback = () => setTimeout(() => {
         if (mainWindowShown) return;
+        if (isStartupUpdateActive()) {
+            armAbsoluteShowFallback();
+            return;
+        }
         updateCheckDone = true;
         contentReady = true;
         tryShowMainWindow();
     }, 8000);
+    armAbsoluteShowFallback();
     mainWindow.webContents.on('did-finish-load', applyResponsiveZoom);
     mainWindow.on('resize', applyResponsiveZoom);
     mainWindow.on('move', applyResponsiveZoom);
