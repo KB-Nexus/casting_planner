@@ -1,1 +1,2 @@
-- Uygulama güncellenirken, güncelleme daha bitmeden giriş ekranı açılıyor, ardından kurulum için kapanıyordu. Pencerenin takılı kalmasını önleyen güvenlik zaman aşımı, indirme sürerken de devreye girdiği için oluyordu. Artık indirme bitene kadar bekleniyor; güncelleme ekranı kesintisiz görünüyor.
+- Ctrl+Z / Ctrl+Y üretim planında çalışmıyordu: ✓ ile dökümü tamamlamak gibi bir işlem tabloyu yeniden çizdiği için kısayol tam da geri alınmak istenen anda devre dışı kalıyordu. Artık plan tablosunda çalıştığınız sürece kısayol açık kalıyor.
+- Buna karşılık stok bilgisi gibi alanlarda Ctrl+Z hâlâ yazdığınız değeri eski haline döndürüyordu (tarayıcının kendi metin geri alması). Artık üretim planı dışında hiçbir yerde hiçbir şey yapmıyor.

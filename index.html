@@ -14967,35 +14967,56 @@
                 }
                 return;
             }
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
-                if (isPlanUndoRedoShortcutAvailable(event)) {
-                    event.preventDefault();
-                    undoLastChange();
-                }
-                return;
-            }
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") {
-                if (isPlanUndoRedoShortcutAvailable(event)) {
-                    event.preventDefault();
-                    redoLastChange();
+            if ((event.ctrlKey || event.metaKey) && (event.key.toLowerCase() === "z" || event.key.toLowerCase() === "y")) {
+                // Plan dışındaki alanlarda kısayol hiçbir şey yapmamalı. Sadece
+                // "return" etmek yetmiyordu: o durumda tarayıcının KENDİ metin
+                // geri alması devreye giriyor ve ör. stok bilgisi kutularında
+                // yazılan değer eski haline dönüyordu. Bu yüzden her koşulda
+                // varsayılan davranış engelleniyor.
+                event.preventDefault();
+                if (isPlanUndoRedoShortcutAvailable()) {
+                    if (event.key.toLowerCase() === "z") {
+                        undoLastChange();
+                    } else {
+                        redoLastChange();
+                    }
                 }
                 return;
             }
         });
 
-        // Ctrl+Z / Ctrl+Y yalnızca Üretim Planı tablosu (satır/hücre) üzerinde
-        // çalışırken etkili olsun istendi. Aktif ocaklar, planlı duruş paneli,
-        // müşteriler ekranı, geçmiş dökümler/raporlar gibi diğer hiçbir yerde
-        // ve hiçbir onay/modal penceresi açıkken çalışmamalı. Bu yüzden beyaz
-        // liste mantığı kullanılıyor: olay hedefi üretim planı tablosunun
-        // içinde değilse kısayol devre dışı kalır.
-        function isPlanUndoRedoShortcutAvailable(event) {
-            const target = event.target;
-            const planTableContainer = document.getElementById("planTableContainer");
-            if (!planTableContainer || !target || !target.closest || !target.closest("#planTableContainer")) {
-                return false;
+        // Ctrl+Z / Ctrl+Y yalnızca Üretim Planı tablosunda yapılan değişiklikler
+        // için çalışsın istendi; stok bilgisi, aktif ocaklar, planlı duruş,
+        // müşteriler, raporlar gibi başka hiçbir yerde çalışmamalı.
+        //
+        // Kısayolun tuşa basıldığı andaki odağa (event.target) bakmak yeterli
+        // değil: plan tablosundaki bir işlem (ör. ✓ ile dökümü tamamlamak)
+        // tabloyu tamamen yeniden çizdiği için tıklanan öğe yok oluyor ve odak
+        // body'ye düşüyor — yani tam da geri alınmak istenen anda kısayol
+        // kapanıyordu. Bunun yerine kullanıcının EN SON nerede çalıştığı
+        // izleniyor: plan tablosuna dokunulduğunda açılır, dışına
+        // dokunulduğunda kapanır. Yeniden çizim bu durumu bozmaz.
+        let planTableInteractionActive = false;
+
+        function updatePlanTableInteraction(target) {
+            if (!target || typeof target.closest !== "function") {
+                return;
             }
-            if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable) {
+            // Onay/uyarı pencereleri geçicidir ve genelde plandaki bir işlemin
+            // (ör. satır silme) parçası olarak açılır. Bunlara tıklamak
+            // "artık planda çalışmıyorum" anlamına gelmemeli; yoksa onaydan
+            // hemen sonra o işlemi geri almak mümkün olmazdı.
+            if (target.closest(".confirm-overlay, .warning-overlay")) {
+                return;
+            }
+            planTableInteractionActive = Boolean(target.closest("#planTableContainer"));
+        }
+
+        document.addEventListener("pointerdown", event => updatePlanTableInteraction(event.target), true);
+        document.addEventListener("focusin", event => updatePlanTableInteraction(event.target), true);
+
+        function isPlanUndoRedoShortcutAvailable() {
+            if (!planTableInteractionActive) {
                 return false;
             }
             const manualPagePanel = document.getElementById("manualPagePanel");
