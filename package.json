@@ -1,6 +1,6 @@
 {
   "name": "casting-planner",
-  "version": "1.6.54",
+  "version": "1.6.55",
   "description": "Kenan Metal Döküm Planlayıcı",
   "main": "main.js",
   "scripts": {

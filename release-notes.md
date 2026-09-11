@@ -1,3 +1,2 @@
-- Plan çıktısında sütun genişliklerini artık kendiniz ayarlayabilirsiniz: başlıkların sağ kenarına gelip sürüklediğinizde o sütun genişler, komşusu daralır. Açıklama yazıldığında Analiz sütununun aşırı daralması bu şekilde giderilebiliyor.
-- Ayarladığınız genişlikler hatırlanıyor ve "Açıklama sütunlu" ile "Açıklama sütunsuz" çıktı için ayrı ayrı saklanıyor; biri diğerini bozmuyor.
-- Hiç sürüklemediğiniz sürece çıktı eskisi gibi otomatik düzende kalır. Araç çubuğundaki ⇔ düğmesi, o düzeni otomatik haline döndürür.
+- Listenin son satırına eklenen müşteri, yazar yazmaz siliniyor ve satır bir daha doldurulamıyordu. "Satır sayısı" ayarı, kendisinden büyük slottaki TÜM siparişlerin slot bağını koparıyordu; elle yazdığınız satır da buna takılınca hiçbir ekranda görünmeyen bir yere düşüyor, yani sizin açınızdan kayboluyordu.
+- Artık elle yazdığınız satırlar korunuyor. Satır sayısını sonradan artırdığınızda, yazdığınız müşteri kendi slotunda geri görünür.

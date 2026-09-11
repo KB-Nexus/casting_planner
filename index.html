@@ -10427,9 +10427,21 @@
                     return;
                 }
 
+                // "Satır sayısı" yalnızca bir GÖRÜNÜM ayarıdır; kullanıcının elle
+                // yazdığı bir satırı silmemeli. Satır sayısı herhangi bir sebeple
+                // yazılan slottan küçük kaldığında (ör. açılışta buluttan eski
+                // ayarın gelmesi ya da sayının henüz güncellenmemiş olması) bu
+                // kural, kullanıcının az önce girdiği müşteriyi sessizce
+                // slotundan koparıyordu: satır anında boşalıyor ve bir daha
+                // doldurulamıyordu. Sipariş silinmiyor ama görünmeyen bir
+                // havuza düştüğü için kullanıcı açısından kaybolmuş oluyordu.
+                // Elle yazılan satırlar artık korunur; satır sayısı yeniden
+                // büyüdüğünde kendi slotlarında geri görünürler.
                 if (order.assignedSlot > MAX_SLOTS) {
-                    order.assignedSlot = null;
-                    pendingOrdersChanged = true;
+                    if (!order.isUserTyped) {
+                        order.assignedSlot = null;
+                        pendingOrdersChanged = true;
+                    }
                     return;
                 }
 
