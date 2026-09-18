@@ -6103,8 +6103,7 @@
                 order.diameter = String(value);
                 if (!wasKmOrder) {
                     const matchedAnalysis = order.analysisId ? analysisPortfolio.find(e => e.id === order.analysisId) : null;
-                    const diameterLength = matchedAnalysis ? getLengthForDiameter(matchedAnalysis, order.diameter) : "";
-                    const customerLength = diameterLength || getCustomerDefaultLength(order.customer);
+                    const customerLength = resolveCustomerLengthForDiameter(order.customer, order.quality, order.diameter, matchedAnalysis);
                     const preferredLength = customerLength || order.length;
                     order.length = capCustomerLength(preferredLength, order.diameter);
                     if (matchedAnalysis) {
@@ -8307,11 +8306,11 @@
             const qualityInput = document.getElementById("customerQuality");
             const analysisInput = document.getElementById("customerAnalysisText");
             const select = document.getElementById("customerAnalysisSelect");
-            const defaultLength = getCustomerDefaultLength(customer);
+            const diameter = document.getElementById("diameterSelect")?.value || "";
+            const defaultLength = resolveCustomerLengthForDiameter(customer, quality, diameter);
             if (lengthInput && defaultLength && !lengthInput.value.trim()) {
                 lengthInput.value = defaultLength;
             }
-            const diameter = document.getElementById("diameterSelect")?.value || "";
             const entry = findAnalysisEntry(customer, quality)
                 || (!quality ? getDefaultAnalysisEntryForCustomer(customer) : null);
             if (qualityInput && entry && !qualityInput.value.trim()) {
@@ -8558,6 +8557,14 @@
                 return String(override.length);
             }
             return "";
+        }
+
+        function resolveCustomerLengthForDiameter(customer, quality, diameter, entry) {
+            const matched = entry
+                || findAnalysisEntry(customer, quality)
+                || (!quality ? getDefaultAnalysisEntryForCustomer(customer) : null);
+            const diameterLength = matched && diameter ? getLengthForDiameter(matched, diameter) : "";
+            return diameterLength || getCustomerDefaultLength(customer);
         }
 
         function editDiameterAnalysis(entryId, diameter) {
@@ -9670,13 +9677,14 @@
                 return;
             }
 
-            const defaultLength = getCustomerDefaultLength(order.customer);
+            const matchedAnalysis = findAnalysisEntry(order.customer, order.quality)
+                || (!order.quality ? getDefaultAnalysisEntryForCustomer(order.customer) : null);
+
+            const defaultLength = resolveCustomerLengthForDiameter(order.customer, order.quality, order.diameter, matchedAnalysis);
             if (defaultLength && (options.forceLength || !order.length)) {
                 order.length = capCustomerLength(defaultLength, order.diameter);
             }
 
-            const matchedAnalysis = findAnalysisEntry(order.customer, order.quality)
-                || (!order.quality ? getDefaultAnalysisEntryForCustomer(order.customer) : null);
             if (matchedAnalysis) {
                 if (!order.quality) {
                     order.quality = matchedAnalysis.quality || "";
@@ -9745,7 +9753,7 @@
             // Boy ve analizi portföyden çek (son siparişten değil)
             const matchedAnalysis = findAnalysisEntry(order.customer, order.quality);
             if (matchedAnalysis) {
-                const portfolioLength = getCustomerDefaultLength(order.customer);
+                const portfolioLength = resolveCustomerLengthForDiameter(order.customer, order.quality, order.diameter, matchedAnalysis);
                 if (portfolioLength) order.length = capCustomerLength(portfolioLength, order.diameter);
                 order.analysisId = matchedAnalysis.id;
                 order.customAnalysis = "";

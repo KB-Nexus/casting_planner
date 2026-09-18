@@ -55,7 +55,8 @@ function setupSandbox() {
             "getLotNumberForSlot",
             "isKmOrder",
             "applyLastCustomerCastingDefaults",
-            "applyCustomerPortfolioDefaultsToOrder"
+            "applyCustomerPortfolioDefaultsToOrder",
+            "resolveCustomerLengthForDiameter"
         ],
         mocks
     );

@@ -1,2 +1,2 @@
-- Listenin son satırına eklenen müşteri, yazar yazmaz siliniyor ve satır bir daha doldurulamıyordu. "Satır sayısı" ayarı, kendisinden büyük slottaki TÜM siparişlerin slot bağını koparıyordu; elle yazdığınız satır da buna takılınca hiçbir ekranda görünmeyen bir yere düşüyor, yani sizin açınızdan kayboluyordu.
-- Artık elle yazdığınız satırlar korunuyor. Satır sayısını sonradan artırdığınızda, yazdığınız müşteri kendi slotunda geri görünür.
+- Müşteriye çapa özel boy girdiğinizde, bu boy sadece satırdaki çapı elle değiştirdiğinizde uygulanıyordu. Siparişi listeye ilk eklediğinizde müşterinin genel boyu yazılıyor, doğru boyu görmek için çapı değiştirip geri almanız gerekiyordu.
+- Artık çapa özel boy ilk eklemede de geçerli. Örneğin 152 çapı için 6000 girdiyseniz, sipariş listeye 6000 ile ekleniyor.
