@@ -1,3 +1,7 @@
-- Plan satırında KM çapını değiştirdiğinizde (ör. 254mm) ekran yeni çapı gösteriyor ama yazdırma/PDF/görsel çıktı eski çapta kalıyordu; ne yazarsanız yazın değişmiyor, satırı silip yeniden eklemeden düzelmiyordu. Sebebi: aynı slota bağlanmış ikinci (eski) bir KM kaydının çıktıdaki çapı sürekli geri ezmesiydi.
-- Artık slota bağlı fazlalık KM kayıtları otomatik ayıklanıyor; çıktı her zaman ekranda gördüğünüz çapı yazıyor.
-- "Excel Aktar", "Sipariş Hattı PDF" ve "Stok Listesi PDF" butonları kaldırıldı; bunlara bağlı WhatsApp bağlantısı ve paketle gelen tarayıcı da çıkarıldı (kurulum dosyası küçüldü, uygulama açılışta artık WhatsApp'a bağlanmıyor).
+- Planlı duruş penceresi Kenan Metal kurumsal görünümüne göre yeniden tasarlandı: logolu başlık, okunur alanlar, net butonlar.
+- "Çalışmanın başladığı an"ı yazdığınızda Ocak 1/2/3 saatleri de aynı değerle otomatik doluyor. Bir ocağı elle farklı girerseniz ona dokunulmuyor.
+- Tarihlerin yanında günü de yazıyor (Pazartesi, Cumartesi...).
+- Tarih seçimi artık Windows'un kendi sıkışık takvimi yerine kendi takvimimizle yapılıyor: ay gezinmesi, hafta sonu vurgusu, saat kutusu ve 08:00 / 12:00 / 16:00 kısayolları.
+- Tarih kutusunun alt kenarına gelince oluşan titreme düzeltildi.
+- Planlı duruş için aç/kapat anahtarı eklendi: tarihleri silmeden duruşu geçici olarak devre dışı bırakabilirsiniz, tekrar açınca aynı aralık devreye girer.
+- Giriş ekranı da kurumsal tasarıma geçti.

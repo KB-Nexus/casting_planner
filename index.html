@@ -4856,6 +4856,600 @@
         box-shadow: none !important;
     }
 
+    /* ── Planlı Duruş modali (Kenan Metal kurumsal görünüm) ───────────
+       Kendi "pd-" sınıf alanını kullanır: confirm-box/confirm-btn-*
+       üzerindeki genel !important geçersiz kılmalarına takılmaz. */
+    .pd-overlay {
+        background: rgba(10, 32, 45, 0.62) !important;
+        backdrop-filter: blur(9px) !important;
+        padding: 20px;
+    }
+    .pd-modal {
+        background: #ffffff;
+        border-radius: 18px;
+        box-shadow: 0 30px 80px rgba(6, 30, 44, 0.45);
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 480px;
+        max-height: calc(100vh - 40px);
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+    }
+    .pd-head {
+        align-items: center;
+        background: linear-gradient(135deg, #0d4f73 0%, #0a3a56 100%);
+        color: #ffffff;
+        display: flex;
+        gap: 14px;
+        padding: 18px 22px;
+    }
+    .pd-logo {
+        align-items: center;
+        background: #ffffff;
+        border-radius: 12px;
+        display: flex;
+        flex-shrink: 0;
+        height: 46px;
+        justify-content: center;
+        width: 46px;
+    }
+    .pd-logo img { display: block; height: 34px; width: 34px; object-fit: contain; }
+    .pd-head-text h2 {
+        color: #ffffff;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 0.2px;
+        margin: 0;
+    }
+    .pd-head-text p {
+        color: rgba(255, 255, 255, 0.72);
+        font-size: 12px;
+        font-weight: 600;
+        margin: 3px 0 0;
+    }
+    .pd-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow-y: auto;
+        padding: 20px 22px 4px;
+    }
+    .pd-switch {
+        align-items: center;
+        background: #f1f6f9;
+        border: 1.5px solid #dbe6ed;
+        border-radius: 12px;
+        cursor: pointer;
+        display: flex;
+        gap: 12px;
+        margin: 0;
+        padding: 11px 13px;
+        text-align: left;
+        transition: background 0.15s, border-color 0.15s;
+        width: 100%;
+    }
+    .pd-switch:hover { border-color: #b9cbd7; }
+    .pd-switch-track {
+        background: #0d4f73;
+        border-radius: 999px;
+        flex-shrink: 0;
+        height: 24px;
+        padding: 3px;
+        position: relative;
+        transition: background 0.18s;
+        width: 44px;
+    }
+    .pd-switch-thumb {
+        background: #ffffff;
+        border-radius: 50%;
+        box-shadow: 0 1px 3px rgba(6, 30, 44, 0.35);
+        display: block;
+        height: 18px;
+        transform: translateX(20px);
+        transition: transform 0.18s;
+        width: 18px;
+    }
+    .pd-switch-text { display: flex; flex-direction: column; gap: 2px; }
+    .pd-switch-text strong { color: #141515; font-size: 13px; font-weight: 800; }
+    .pd-switch-text small { color: #8a9aa6; font-size: 11.5px; font-weight: 600; }
+    .pd-switch.is-off { background: #f7f8f9; border-color: #e3e7ea; }
+    .pd-switch.is-off .pd-switch-track { background: #c3ccd3; }
+    .pd-switch.is-off .pd-switch-thumb { transform: translateX(0); }
+    /* Pasifken alanlar okunur kalır ama "şu an uygulanmıyor" hissi verilir. */
+    .pd-body.is-passive .pd-field,
+    .pd-body.is-passive .pd-ovens,
+    .pd-body.is-passive .pd-hint { opacity: 0.55; }
+
+    .pd-hint {
+        background: #f1f6f9;
+        border-left: 3px solid #0d4f73;
+        border-radius: 0 8px 8px 0;
+        color: #3f5464;
+        font-size: 12.5px;
+        line-height: 1.55;
+        margin: 0;
+        padding: 10px 12px;
+    }
+    .pd-field { display: flex; flex-direction: column; gap: 6px; }
+    .pd-field label {
+        color: #141515;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+    }
+    .pd-input-row { align-items: center; display: flex; gap: 8px; }
+    /* Genel `button` kuralı (büyük harf, teal degrade, gölge, min-height)
+       bu panelin butonlarına da sızıyordu — burada sıfırlanıyor. */
+    .pd-btn,
+    .pd-dt-btn,
+    .pd-cal button,
+    .pd-switch {
+        background-image: none;
+        box-shadow: none;
+        letter-spacing: normal;
+        min-height: unset;
+        text-shadow: none;
+        text-transform: none;
+    }
+    /* Genel `button:hover` kuralı butonu 2px yukarı kaydırıyor. İmleç alt
+       kenardayken buton imlecin altından kaçıyor, hover kaybolup geri
+       geliyor ve kutu titriyordu. Bu panelde kaydırma yok. */
+    .pd-btn:hover, .pd-btn:active,
+    .pd-dt-btn:hover, .pd-dt-btn:active,
+    .pd-cal button:hover, .pd-cal button:active,
+    .pd-switch:hover, .pd-switch:active {
+        transform: none;
+    }
+
+    .pd-dt { flex: 1; min-width: 0; }
+    .pd-dt-btn {
+        align-items: center;
+        background: #ffffff;
+        border: 1.5px solid #d7e1e8;
+        border-radius: 10px;
+        color: #141515;
+        cursor: pointer;
+        display: flex;
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        gap: 10px;
+        justify-content: space-between;
+        margin: 0;
+        min-height: unset;
+        outline: none;
+        padding: 9px 11px;
+        text-align: left;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        width: 100%;
+    }
+    .pd-dt-btn:hover { background: #ffffff; border-color: #b9cbd7; }
+    .pd-dt-btn.is-open, .pd-dt-btn:focus-visible {
+        border-color: #0d4f73;
+        box-shadow: 0 0 0 3px rgba(13, 79, 115, 0.14);
+    }
+    .pd-dt-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pd-dt-btn.is-empty .pd-dt-text { color: #9aaab5; font-weight: 600; }
+    .pd-dt-icon { color: #0d4f73; display: flex; flex-shrink: 0; opacity: 0.8; }
+    .pd-dt-icon svg { height: 17px; width: 17px; }
+
+    /* Tarih-saat seçici: Chromium'un kendi datetime-local takvimi
+       biçimlendirilemiyor (mavi vurgular, dar sütunlar). Bu yüzden alanlar
+       gizli input + kendi takvimimizle çalışıyor. */
+    .pd-cal {
+        background: #ffffff;
+        border: 1px solid #e0e8ed;
+        border-radius: 14px;
+        box-shadow: 0 20px 48px rgba(6, 30, 44, 0.28);
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        position: fixed;
+        width: 296px;
+        z-index: 10001;
+    }
+    .pd-cal.visible { display: flex; }
+    .pd-cal-head {
+        align-items: center;
+        background: linear-gradient(135deg, #0d4f73 0%, #0a3a56 100%);
+        color: #ffffff;
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 12px;
+    }
+    .pd-cal-title { font-size: 13.5px; font-weight: 800; letter-spacing: 0.2px; }
+    .pd-cal-nav { display: flex; gap: 6px; }
+    .pd-cal-nav button {
+        background: rgba(255, 255, 255, 0.16);
+        border: 0;
+        border-radius: 8px;
+        color: #ffffff;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 800;
+        line-height: 1;
+        margin: 0;
+        min-height: unset;
+        padding: 6px 10px;
+        transition: background 0.15s;
+        width: auto;
+    }
+    .pd-cal-nav button:hover { background: rgba(255, 255, 255, 0.3); }
+    .pd-cal-grid { padding: 10px 12px 4px; }
+    .pd-cal-week, .pd-cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+    .pd-cal-week span {
+        color: #8a9aa6;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 4px 0;
+        text-align: center;
+        text-transform: uppercase;
+    }
+    .pd-cal-days button {
+        background: transparent;
+        border: 0;
+        border-radius: 9px;
+        color: #26353f;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        height: 34px;
+        margin: 0;
+        min-height: unset;
+        padding: 0;
+        transition: background 0.12s, color 0.12s;
+        width: 100%;
+    }
+    .pd-cal-days button:hover { background: #e8f1f6; }
+    .pd-cal-days button.is-muted { color: #c2ced6; font-weight: 600; }
+    .pd-cal-days button.is-weekend { color: #b3261e; }
+    .pd-cal-days button.is-muted.is-weekend { color: #e0b3af; }
+    .pd-cal-days button.is-today { box-shadow: inset 0 0 0 1.5px #0d4f73; }
+    .pd-cal-days button.is-selected,
+    .pd-cal-days button.is-selected:hover {
+        background: #0d4f73;
+        box-shadow: none;
+        color: #ffffff;
+    }
+    .pd-cal-time {
+        align-items: center;
+        border-top: 1px solid #eef3f6;
+        display: flex;
+        gap: 10px;
+        margin-top: 6px;
+        padding: 10px 12px;
+    }
+    .pd-cal-time label { color: #8a9aa6; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+    .pd-cal-time-box {
+        align-items: center;
+        background: #f4f8fa;
+        border: 1.5px solid #e0e8ed;
+        border-radius: 10px;
+        display: flex;
+        gap: 2px;
+        padding: 4px 8px;
+    }
+    .pd-cal-time-box input {
+        background: transparent;
+        border: 0;
+        color: #141515;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 800;
+        outline: none;
+        padding: 2px 0;
+        text-align: center;
+        width: 30px;
+        -moz-appearance: textfield;
+    }
+    .pd-cal-time-box input::-webkit-outer-spin-button,
+    .pd-cal-time-box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .pd-cal-time-box span { color: #0d4f73; font-size: 15px; font-weight: 800; }
+    .pd-cal-quick { display: flex; gap: 6px; margin-left: auto; }
+    .pd-cal-quick { gap: 4px; }
+    .pd-cal-quick button {
+        background: #eef3f6;
+        border: 0;
+        border-radius: 8px;
+        color: #0d4f73;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 800;
+        margin: 0;
+        min-height: unset;
+        padding: 6px 7px;
+        width: auto;
+    }
+    .pd-cal-quick button:hover { background: #dfe9ef; }
+    .pd-cal-foot {
+        background: #f7f9fb;
+        border-top: 1px solid #eef3f6;
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        padding: 9px 12px;
+    }
+    .pd-cal-foot button {
+        border: 0;
+        border-radius: 9px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 800;
+        margin: 0;
+        min-height: unset;
+        padding: 8px 16px;
+        width: auto;
+    }
+    .pd-cal-foot .pd-cal-today { background: #eef3f6; color: #4a5c68; }
+    .pd-cal-foot .pd-cal-today:hover { background: #e2e9ee; }
+    .pd-cal-foot .pd-cal-ok { background: #0d4f73; color: #ffffff; }
+    .pd-cal-foot .pd-cal-ok:hover { background: #0a3e5b; }
+    .pd-day {
+        background: #e8f1f6;
+        border-radius: 8px;
+        color: #0d4f73;
+        flex-shrink: 0;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.2px;
+        min-width: 86px;
+        padding: 8px 10px;
+        text-align: center;
+        white-space: nowrap;
+    }
+    .pd-day:empty { background: #f3f6f8; color: #9aaab5; }
+    .pd-day:empty::after { content: "—"; }
+    .pd-field-accent .pd-day { background: #0d4f73; color: #ffffff; }
+    .pd-field-accent .pd-day:empty { background: #f3f6f8; color: #9aaab5; }
+    .pd-ovens {
+        border-top: 1px dashed #dde6ec;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 14px;
+    }
+    .pd-section-title { display: flex; flex-direction: column; gap: 2px; }
+    .pd-section-title span {
+        color: #141515;
+        font-size: 12.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+    .pd-section-title small { color: #8a9aa6; font-size: 11.5px; font-weight: 600; }
+    #plannedDowntimeOvenInputs { display: flex; flex-direction: column; gap: 10px; }
+    .pd-oven-field {
+        background: #f8fafb;
+        border: 1px solid #e6edf2;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 12px;
+    }
+    .pd-oven-field label {
+        align-items: center;
+        color: #141515;
+        display: flex;
+        font-size: 12px;
+        font-weight: 700;
+        gap: 7px;
+    }
+    .pd-oven-badge {
+        background: #0d4f73;
+        border-radius: 6px;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 2px 7px;
+    }
+    .pd-oven-field label small { color: #8a9aa6; font-size: 11.5px; font-weight: 600; }
+    .pd-foot {
+        align-items: center;
+        background: #f7f9fb;
+        border-top: 1px solid #e6edf2;
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        margin-top: 16px;
+        padding: 14px 22px;
+    }
+    .pd-foot-right { display: flex; gap: 10px; }
+    .pd-btn {
+        border: 1px solid transparent;
+        flex: 0 0 auto;
+        min-height: unset;
+        margin: 0;
+        width: auto;
+        border-radius: 10px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 9px 18px;
+        transition: background 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+    .pd-btn-ghost { background: transparent; border-color: #e3c9c9; color: #b3261e; }
+    .pd-btn-ghost:hover { background: #fdf0ef; border-color: #d9b4b4; }
+    .pd-btn-soft { background: #eef2f5; color: #4a5c68; }
+    .pd-btn-soft:hover { background: #e2e9ee; }
+    .pd-btn-brand {
+        background: #0d4f73;
+        box-shadow: 0 3px 12px rgba(13, 79, 115, 0.3);
+        color: #ffffff;
+    }
+    .pd-cal-days button.is-today { box-shadow: inset 0 0 0 1.5px #0d4f73; }
+    .pd-cal-days button.is-selected { box-shadow: none; }
+    .pd-btn-brand:hover { background: #0a3e5b; box-shadow: 0 5px 16px rgba(13, 79, 115, 0.38); }
+
+    /* ── Giriş ekranı (Kenan Metal kurumsal görünüm) ──────────────── */
+    #loginOverlay {
+        align-items: center;
+        inset: 0;
+        justify-content: center;
+        overflow: hidden;
+        padding: 24px;
+        position: fixed;
+        z-index: 100000;
+    }
+    .login-backdrop {
+        background:
+            radial-gradient(circle at 22% 20%, rgba(28, 110, 156, 0.5), transparent 55%),
+            radial-gradient(circle at 80% 78%, rgba(13, 79, 115, 0.55), transparent 58%),
+            linear-gradient(140deg, #0b2f46 0%, #071e2c 100%);
+        inset: 0;
+        position: absolute;
+    }
+    /* Logodaki daire motifinden esinlenen, çok soluk bir zemin dokusu */
+    .login-backdrop::after {
+        background-image:
+            repeating-linear-gradient(90deg, rgba(255,255,255,0.028) 0 1px, transparent 1px 64px),
+            repeating-linear-gradient(0deg, rgba(255,255,255,0.028) 0 1px, transparent 1px 64px);
+        content: "";
+        inset: 0;
+        position: absolute;
+    }
+    #loginForm {
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 30px 80px rgba(3, 18, 28, 0.55);
+        display: flex;
+        flex-direction: column;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+        gap: 14px;
+        padding: 34px 32px 26px;
+        position: relative;
+        width: min(92vw, 372px);
+    }
+    .login-brand { text-align: center; }
+    .login-logo {
+        align-items: center;
+        background: #ffffff;
+        border: 1px solid #e3ecf1;
+        border-radius: 18px;
+        box-shadow: 0 8px 20px rgba(13, 79, 115, 0.14);
+        display: flex;
+        height: 68px;
+        justify-content: center;
+        margin: 0 auto 14px;
+        width: 68px;
+    }
+    .login-logo img { display: block; height: 46px; object-fit: contain; width: 46px; }
+    .login-eyebrow {
+        color: #0d4f73;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+    #loginForm h2 {
+        color: #141515;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: 0.2px;
+        margin: 6px 0 4px;
+    }
+    .login-brand p { color: #8a9aa6; font-size: 12.5px; font-weight: 600; margin: 0 0 4px; }
+    #loginError {
+        background: #fdf0ef;
+        border-left: 3px solid #b3261e;
+        border-radius: 0 8px 8px 0;
+        color: #b3261e;
+        font-size: 12.5px;
+        font-weight: 700;
+        line-height: 1.5;
+        padding: 10px 12px;
+    }
+    .login-field { display: flex; flex-direction: column; gap: 6px; }
+    .login-field label {
+        color: #141515;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+    }
+    #loginForm input[type="text"],
+    #loginForm input[type="password"] {
+        background: #ffffff;
+        border: 1.5px solid #d7e1e8;
+        border-radius: 10px;
+        box-sizing: border-box;
+        color: #141515;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        outline: none;
+        padding: 11px 13px;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        width: 100%;
+    }
+    #loginForm input[type="text"]:hover,
+    #loginForm input[type="password"]:hover { border-color: #b9cbd7; }
+    #loginForm input[type="text"]:focus,
+    #loginForm input[type="password"]:focus {
+        border-color: #0d4f73;
+        box-shadow: 0 0 0 3px rgba(13, 79, 115, 0.14);
+    }
+    #loginForm input::placeholder { color: #b6c3cc; font-weight: 600; }
+    .login-remember {
+        align-items: center;
+        color: #4a5c68;
+        cursor: pointer;
+        display: flex;
+        font-size: 13px;
+        font-weight: 700;
+        gap: 8px;
+        margin: 2px 0 4px;
+        user-select: none;
+    }
+    .login-remember input {
+        accent-color: #0d4f73;
+        cursor: pointer;
+        height: 16px;
+        margin: 0;
+        width: 16px;
+    }
+    #loginSubmitBtn {
+        background: #0d4f73;
+        background-image: none;
+        border: 0;
+        border-radius: 11px;
+        box-shadow: 0 4px 14px rgba(13, 79, 115, 0.32);
+        color: #ffffff;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+        margin: 0;
+        min-height: unset;
+        padding: 13px;
+        text-transform: none;
+        transition: background 0.15s, box-shadow 0.15s;
+        width: 100%;
+    }
+    #loginSubmitBtn:hover:not(:disabled) {
+        background: #0a3e5b;
+        box-shadow: 0 6px 18px rgba(13, 79, 115, 0.4);
+        transform: none;
+    }
+    #loginSubmitBtn:active { transform: none; }
+    #loginSubmitBtn:disabled { background: #7b98a9; box-shadow: none; cursor: default; }
+    .login-foot {
+        border-top: 1px solid #eef3f6;
+        color: #a6b4bd;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        margin-top: 4px;
+        padding-top: 14px;
+        text-align: center;
+    }
+
     /* Backup modal */
     #backupSelectModal {
         background: rgba(0,0,0,0.6) !important;
@@ -5125,20 +5719,30 @@
             document.body.classList.add('customer-window-mode');
         }
     </script>
-    <div id="loginOverlay" style="display:none;position:fixed;inset:0;z-index:100000;background:#0f172a;align-items:center;justify-content:center;">
-        <form id="loginForm" style="background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,0.35);padding:32px;width:min(90vw,360px);" onsubmit="return handleLoginSubmit(event)">
-            <div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#0f766e;text-transform:uppercase;margin-bottom:4px;">Kenan Metal</div>
-            <h2 style="margin:0 0 20px;font-size:20px;">Döküm Planlayıcı Girişi</h2>
-            <div id="loginError" style="display:none;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;margin-bottom:14px;"></div>
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:5px;">Kullanıcı adı</label>
-            <input id="loginUsername" type="text" required autofocus style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;font:inherit;margin-bottom:14px;box-sizing:border-box;">
-            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:5px;">Şifre</label>
-            <input id="loginPassword" type="password" required style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;font:inherit;margin-bottom:14px;box-sizing:border-box;">
-            <label style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#334155;margin-bottom:18px;cursor:pointer;">
-                <input id="loginRemember" type="checkbox" style="width:16px;height:16px;margin:0;">
+    <div id="loginOverlay" style="display:none;">
+        <div class="login-backdrop"></div>
+        <form id="loginForm" onsubmit="return handleLoginSubmit(event)">
+            <div class="login-brand">
+                <div class="login-logo"><img src="kenan-metal-logo.png" alt="Kenan Metal"></div>
+                <div class="login-eyebrow">Kenan Metal</div>
+                <h2>Döküm Planlayıcı</h2>
+                <p>Devam etmek için giriş yapın</p>
+            </div>
+            <div id="loginError" style="display:none;"></div>
+            <div class="login-field">
+                <label for="loginUsername">Kullanıcı adı</label>
+                <input id="loginUsername" type="text" required autofocus autocomplete="username" placeholder="Kullanıcı adınız">
+            </div>
+            <div class="login-field">
+                <label for="loginPassword">Şifre</label>
+                <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••">
+            </div>
+            <label class="login-remember">
+                <input id="loginRemember" type="checkbox">
                 Beni hatırla
             </label>
-            <button id="loginSubmitBtn" type="submit" style="width:100%;border:none;border-radius:8px;background:#0f766e;color:#fff;font-weight:800;padding:11px;font-size:14px;cursor:pointer;">Giriş Yap</button>
+            <button id="loginSubmitBtn" type="submit">Giriş Yap</button>
+            <div class="login-foot">Kenan Metal · Döküm Planlama Sistemi</div>
         </form>
     </div>
     <div id="backupSelectModal">
@@ -5341,30 +5945,70 @@
             </div>
         </div>
 
-        <div class="confirm-overlay" id="plannedDowntimeOverlay">
-            <div class="confirm-box" style="min-width:340px;max-width:460px;">
-                <p style="font-weight:800;margin:0;">Planlı Duruş</p>
-                <p style="margin:0;color:#475569;font-size:12px;line-height:1.5;">
-                    Belirli bir zaman aralığında hiç döküm yapılmayacaksa (ör. hafta sonu) buradan girin.
-                    Bu aralığa düşecek otomatik slotlar, çalışmanın yeniden başladığındaki ilk döküm saatine ötelenir.
-                </p>
-                <div style="display:flex;flex-direction:column;gap:4px;">
-                    <label for="plannedDowntimeStart" style="font-size:12px;font-weight:700;color:#334155;">Duruş başlangıcı</label>
-                    <input type="datetime-local" id="plannedDowntimeStart" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;">
-                </div>
-                <div style="display:flex;flex-direction:column;gap:4px;">
-                    <label for="plannedDowntimeEnd" style="font-size:12px;font-weight:700;color:#334155;">Çalışmanın başladığı an</label>
-                    <input type="datetime-local" id="plannedDowntimeEnd" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;">
-                </div>
-                <div id="plannedDowntimeOvenInputs" style="display:flex;flex-direction:column;gap:8px;"></div>
-                <div class="confirm-buttons" style="justify-content:space-between;">
-                    <button class="confirm-btn-no viewer-allowed" onclick="clearPlannedDowntime()" style="background:#fef2f2;color:#b91c1c;">Temizle</button>
-                    <div style="display:flex;gap:10px;">
-                        <button class="confirm-btn-no viewer-allowed" onclick="closePlannedDowntimePanel()">Vazgeç</button>
-                        <button class="confirm-btn-yes viewer-allowed" onclick="commitPlannedDowntimePanel()" style="background:#0f5f56;">Kaydet</button>
+        <div class="confirm-overlay pd-overlay" id="plannedDowntimeOverlay" onclick="if (event.target === this) closePlannedDowntimePanel()">
+            <div class="pd-modal">
+                <header class="pd-head">
+                    <div class="pd-logo"><img src="kenan-metal-logo.png" alt="Kenan Metal"></div>
+                    <div class="pd-head-text">
+                        <h2>Planlı Duruş</h2>
+                        <p>Hiç döküm yapılmayacak zaman aralığı</p>
+                    </div>
+                </header>
+                <div class="pd-body">
+                    <button type="button" class="pd-switch" id="plannedDowntimeToggle" role="switch" aria-checked="true" onclick="togglePlannedDowntimeActive()">
+                        <span class="pd-switch-track"><span class="pd-switch-thumb"></span></span>
+                        <span class="pd-switch-text">
+                            <strong id="plannedDowntimeToggleTitle">Planlı duruş etkin</strong>
+                            <small id="plannedDowntimeToggleHint">Aşağıdaki aralık plana uygulanıyor</small>
+                        </span>
+                    </button>
+                    <p class="pd-hint">
+                        Belirli bir zaman aralığında hiç döküm yapılmayacaksa (ör. hafta sonu) buradan girin.
+                        Bu aralığa düşecek otomatik slotlar, çalışmanın yeniden başladığındaki ilk döküm saatine ötelenir.
+                    </p>
+                    <div class="pd-field">
+                        <label for="plannedDowntimeStart">Duruş başlangıcı</label>
+                        <div class="pd-input-row">
+                            <div class="pd-dt">
+                                <input type="hidden" id="plannedDowntimeStart">
+                                <button type="button" class="pd-dt-btn" id="plannedDowntimeStartBtn" onclick="openPdCalendar('plannedDowntimeStart')">
+                                    <span class="pd-dt-text">Seçiniz</span>
+                                    <span class="pd-dt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span>
+                                </button>
+                            </div>
+                            <span class="pd-day" id="plannedDowntimeStartDay"></span>
+                        </div>
+                    </div>
+                    <div class="pd-field pd-field-accent">
+                        <label for="plannedDowntimeEnd">Çalışmanın başladığı an</label>
+                        <div class="pd-input-row">
+                            <div class="pd-dt">
+                                <input type="hidden" id="plannedDowntimeEnd">
+                                <button type="button" class="pd-dt-btn" id="plannedDowntimeEndBtn" onclick="openPdCalendar('plannedDowntimeEnd')">
+                                    <span class="pd-dt-text">Seçiniz</span>
+                                    <span class="pd-dt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span>
+                                </button>
+                            </div>
+                            <span class="pd-day" id="plannedDowntimeEndDay"></span>
+                        </div>
+                    </div>
+                    <div class="pd-ovens">
+                        <div class="pd-section-title">
+                            <span>Ocakların ilk dökümü</span>
+                            <small>Çalışmanın başladığı an yazıldığında otomatik dolar</small>
+                        </div>
+                        <div id="plannedDowntimeOvenInputs"></div>
                     </div>
                 </div>
+                <footer class="pd-foot">
+                    <button type="button" class="pd-btn pd-btn-ghost viewer-allowed" onclick="clearPlannedDowntime()">Temizle</button>
+                    <div class="pd-foot-right">
+                        <button type="button" class="pd-btn pd-btn-soft viewer-allowed" onclick="closePlannedDowntimePanel()">Vazgeç</button>
+                        <button type="button" class="pd-btn pd-btn-brand viewer-allowed" onclick="commitPlannedDowntimePanel()">Kaydet</button>
+                    </div>
+                </footer>
             </div>
+            <div class="pd-cal" id="pdCalendar" role="dialog" aria-label="Tarih ve saat seç"></div>
         </div>
 
         <div class="warning-overlay" id="customerCodeWarningOverlay" onclick="if (event.target === this) closeCustomerCodeMissingWarning()">
@@ -6545,7 +7189,8 @@
                     plannedDowntime = {
                         start: saved.start,
                         end: saved.end,
-                        resumeTimes: (saved.resumeTimes && typeof saved.resumeTimes === "object") ? saved.resumeTimes : {}
+                        resumeTimes: (saved.resumeTimes && typeof saved.resumeTimes === "object") ? saved.resumeTimes : {},
+                        enabled: saved.enabled !== false
                     };
                 } else {
                     plannedDowntime = null;
@@ -6567,7 +7212,7 @@
         // CASTING_INTERVAL ile zincirlenmeye devam eder (çağıran yer
         // ovenLastTime[oven]'ı döndürülen zamanla güncellemeli).
         function applyPlannedDowntimeShift(ovenIndex, time) {
-            if (!plannedDowntime) return time;
+            if (!isPlannedDowntimeActive()) return time;
             const start = new Date(plannedDowntime.start).getTime();
             const end = new Date(plannedDowntime.end).getTime();
             const t = time.getTime();
@@ -6587,14 +7232,330 @@
             if (!btn) return;
             if (plannedDowntime) {
                 const fmt = d => new Date(d).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-                btn.textContent = `⏸️ Planlı Duruş: ${fmt(plannedDowntime.start)} → ${fmt(plannedDowntime.end)}`;
-                btn.style.background = "#fef3c7";
-                btn.style.borderColor = "#f59e0b";
+                const range = `${fmt(plannedDowntime.start)} → ${fmt(plannedDowntime.end)}`;
+                const active = isPlannedDowntimeActive();
+                btn.textContent = active ? `⏸️ Planlı Duruş: ${range}` : `⏸️ Planlı Duruş (kapalı): ${range}`;
+                btn.style.background = active ? "#fef3c7" : "#f1f5f9";
+                btn.style.borderColor = active ? "#f59e0b" : "#cbd5e1";
             } else {
                 btn.textContent = "⏸️ Planlı Duruş";
                 btn.style.background = "#f8fafc";
                 btn.style.borderColor = "#cbd5e1";
             }
+        }
+
+        // ==================== PLANLI DURUŞ: TARİH-SAAT SEÇİCİ ====================
+        // Chromium'un yerleşik datetime-local takvimi biçimlendirilemiyor
+        // (kendi mavi vurguları, sıkışık sütunları). Alanlar artık gizli bir
+        // input'ta "YYYY-AA-GGTss:dd" değeri tutuyor; kullanıcı ise markaya
+        // uygun bu takvimden seçiyor. Gizli input'un .value'su eski biçimle
+        // birebir aynı olduğundan kaydetme/okuma mantığı değişmedi.
+        const PD_MONTH_NAMES = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+            "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+        const PD_WEEKDAY_SHORT = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pa"];
+        let pdCalendarFieldId = null;
+        let pdCalendarViewDate = null;
+
+        function parsePdDateTimeValue(value) {
+            if (!value) return null;
+            const date = new Date(value);
+            return isNaN(date.getTime()) ? null : date;
+        }
+
+        function formatPdDateTimeText(value) {
+            const date = parsePdDateTimeValue(value);
+            if (!date) return "";
+            const pad = n => String(n).padStart(2, "0");
+            return `${pad(date.getDate())} ${PD_MONTH_NAMES[date.getMonth()]} ${date.getFullYear()} · ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        }
+
+        function setPdDateTimeValue(fieldId, value) {
+            const input = document.getElementById(fieldId);
+            if (!input) return;
+            input.value = value || "";
+            const button = document.getElementById(`${fieldId}Btn`);
+            if (!button) return;
+            const text = formatPdDateTimeText(input.value);
+            button.classList.toggle("is-empty", !text);
+            const textEl = button.querySelector(".pd-dt-text");
+            if (textEl) textEl.textContent = text || "Seçiniz";
+        }
+
+        // Seçim sonrası ilgili alanın kendi davranışını tetikler (gün etiketi,
+        // "çalışmanın başladığı an" için ocakların otomatik dolması).
+        function handlePdDateTimeChange(fieldId) {
+            if (fieldId === "plannedDowntimeEnd") {
+                handlePlannedDowntimeEndInput();
+                return;
+            }
+            if (fieldId === "plannedDowntimeStart") {
+                handlePlannedDowntimeStartInput();
+                return;
+            }
+            const match = /^plannedDowntimeResume(\d+)$/.exec(fieldId);
+            if (match) handlePlannedDowntimeResumeInput(Number(match[1]));
+        }
+
+        function positionPdCalendar() {
+            const calendar = document.getElementById("pdCalendar");
+            const button = pdCalendarFieldId && document.getElementById(`${pdCalendarFieldId}Btn`);
+            if (!calendar || !button) return;
+            const rect = button.getBoundingClientRect();
+            const height = calendar.offsetHeight || 340;
+            const width = calendar.offsetWidth || 296;
+            // Aşağıda yer yoksa alanın üstünde açılır; ekran dışına taşmaz.
+            const top = rect.bottom + 8 + height > window.innerHeight
+                ? Math.max(8, rect.top - 8 - height)
+                : rect.bottom + 8;
+            const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+            calendar.style.top = `${top}px`;
+            calendar.style.left = `${left}px`;
+        }
+
+        function renderPdCalendar() {
+            const calendar = document.getElementById("pdCalendar");
+            if (!calendar || !pdCalendarFieldId) return;
+            const selected = parsePdDateTimeValue((document.getElementById(pdCalendarFieldId) || {}).value);
+            const view = pdCalendarViewDate || selected || new Date();
+            const year = view.getFullYear();
+            const month = view.getMonth();
+            const today = new Date();
+            const pad = n => String(n).padStart(2, "0");
+
+            // Pazartesi ile başlayan 6 haftalık ızgara
+            const firstOfMonth = new Date(year, month, 1);
+            const leading = (firstOfMonth.getDay() + 6) % 7;
+            const gridStart = new Date(year, month, 1 - leading);
+
+            let daysHtml = "";
+            for (let i = 0; i < 42; i++) {
+                const day = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+                const classes = ["pd-cal-day"];
+                if (day.getMonth() !== month) classes.push("is-muted");
+                const weekday = day.getDay();
+                if (weekday === 0 || weekday === 6) classes.push("is-weekend");
+                if (day.toDateString() === today.toDateString()) classes.push("is-today");
+                if (selected && day.toDateString() === selected.toDateString()) classes.push("is-selected");
+                daysHtml += `<button type="button" class="${classes.join(" ")}" onclick="pickPdCalendarDay(${day.getFullYear()}, ${day.getMonth()}, ${day.getDate()})">${day.getDate()}</button>`;
+            }
+
+            const hour = selected ? pad(selected.getHours()) : "08";
+            const minute = selected ? pad(selected.getMinutes()) : "00";
+            calendar.innerHTML = `
+                <div class="pd-cal-head">
+                    <span class="pd-cal-title">${PD_MONTH_NAMES[month]} ${year}</span>
+                    <span class="pd-cal-nav">
+                        <button type="button" title="Önceki ay" onclick="shiftPdCalendarMonth(-1)">‹</button>
+                        <button type="button" title="Sonraki ay" onclick="shiftPdCalendarMonth(1)">›</button>
+                    </span>
+                </div>
+                <div class="pd-cal-grid">
+                    <div class="pd-cal-week">${PD_WEEKDAY_SHORT.map(d => `<span>${d}</span>`).join("")}</div>
+                    <div class="pd-cal-days">${daysHtml}</div>
+                </div>
+                <div class="pd-cal-time">
+                    <label>Saat</label>
+                    <span class="pd-cal-time-box">
+                        <input type="number" id="pdCalendarHour" min="0" max="23" value="${hour}" onfocus="this.select()" oninput="applyPdCalendarTime()">
+                        <span>:</span>
+                        <input type="number" id="pdCalendarMinute" min="0" max="59" value="${minute}" onfocus="this.select()" oninput="applyPdCalendarTime()">
+                    </span>
+                    <span class="pd-cal-quick">
+                        <button type="button" onclick="setPdCalendarTime(8, 0)">08:00</button>
+                        <button type="button" onclick="setPdCalendarTime(12, 0)">12:00</button>
+                        <button type="button" onclick="setPdCalendarTime(16, 0)">16:00</button>
+                    </span>
+                </div>
+                <div class="pd-cal-foot">
+                    <button type="button" class="pd-cal-today" onclick="pickPdCalendarToday()">Bugün</button>
+                    <button type="button" class="pd-cal-ok" onclick="closePdCalendar()">Tamam</button>
+                </div>
+            `;
+            positionPdCalendar();
+        }
+
+        function readPdCalendarTime() {
+            const hourEl = document.getElementById("pdCalendarHour");
+            const minuteEl = document.getElementById("pdCalendarMinute");
+            const hour = Math.min(23, Math.max(0, parseInt(hourEl && hourEl.value, 10) || 0));
+            const minute = Math.min(59, Math.max(0, parseInt(minuteEl && minuteEl.value, 10) || 0));
+            return { hour, minute };
+        }
+
+        function commitPdCalendarValue(date) {
+            if (!pdCalendarFieldId) return;
+            setPdDateTimeValue(pdCalendarFieldId, toDateTimeLocalValue(date));
+            handlePdDateTimeChange(pdCalendarFieldId);
+        }
+
+        function pickPdCalendarDay(year, month, day) {
+            const { hour, minute } = readPdCalendarTime();
+            pdCalendarViewDate = new Date(year, month, 1);
+            commitPdCalendarValue(new Date(year, month, day, hour, minute, 0, 0));
+            renderPdCalendar();
+        }
+
+        function applyPdCalendarTime() {
+            const current = parsePdDateTimeValue((document.getElementById(pdCalendarFieldId) || {}).value) || new Date();
+            const { hour, minute } = readPdCalendarTime();
+            const next = new Date(current.getFullYear(), current.getMonth(), current.getDate(), hour, minute, 0, 0);
+            commitPdCalendarValue(next);
+        }
+
+        function setPdCalendarTime(hour, minute) {
+            const hourEl = document.getElementById("pdCalendarHour");
+            const minuteEl = document.getElementById("pdCalendarMinute");
+            if (hourEl) hourEl.value = String(hour).padStart(2, "0");
+            if (minuteEl) minuteEl.value = String(minute).padStart(2, "0");
+            applyPdCalendarTime();
+        }
+
+        function pickPdCalendarToday() {
+            const now = new Date();
+            const { hour, minute } = readPdCalendarTime();
+            pdCalendarViewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            commitPdCalendarValue(new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0, 0));
+            renderPdCalendar();
+        }
+
+        function shiftPdCalendarMonth(delta) {
+            const base = pdCalendarViewDate
+                || parsePdDateTimeValue((document.getElementById(pdCalendarFieldId) || {}).value)
+                || new Date();
+            pdCalendarViewDate = new Date(base.getFullYear(), base.getMonth() + delta, 1);
+            renderPdCalendar();
+        }
+
+        function openPdCalendar(fieldId) {
+            const calendar = document.getElementById("pdCalendar");
+            if (!calendar) return;
+            if (pdCalendarFieldId === fieldId && calendar.classList.contains("visible")) {
+                closePdCalendar();
+                return;
+            }
+            document.querySelectorAll(".pd-dt-btn.is-open").forEach(el => el.classList.remove("is-open"));
+            pdCalendarFieldId = fieldId;
+            const selected = parsePdDateTimeValue((document.getElementById(fieldId) || {}).value);
+            pdCalendarViewDate = selected ? new Date(selected.getFullYear(), selected.getMonth(), 1) : null;
+            const button = document.getElementById(`${fieldId}Btn`);
+            if (button) button.classList.add("is-open");
+            calendar.classList.add("visible");
+            renderPdCalendar();
+        }
+
+        function closePdCalendar() {
+            const calendar = document.getElementById("pdCalendar");
+            if (calendar) calendar.classList.remove("visible");
+            document.querySelectorAll(".pd-dt-btn.is-open").forEach(el => el.classList.remove("is-open"));
+            pdCalendarFieldId = null;
+        }
+
+        // Takvim sabit konumlandığından, panel içeriği kaydırılınca alanla
+        // birlikte hareket etmesi için yeniden konumlandırılır.
+        document.addEventListener("scroll", () => {
+            if (pdCalendarFieldId) positionPdCalendar();
+        }, true);
+        window.addEventListener("resize", () => {
+            if (pdCalendarFieldId) positionPdCalendar();
+        });
+        document.addEventListener("mousedown", event => {
+            if (!pdCalendarFieldId) return;
+            if (event.target.closest("#pdCalendar") || event.target.closest(".pd-dt-btn")) return;
+            closePdCalendar();
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && pdCalendarFieldId) closePdCalendar();
+        });
+
+        // Planlı duruş panelindeki tarih alanlarının yanında günü (Pazartesi,
+        // Salı, ...) gösteriyoruz: datetime-local kutusu günü yazmıyor,
+        // kullanıcı da "27.09.2026 hangi güne denk geliyor?" diye ayrıca
+        // takvime bakmak zorunda kalıyordu.
+        function formatPlannedDowntimeDayLabel(value) {
+            if (!value) return "";
+            const date = new Date(value);
+            if (isNaN(date.getTime())) return "";
+            return date.toLocaleDateString("tr-TR", { weekday: "long" });
+        }
+
+        function setPlannedDowntimeDayLabel(elementId, value) {
+            const el = document.getElementById(elementId);
+            if (el) el.textContent = formatPlannedDowntimeDayLabel(value);
+        }
+
+        function refreshPlannedDowntimeDayLabels() {
+            const startInput = document.getElementById("plannedDowntimeStart");
+            const endInput = document.getElementById("plannedDowntimeEnd");
+            setPlannedDowntimeDayLabel("plannedDowntimeStartDay", startInput && startInput.value);
+            setPlannedDowntimeDayLabel("plannedDowntimeEndDay", endInput && endInput.value);
+            getActiveOvens().forEach(ovenIndex => {
+                const input = document.getElementById(`plannedDowntimeResume${ovenIndex}`);
+                setPlannedDowntimeDayLabel(`plannedDowntimeResumeDay${ovenIndex}`, input && input.value);
+            });
+        }
+
+        function handlePlannedDowntimeStartInput() {
+            refreshPlannedDowntimeDayLabels();
+        }
+
+        function handlePlannedDowntimeResumeInput(ovenIndex) {
+            setPlannedDowntimeDayLabel(
+                `plannedDowntimeResumeDay${ovenIndex}`,
+                (document.getElementById(`plannedDowntimeResume${ovenIndex}`) || {}).value
+            );
+        }
+
+        // "Çalışmanın başladığı an" yazıldığında ocakların ilk döküm saatleri de
+        // aynı değerle dolar — pratikte üçü de çalışmanın başladığı ana eşit
+        // oluyor, kullanıcı aynı tarihi dört kez yazmak zorunda kalıyordu.
+        // Kullanıcının elle farklılaştırdığı bir ocak varsa ona dokunulmaz:
+        // yalnızca boş olan ya da hâlâ ÖNCEKİ "çalışma başlangıcı" değerini
+        // taşıyan (yani otomatik dolmuş) kutular güncellenir.
+        let plannedDowntimeLastEndValue = "";
+        function handlePlannedDowntimeEndInput() {
+            const endInput = document.getElementById("plannedDowntimeEnd");
+            const endValue = endInput ? endInput.value : "";
+            getActiveOvens().forEach(ovenIndex => {
+                const input = document.getElementById(`plannedDowntimeResume${ovenIndex}`);
+                if (!input) return;
+                if (!input.value || input.value === plannedDowntimeLastEndValue) {
+                    setPdDateTimeValue(`plannedDowntimeResume${ovenIndex}`, endValue);
+                }
+            });
+            plannedDowntimeLastEndValue = endValue;
+            refreshPlannedDowntimeDayLabels();
+        }
+
+        // Planlı duruş kaydı silinmeden geçici olarak devre dışı bırakılabilir:
+        // hafta sonu duruşu aynı saatlerle tekrar edeceği için, her seferinde
+        // baştan girmek yerine anahtarla kapatıp açmak yeterli.
+        let plannedDowntimePanelActive = true;
+
+        function isPlannedDowntimeActive() {
+            return Boolean(plannedDowntime) && plannedDowntime.enabled !== false;
+        }
+
+        function renderPlannedDowntimeToggle() {
+            const toggle = document.getElementById("plannedDowntimeToggle");
+            const title = document.getElementById("plannedDowntimeToggleTitle");
+            const hint = document.getElementById("plannedDowntimeToggleHint");
+            const body = document.querySelector("#plannedDowntimeOverlay .pd-body");
+            if (toggle) {
+                toggle.classList.toggle("is-off", !plannedDowntimePanelActive);
+                toggle.setAttribute("aria-checked", plannedDowntimePanelActive ? "true" : "false");
+            }
+            if (title) title.textContent = plannedDowntimePanelActive ? "Planlı duruş etkin" : "Planlı duruş kapalı";
+            if (hint) {
+                hint.textContent = plannedDowntimePanelActive
+                    ? "Aşağıdaki aralık plana uygulanıyor"
+                    : "Aralık kayıtlı kalır, plana uygulanmaz";
+            }
+            if (body) body.classList.toggle("is-passive", !plannedDowntimePanelActive);
+        }
+
+        function togglePlannedDowntimeActive() {
+            plannedDowntimePanelActive = !plannedDowntimePanelActive;
+            renderPlannedDowntimeToggle();
         }
 
         function openPlannedDowntimePanel() {
@@ -6605,25 +7566,47 @@
 
             const now = new Date();
             now.setSeconds(0, 0);
-            startInput.value = toDateTimeLocalValue(plannedDowntime ? new Date(plannedDowntime.start) : now);
-            endInput.value = toDateTimeLocalValue(plannedDowntime ? new Date(plannedDowntime.end) : new Date(now.getTime() + 24 * 3600000));
+            setPdDateTimeValue("plannedDowntimeStart", toDateTimeLocalValue(plannedDowntime ? new Date(plannedDowntime.start) : now));
+            setPdDateTimeValue("plannedDowntimeEnd", toDateTimeLocalValue(plannedDowntime ? new Date(plannedDowntime.end) : new Date(now.getTime() + 24 * 3600000)));
+            plannedDowntimeLastEndValue = endInput.value;
+            plannedDowntimePanelActive = plannedDowntime ? plannedDowntime.enabled !== false : true;
+            renderPlannedDowntimeToggle();
 
             const activeOvens = getActiveOvens();
             ovenContainer.innerHTML = activeOvens.map(ovenIndex => {
                 const resumeRaw = plannedDowntime && plannedDowntime.resumeTimes && plannedDowntime.resumeTimes[ovenIndex];
-                const value = resumeRaw ? toDateTimeLocalValue(new Date(resumeRaw)) : "";
+                const value = resumeRaw ? toDateTimeLocalValue(new Date(resumeRaw)) : endInput.value;
                 return `
-                    <div style="display:flex;flex-direction:column;gap:4px;">
-                        <label for="plannedDowntimeResume${ovenIndex}" style="font-size:12px;font-weight:700;color:#334155;">Ocak ${ovenIndex + 1} — çalışma başladıktan sonraki ilk döküm</label>
-                        <input type="datetime-local" id="plannedDowntimeResume${ovenIndex}" value="${value}" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;">
+                    <div class="pd-oven-field">
+                        <label for="plannedDowntimeResume${ovenIndex}">
+                            <span class="pd-oven-badge">Ocak ${ovenIndex + 1}</span>
+                            <small>çalışma başladıktan sonraki ilk döküm</small>
+                        </label>
+                        <div class="pd-input-row">
+                            <div class="pd-dt">
+                                <input type="hidden" id="plannedDowntimeResume${ovenIndex}" value="${value}">
+                                <button type="button" class="pd-dt-btn" id="plannedDowntimeResume${ovenIndex}Btn" onclick="openPdCalendar('plannedDowntimeResume${ovenIndex}')">
+                                    <span class="pd-dt-text">Seçiniz</span>
+                                    <span class="pd-dt-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span>
+                                </button>
+                            </div>
+                            <span class="pd-day" id="plannedDowntimeResumeDay${ovenIndex}"></span>
+                        </div>
                     </div>
                 `;
             }).join("");
 
+            activeOvens.forEach(ovenIndex => {
+                const fieldId = `plannedDowntimeResume${ovenIndex}`;
+                setPdDateTimeValue(fieldId, (document.getElementById(fieldId) || {}).value);
+            });
+            refreshPlannedDowntimeDayLabels();
+            closePdCalendar();
             document.getElementById("plannedDowntimeOverlay").classList.add("visible");
         }
 
         function closePlannedDowntimePanel() {
+            closePdCalendar();
             const overlay = document.getElementById("plannedDowntimeOverlay");
             if (overlay) overlay.classList.remove("visible");
         }
@@ -6653,12 +7636,22 @@
                 }
             });
 
-            plannedDowntime = { start: start.toISOString(), end: end.toISOString(), resumeTimes };
+            plannedDowntime = {
+                start: start.toISOString(),
+                end: end.toISOString(),
+                resumeTimes,
+                enabled: plannedDowntimePanelActive
+            };
             savePlannedDowntime();
             updatePlannedDowntimeButton();
             closePlannedDowntimePanel();
             generatePlan();
-            showAlert("Planlı duruş kaydedildi.", "success");
+            showAlert(
+                plannedDowntimePanelActive
+                    ? "Planlı duruş kaydedildi."
+                    : "Planlı duruş kaydedildi (şu an kapalı).",
+                "success"
+            );
         }
 
         function confirmToggleOven(ovenIndex) {
