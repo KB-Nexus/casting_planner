@@ -5341,17 +5341,6 @@
             </div>
         </div>
 
-        <div class="confirm-overlay" id="whatsappOverlay">
-            <div class="confirm-box" style="align-items:center;text-align:center;min-width:320px;">
-                <p id="whatsappOverlayTitle" style="font-weight:800;margin:0 0 4px;"></p>
-                <p id="whatsappStatusMessage" style="margin:0 0 12px;color:#475569;font-size:13px;"></p>
-                <img id="whatsappQrImage" alt="WhatsApp QR kod" style="display:none;width:220px;height:220px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:12px;">
-                <div class="confirm-buttons">
-                    <button class="confirm-btn-no viewer-allowed" onclick="closeWhatsappOverlay()">Kapat</button>
-                </div>
-            </div>
-        </div>
-
         <div class="confirm-overlay" id="plannedDowntimeOverlay">
             <div class="confirm-box" style="min-width:340px;max-width:460px;">
                 <p style="font-weight:800;margin:0;">Planlı Duruş</p>
@@ -5433,9 +5422,6 @@
                     <button type="button" class="viewer-allowed" onclick="createPlanOnlyReport()">🧾 Plan Çıktısı</button>
                     <button type="button" class="viewer-allowed" onclick="copyPlanShareText()">📋 Planı Kopyala</button>
                     <button type="button" class="viewer-allowed" onclick="createPdfReport()">📄 PDF Oluştur</button>
-                    <button type="button" class="viewer-allowed" onclick="exportExcel()">📊 Excel Aktar</button>
-                    <button type="button" class="viewer-allowed" onclick="openLatestWhatsappPdf('loading-program')">💬 Sipariş Hattı PDF</button>
-                    <button type="button" class="viewer-allowed" onclick="openLatestWhatsappPdf('stock-list')">💬 Stok Listesi PDF</button>
                     <button type="button" onclick="openCustomersView()" class="open-customer-drawer-btn viewer-allowed" style="margin-left:auto;">📋 Müşteriler</button>
                 </div>
 
@@ -10391,6 +10377,35 @@
                 }
             });
 
+            // Aynı slota birden fazla KM siparişi bağlanmışsa (ör. satır KM'ye
+            // çevrilip geri alındığında ya da bulut/başka pencere senkronunda
+            // ikinci bir KM satırı oluştuğunda) aşağıdaki döngü hepsini sırayla
+            // uygular ve DİZİDEKİ SONUNCU sipariş casting.diameter'ı belirler.
+            // Plan tablosu ise İLK siparişi gösterir (updatePlanTable ->
+            // pendingOrders.find). Bu yüzden ekranda 254mm görünen bir KM satırı
+            // çıktıda eski/ikinci siparişin çapıyla (ör. 127mm) yazılıyor,
+            // kullanıcının çap değişiklikleri ilk siparişe gittiği için de
+            // çıktıya hiç yansımıyordu. Satır silinip yeniden eklendiğinde
+            // (clearKmSlot slottaki tüm siparişleri temizler) sorun kendiliğinden
+            // kayboluyordu. Fazlalık KM siparişlerini burada ayıklıyoruz:
+            // ekranın bağlı olduğu ilk sipariş tek gerçek kaynak olarak kalır.
+            const seenKmOrderSlots = new Set();
+            const duplicateKmOrderIds = new Set();
+            pendingOrders.forEach(order => {
+                if (!isKmOrder(order) || !Number.isInteger(order.assignedSlot)) {
+                    return;
+                }
+                if (seenKmOrderSlots.has(order.assignedSlot)) {
+                    duplicateKmOrderIds.add(order.id);
+                    return;
+                }
+                seenKmOrderSlots.add(order.assignedSlot);
+            });
+            if (duplicateKmOrderIds.size > 0) {
+                pendingOrders = pendingOrders.filter(order => !duplicateKmOrderIds.has(order.id));
+                pendingOrdersChanged = true;
+            }
+
             // manualKmSlots'taki (aşağıda asıl uygulanacak olan) çap tercihini
             // burada önceden bir haritaya çıkarıyoruz ki hemen aşağıdaki
             // varsayılan kalite/analiz ataması DAHA İLK SEFERDE doğru çapı
@@ -11408,7 +11423,7 @@
         function getCastingColorKey(casting) {
             if (!casting) return "__empty__";
             if (casting.type === "own") {
-                const defaultAnalysis = (kmAnalysisByDiameter[String(casting.diameter)] || "").trim();
+                const defaultAnalysis = (kmAnalysisByDiameter[String(getEffectiveCastingDiameter(casting))] || "").trim();
                 const castingAnalysis = (casting.analysis || "").trim();
                 const isDefault = !castingAnalysis || castingAnalysis === defaultAnalysis;
                 if (isDefault) return `__km__${casting.diameter}`;
@@ -11472,9 +11487,28 @@
             return colorIndices;
         }
 
+        // Plan ekranında bir KM satırının çapı, o slota atanmış KM siparişinden
+        // okunur (buildCustomerDiameterEditor -> order.diameter). Rapor/çıktı
+        // yolları ise casting.diameter kullanıyordu. Plan yeniden üretilirken
+        // eski bir manualKmSlots tercihi casting.diameter'ı ezdiğinde ekranda
+        // 254mm görünen satır çıktıda eski çapla (ör. 127mm) yazılıyordu.
+        // Çıktılar da ekranla aynı kaynağı kullansın.
+        function getEffectiveCastingDiameter(casting) {
+            if (!casting) return "";
+            if (casting.type === "own") {
+                const order = pendingOrders.find(item =>
+                    item.assignedSlot === casting.slotNumber && isKmOrder(item)
+                );
+                if (order && diameters[String(order.diameter)]) {
+                    return String(order.diameter);
+                }
+            }
+            return casting.diameter;
+        }
+
         function isKmAnalysisDefault(casting) {
             if (!casting || casting.type !== "own") return true;
-            const defaultAnalysis = (kmAnalysisByDiameter[String(casting.diameter)] || "").trim();
+            const defaultAnalysis = (kmAnalysisByDiameter[String(getEffectiveCastingDiameter(casting))] || "").trim();
             const castingAnalysis = (casting.analysis || "").trim();
             return !castingAnalysis || castingAnalysis === defaultAnalysis;
         }
@@ -11486,7 +11520,7 @@
                     const colorIndex = getCustomerColorIndex("KM", casting.quality || "", casting.analysis || "");
                     return `km km-custom c${colorIndex}`;
                 }
-                return String(casting.diameter) === "254" ? "km km-254" : "km";
+                return String(getEffectiveCastingDiameter(casting)) === "254" ? "km km-254" : "km";
             }
             const colorIndex = getReportCustomerColorIndex(casting);
             return colorIndex === null ? "customer" : `customer c${colorIndex}`;
@@ -11498,7 +11532,7 @@
                     const colorIndex = getCustomerColorIndex("KM", casting.quality || "", casting.analysis || "");
                     return REPORT_COLOR_PALETTE[colorIndex % REPORT_COLOR_PALETTE.length];
                 }
-                return String(casting.diameter) === "254"
+                return String(getEffectiveCastingDiameter(casting)) === "254"
                     ? { bg: "#9fd4f3", fg: "#050505" }
                     : { bg: "#12bfe3", fg: "#050505" };
             }
@@ -12729,7 +12763,7 @@
                 });
                 const reportDiameter = casting.type === "customer" && !casting.customer
                     ? "-"
-                    : casting.diameter;
+                    : getEffectiveCastingDiameter(casting);
                 const isKm = casting.type === "own";
                 const customerValue = showCustomerName
                     ? (isKm ? "KENAN METAL" : (casting.customer || ""))
@@ -13056,7 +13090,7 @@
                 const colorIndex = reportColorIndices[index];
                 let rowClass;
                 if (casting.type === "own" && isKmAnalysisDefault(casting)) {
-                    rowClass = String(casting.diameter) === "254" ? "km km-254" : "km";
+                    rowClass = String(getEffectiveCastingDiameter(casting)) === "254" ? "km km-254" : "km";
                 } else {
                     rowClass = `c${colorIndex}`;
                 }
@@ -14091,7 +14125,7 @@
                     const casting = reportCastings[index];
                     let rowClass;
                     if (casting.type === "own" && isKmAnalysisDefault(casting)) {
-                        rowClass = String(casting.diameter) === "254" ? "km km-254" : "km";
+                        rowClass = String(getEffectiveCastingDiameter(casting)) === "254" ? "km km-254" : "km";
                     } else {
                         rowClass = `c${pdfColorIndices[index]}`;
                     }
@@ -14314,19 +14348,6 @@
             reportWindow.document.write(createReportHtml());
             reportWindow.document.close();
             reportWindow.focus();
-        }
-
-        function exportExcel() {
-            const header = getReportHeaders();
-            const csvRows = [header, ...buildReportRows(undefined, { includeDateTime: true })]
-                .map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(";"))
-                .join("\n");
-            const blob = new Blob(["\ufeff" + csvRows], { type: "text/csv;charset=utf-8;" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = "dokum-plani.csv";
-            link.click();
-            URL.revokeObjectURL(link.href);
         }
 
         function printPlan() {
@@ -15269,110 +15290,6 @@
                 return;
             }
             openCustomerDrawer();
-        }
-
-        const WHATSAPP_STATUS_MESSAGES = {
-            connecting: "WhatsApp'a bağlanılıyor…",
-            qr: "Telefonunuzdaki WhatsApp'tan bu kodu okutun.",
-            loading: "WhatsApp yükleniyor…",
-            retrying: "Bağlantı takıldı, tekrar deneniyor…",
-            ready: "Bağlandı, grup aranıyor…",
-            searching: "Grup aranıyor…",
-            downloading: "Son PDF indiriliyor…",
-        };
-
-        const WHATSAPP_PDF_KINDS = {
-            "loading-program": {
-                title: "Dökümhane Sipariş Hattı",
-                call: () => window.whatsappStore.openLatestPdf(),
-                groupNotFoundMessage: '"Dökümhane sipariş hattı" grubu bulunamadı. Grup adının doğru olduğundan ve bu WhatsApp hesabının grupta olduğundan emin olun.',
-                pdfNotFoundMessage: "Grupta son mesajlar arasında bir yükleme programı PDF'i bulunamadı.",
-                missingSuffix: " yükleme programı bulunamadı.",
-            },
-            "stock-list": {
-                title: "Dökümhane Sevkiyat",
-                call: () => window.whatsappStore.openLatestStockPdf(),
-                groupNotFoundMessage: '"Dökümhane Sevkiyat" grubu bulunamadı. Grup adının doğru olduğundan ve bu WhatsApp hesabının grupta olduğundan emin olun.',
-                pdfNotFoundMessage: "Grupta son mesajlar arasında bir stok listesi PDF'i bulunamadı.",
-                missingSuffix: " bulunamadı.",
-            },
-        };
-
-        function showWhatsappOverlay(title) {
-            const overlay = document.getElementById("whatsappOverlay");
-            const titleEl = document.getElementById("whatsappOverlayTitle");
-            if (titleEl) titleEl.textContent = title || "";
-            if (overlay) overlay.classList.add("visible");
-        }
-
-        function closeWhatsappOverlay() {
-            const overlay = document.getElementById("whatsappOverlay");
-            if (overlay) overlay.classList.remove("visible");
-            const qrImage = document.getElementById("whatsappQrImage");
-            if (qrImage) { qrImage.style.display = "none"; qrImage.src = ""; }
-        }
-
-        function setWhatsappStatus(text) {
-            const el = document.getElementById("whatsappStatusMessage");
-            if (el) el.textContent = text || "";
-        }
-
-        let whatsappListenersBound = false;
-        function bindWhatsappListenersOnce() {
-            if (whatsappListenersBound || !window.whatsappStore) return;
-            whatsappListenersBound = true;
-            window.whatsappStore.onQr(dataUrl => {
-                const qrImage = document.getElementById("whatsappQrImage");
-                if (qrImage) { qrImage.src = dataUrl; qrImage.style.display = "block"; }
-            });
-            window.whatsappStore.onStatus(status => {
-                const qrImage = document.getElementById("whatsappQrImage");
-                if (status && status.stage && status.stage !== "qr" && qrImage) {
-                    qrImage.style.display = "none";
-                }
-                const base = WHATSAPP_STATUS_MESSAGES[status && status.stage] || "";
-                const withPercent = status && status.stage === "loading" && typeof status.percent === "number"
-                    ? `${base} (%${status.percent})`
-                    : base;
-                setWhatsappStatus(withPercent);
-            });
-        }
-
-        async function openLatestWhatsappPdf(kind) {
-            const config = WHATSAPP_PDF_KINDS[kind];
-            if (!config) return;
-            if (!window.whatsappStore) {
-                showAlert("WhatsApp entegrasyonu bu ortamda kullanılamıyor.", "error");
-                return;
-            }
-            bindWhatsappListenersOnce();
-            setWhatsappStatus("Bağlanılıyor…");
-            showWhatsappOverlay(config.title);
-            try {
-                const result = await config.call();
-                if (result && result.ok) {
-                    closeWhatsappOverlay();
-                    const opened = (result.files || []).map(f => `${f.label}: ${f.fileName}`).join(" | ");
-                    if (result.missing && result.missing.length) {
-                        showAlert(`Açıldı: ${opened}. ${result.missing.join(" ve ")}${config.missingSuffix}`, "error");
-                    } else {
-                        showAlert(`Açıldı: ${opened}`, "success");
-                    }
-                    return;
-                }
-                const messages = {
-                    group_not_found: config.groupNotFoundMessage,
-                    pdf_not_found: config.pdfNotFoundMessage,
-                    qr_timeout: "QR kod süresi doldu, tekrar deneyin.",
-                    connection_error: "WhatsApp'a bağlanılamadı, tekrar deneyin.",
-                    fetch_error: "Grup/PDF aranırken hata oluştu, tekrar deneyin.",
-                };
-                const baseMessage = (result && messages[result.reason]) || "Bir hata oluştu, tekrar deneyin.";
-                const detail = result && result.message ? ` (${result.message})` : "";
-                setWhatsappStatus(baseMessage + detail);
-            } catch (err) {
-                setWhatsappStatus("Bir hata oluştu, tekrar deneyin.");
-            }
         }
 
         function openCustomerDrawer() {

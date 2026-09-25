@@ -1,2 +1,3 @@
-- Müşteriye çapa özel boy girdiğinizde, bu boy sadece satırdaki çapı elle değiştirdiğinizde uygulanıyordu. Siparişi listeye ilk eklediğinizde müşterinin genel boyu yazılıyor, doğru boyu görmek için çapı değiştirip geri almanız gerekiyordu.
-- Artık çapa özel boy ilk eklemede de geçerli. Örneğin 152 çapı için 6000 girdiyseniz, sipariş listeye 6000 ile ekleniyor.
+- Plan satırında KM çapını değiştirdiğinizde (ör. 254mm) ekran yeni çapı gösteriyor ama yazdırma/PDF/görsel çıktı eski çapta kalıyordu; ne yazarsanız yazın değişmiyor, satırı silip yeniden eklemeden düzelmiyordu. Sebebi: aynı slota bağlanmış ikinci (eski) bir KM kaydının çıktıdaki çapı sürekli geri ezmesiydi.
+- Artık slota bağlı fazlalık KM kayıtları otomatik ayıklanıyor; çıktı her zaman ekranda gördüğünüz çapı yazıyor.
+- "Excel Aktar", "Sipariş Hattı PDF" ve "Stok Listesi PDF" butonları kaldırıldı; bunlara bağlı WhatsApp bağlantısı ve paketle gelen tarayıcı da çıkarıldı (kurulum dosyası küçüldü, uygulama açılışta artık WhatsApp'a bağlanmıyor).
