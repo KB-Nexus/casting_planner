@@ -92,7 +92,7 @@ test("getCastingForecastData: her çap için ayrı ayrı planlı KM'lerin karş�
     const { getCastingForecastData } = loadAppFunctions(["getCastingForecastData"], {
         Date: FixedDate,
         CASTING_INTERVAL: 5,
-        getActiveOvens: () => [0, 1, 2],
+        getKenanPlanContext: () => ({ castings, maxSlots: 20, activeOvens: [0, 1, 2] }),
         getFirstSlotForOven: () => new Date("2026-08-27T08:00:00"),
         getStockBaseTime: () => now,
         diameters: DIAMETERS,
@@ -120,7 +120,7 @@ test("getCastingForecastData: toplam KM, ocak kapasitesini (totalCastings) aşam
     const { getCastingForecastData } = loadAppFunctions(["getCastingForecastData"], {
         Date: FixedDate,
         CASTING_INTERVAL: 5,
-        getActiveOvens: () => [0],
+        getKenanPlanContext: () => ({ castings: [], maxSlots: 20, activeOvens: [0] }),
         getFirstSlotForOven: () => new Date("2026-08-27T08:00:00"),
         getStockBaseTime: () => now,
         diameters: DIAMETERS,

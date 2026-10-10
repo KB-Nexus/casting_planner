@@ -3997,6 +3997,8 @@
         body.viewer-mode .customer-drawer-close,
         body.viewer-mode #stockPreviewSlot,
         body.viewer-mode #stockSimSlot,
+        body.viewer-mode #fasonStockKenanSlot,
+        body.viewer-mode #fasonStockFasonSlot,
         body.viewer-mode .stock-sim-counter button,
         body.viewer-mode #forecastUntil,
         body.viewer-mode #stockNeedUntil,
@@ -5710,6 +5712,98 @@
         background: rgba(20,184,166,0.42) !important;
     }
 
+    /* ════════════════════════════════════════════════════════════
+       9. KENAN / FASON PLAN SEÇİCİ
+    ════════════════════════════════════════════════════════════ */
+    .plan-title-row {
+        align-items: center !important;
+        display: flex !important;
+        gap: 12px !important;
+        margin: 4px 0 8px !important;
+    }
+    .plan-title-row .plan-table-title {
+        display: inline-flex !important;
+        flex-direction: column !important;
+        margin: 0 !important;
+    }
+    /* Başlık genişliği her iki modda da en uzun metne ("Fason Üretim
+       Planı") göre ayrılır; böylece KENAN/FASON düğmesi geçişte kaymaz. */
+    .plan-title-row .plan-table-title::after {
+        content: "Fason Üretim Planı";
+        height: 0 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+        visibility: hidden !important;
+    }
+    .plan-mode-toggle {
+        background: #e2e8f0 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 9px !important;
+        display: inline-flex !important;
+        gap: 2px !important;
+        padding: 2px !important;
+    }
+    .plan-mode-toggle .plan-mode-btn {
+        background: transparent !important;
+        border: none !important;
+        border-radius: 7px !important;
+        box-shadow: none !important;
+        color: #475569 !important;
+        cursor: pointer !important;
+        font-size: 11px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.6px !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+        padding: 5px 14px !important;
+        transform: none !important;
+        width: auto !important;
+    }
+    .plan-mode-toggle .plan-mode-btn:hover {
+        background: rgba(255, 255, 255, 0.7) !important;
+        box-shadow: none !important;
+        color: #0f172a !important;
+        transform: none !important;
+    }
+    .plan-mode-toggle .plan-mode-btn.active {
+        background: #0d4f73 !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25) !important;
+        color: #ffffff !important;
+    }
+    .plan-mode-toggle #planModeFasonBtn.active {
+        background: #c2410c !important;
+    }
+    body.fason-plan-mode .plan-table-title {
+        color: #c2410c !important;
+    }
+    body.fason-plan-mode .table-container {
+        box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.5) !important;
+    }
+    #fasonStockSimDashboard[hidden] {
+        display: none !important;
+    }
+    #fasonStockSimRows {
+        display: grid !important;
+        gap: 8px !important;
+    }
+    .fason-stock-dashboard {
+        border-top: 2px solid rgba(234, 88, 12, 0.6) !important;
+    }
+    .fason-stock-dashboard .stock-dashboard-title {
+        color: #fb923c !important;
+    }
+    .fason-stock-dashboard .stock-base-time + .stock-base-time {
+        margin-top: 6px !important;
+    }
+    .fason-stock-km-count {
+        color: #94a3b8 !important;
+        font-size: 10px !important;
+        font-weight: 800 !important;
+        white-space: nowrap !important;
+    }
+
     </style>
 
 </head>
@@ -5922,6 +6016,24 @@
                 <button type="button" class="stock-copy-button" title="Simülasyonu kopyala" onclick="copyStockSimDashboard()"></button>
             </div>
 
+            <div class="stock-dashboard left-slot-stock fason-stock-dashboard" id="fasonStockSimDashboard" hidden>
+                <div class="stock-dashboard-title">FASON DAHİL STOK</div>
+                <div class="stock-base-time">
+                    <label for="fasonStockKenanSlot">Slota kadar KM dahil</label>
+                    <select id="fasonStockKenanSlot" onchange="renderFasonStockSimDashboard(); saveStockDashboardState();">
+                        <option value="">Dahil etme</option>
+                    </select>
+                </div>
+                <div class="stock-base-time">
+                    <label for="fasonStockFasonSlot">Fasondaki KM dahil</label>
+                    <select id="fasonStockFasonSlot" onchange="renderFasonStockSimDashboard(); saveStockDashboardState();">
+                        <option value="">Dahil etme</option>
+                    </select>
+                </div>
+                <div id="fasonStockSimRows"></div>
+                <button type="button" class="stock-copy-button" title="Fason dahil stoku kopyala" onclick="copyFasonStockSimDashboard()"></button>
+            </div>
+
             <div id="alert" class="alert"></div>
         </div>
 
@@ -6102,7 +6214,13 @@
                     <button type="button" class="viewer-allowed" onclick="logoutCurrentUser()" title="Çıkış yap" style="background:#f8fafc;border:1px solid #cbd5e1;">🚪 Çıkış</button>
                 </div>
 
-                <h2 class="plan-table-title">Üretim Planı</h2>
+                <div class="plan-title-row">
+                    <h2 class="plan-table-title" id="planTableTitle">Üretim Planı</h2>
+                    <div class="plan-mode-toggle" role="group" aria-label="Üretim planı seçimi">
+                        <button type="button" id="planModeKenanBtn" class="plan-mode-btn active viewer-allowed" aria-pressed="true" onclick="switchPlanMode('kenan')" title="Kenan Metal üretim planı">KENAN</button>
+                        <button type="button" id="planModeFasonBtn" class="plan-mode-btn viewer-allowed" aria-pressed="false" onclick="switchPlanMode('fason')" title="Başka firmaya yaptırılan fason döküm listesi">FASON</button>
+                    </div>
+                </div>
                 <div class="table-container" style="position:relative;">
                     <table class="plan-grid">
                         <colgroup>
@@ -6175,31 +6293,75 @@
         let ovenModes = ["auto", "auto", "auto"];
         let firstSlotOvenOverrides = {};
         let slotPlan = []; // İlk aktif ocak sayısı kadar slot manuel başlangıç kuyruğudur.
-        const SLOT_PLAN_STORAGE_KEY = "castingPlannerSlotPlan";
+        let SLOT_PLAN_STORAGE_KEY = "castingPlannerSlotPlan";
         let closedOvens = []; // kapalı ocak indeksleri [0,1,2]
-        const CLOSED_OVENS_STORAGE_KEY = "castingPlannerClosedOvens";
+        let CLOSED_OVENS_STORAGE_KEY = "castingPlannerClosedOvens";
         // Planlı duruş: belirli bir zaman aralığında (ör. hafta sonu) hiç döküm
         // yapılmayacaksa, otomatik üretilen slotların bu aralığa düşmesini
         // engelleyip her ocak için çalışmanın yeniden başladığındaki ilk döküm
         // saatinden devam ettirir. { start, end: ISO string; resumeTimes: {ovenIndex: ISO string} }
         let plannedDowntime = null;
-        const PLANNED_DOWNTIME_STORAGE_KEY = "castingPlannerPlannedDowntime";
+        let PLANNED_DOWNTIME_STORAGE_KEY = "castingPlannerPlannedDowntime";
         let MAX_SLOTS = 20;
         const KM_STOCK_TRACKING_MIN_SLOTS = 35;
         let manualInsertedSlots = [];
-        const MANUAL_INSERTED_SLOTS_KEY = "castingPlannerInsertedSlots";
-        const SAVED_PLAN_LIST_STORAGE_KEY = "castingPlannerSavedPlanList";
+        let MANUAL_INSERTED_SLOTS_KEY = "castingPlannerInsertedSlots";
+        let SAVED_PLAN_LIST_STORAGE_KEY = "castingPlannerSavedPlanList";
         const STORAGE_KEY = "castingPlannerSettings";
-        const ORDER_STORAGE_KEY = "castingPlannerOrders";
-        const MANUAL_SLOT_STORAGE_KEY = "castingPlannerManualKmSlots";
-        const COMPLETED_CASTING_STORAGE_KEY = "castingPlannerCompletedCastings";
+        let ORDER_STORAGE_KEY = "castingPlannerOrders";
+        let MANUAL_SLOT_STORAGE_KEY = "castingPlannerManualKmSlots";
+        let COMPLETED_CASTING_STORAGE_KEY = "castingPlannerCompletedCastings";
         const ANALYSIS_PORTFOLIO_STORAGE_KEY = "castingPlannerAnalysisPortfolio";
-        const KM_ANALYSIS_STORAGE_KEY = "castingPlannerKmAnalysisSettings";
+        let KM_ANALYSIS_STORAGE_KEY = "castingPlannerKmAnalysisSettings";
         const CUSTOMER_MAX_LENGTH_STORAGE_KEY = "castingPlannerCustomerMaxLengths";
         const QUALITY_PORTFOLIO_STORAGE_KEY = "castingPlannerQualityPortfolio";
         const UNDO_HISTORY_STORAGE_KEY = "castingPlannerUndoHistory";
         const LOCAL_LAST_MODIFIED_KEY = "castingPlannerLastModified";
         const DELETED_DEFAULTS_KEY = "castingPlannerDeletedDefaults";
+
+        // ── Kenan / Fason planı ──────────────────────────────────────────────
+        // Başka firmaya yaptırılan (fason) dökümler ayrı bir listede tutulur.
+        // Plan listesini, slot saatlerini, ocakları, geçmiş dökümleri ve KM
+        // analizlerini tutan anahtarlar moda göre değişir; yukarıdaki "let"
+        // anahtarlar her zaman ETKİN modun anahtarını gösterir. Stok bilgisi,
+        // günlük kullanım, müşteri analiz portföyü ve kaliteler ortaktır.
+        // Satır sayısı ve başlangıç lotu da moda özeldir (PLAN_MODE_SCOPED_SETTINGS).
+        const PLAN_MODE_KENAN = "kenan";
+        const PLAN_MODE_FASON = "fason";
+        const PLAN_MODE_STORAGE_KEYS = {
+            kenan: {
+                slotPlan: "castingPlannerSlotPlan",
+                closedOvens: "castingPlannerClosedOvens",
+                plannedDowntime: "castingPlannerPlannedDowntime",
+                insertedSlots: "castingPlannerInsertedSlots",
+                savedPlanList: "castingPlannerSavedPlanList",
+                orders: "castingPlannerOrders",
+                manualKmSlots: "castingPlannerManualKmSlots",
+                completedCastings: "castingPlannerCompletedCastings",
+                kmAnalysis: "castingPlannerKmAnalysisSettings"
+            },
+            fason: {
+                slotPlan: "castingPlannerFasonSlotPlan",
+                closedOvens: "castingPlannerFasonClosedOvens",
+                plannedDowntime: "castingPlannerFasonPlannedDowntime",
+                insertedSlots: "castingPlannerFasonInsertedSlots",
+                savedPlanList: "castingPlannerFasonSavedPlanList",
+                orders: "castingPlannerFasonOrders",
+                manualKmSlots: "castingPlannerFasonManualKmSlots",
+                completedCastings: "castingPlannerFasonCompletedCastings",
+                kmAnalysis: "castingPlannerFasonKmAnalysisSettings"
+            }
+        };
+        // Fason modunun satır sayısı ve başlangıç lotu. Kenan'ınkiler eskisi
+        // gibi STORAGE_KEY içinde durur.
+        const FASON_SETTINGS_STORAGE_KEY = "castingPlannerFasonSettings";
+        const PLAN_MODE_SCOPED_SETTINGS = ["baseLotNumber", "maxSlots"];
+        let activePlanMode = PLAN_MODE_KENAN;
+        // >0 iken Fason modundayken Kenan planı stok panelleri için arka
+        // planda yeniden hesaplanıyor demektir; bu sırada hiçbir şey
+        // kaydedilmez ve buluta gönderilmez.
+        let planShadowDepth = 0;
+        let kenanPlanContextCache = null;
         const DEFAULT_QUALITY_PORTFOLIO = [
             "6060-A", "6063-A", "6060-B", "6063-B", "6082-A", "6082-B", "6082", "6082-50", "6061"
         ];
@@ -6554,7 +6716,9 @@
         function getCastingForecastData(until) {
             const now = new Date();
             const intervalMs = Math.max(1, CASTING_INTERVAL) * 3600000;
-            const activeOvens = getActiveOvens();
+            // Fason listesi üretim tahminine dahil edilmez: her zaman Kenan planı.
+            const kenanPlan = getKenanPlanContext();
+            const activeOvens = kenanPlan.activeOvens;
 
             // Her aktif ocak için ilk döküm saatinden hedef tarihe kadar kaç döküm sığar
             let totalCastings = 0;
@@ -6576,7 +6740,7 @@
                 const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
                 const alreadyConsumed = usage * elapsedHours / 24;
                 const currentStock = Math.max(0, rawStock - alreadyConsumed);
-                const scheduledCount = castings.filter(c => c.type === "own" && c.diameter === diameter && c.scheduledTime <= until).length;
+                const scheduledCount = kenanPlan.castings.filter(c => c.type === "own" && c.diameter === diameter && c.scheduledTime <= until).length;
                 const scheduledReplenishment = scheduledCount * OUR_CASTING_AMOUNT;
                 const stillNeeded = usage * hoursUntil / 24;
                 const shortfall = Math.max(0, stillNeeded - (currentStock + scheduledReplenishment));
@@ -6616,18 +6780,15 @@
 
         // ==================== İŞ MANTIĞI: SİPARİŞ / SLOT ATAMA ====================
         function getBaseLotNumber() {
-            const input = document.getElementById("baseLotNumber");
+            // Arka planda Kenan planı hesaplanırken ekrandaki kutu Fason'un
+            // lotunu gösterir; o sırada kayıtlı değer esas alınır.
+            const input = planShadowDepth === 0 ? document.getElementById("baseLotNumber") : null;
             const lot = input ? parseInt(input.value, 10) : NaN;
             if (Number.isFinite(lot)) {
                 return lot;
             }
-            try {
-                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-                const savedLot = parseInt(saved.baseLotNumber, 10);
-                return Number.isFinite(savedLot) ? savedLot : null;
-            } catch (error) {
-                return null;
-            }
+            const savedLot = parseInt(readPlanModeScopedSettings().baseLotNumber, 10);
+            return Number.isFinite(savedLot) ? savedLot : null;
         }
 
         function getLotNumberForSlot(slotNumber) {
@@ -6928,7 +7089,11 @@
             "delete:order": "Sipariş Silindi",
             "delete:completedCasting": "Geçmiş Döküm Silindi",
             "delete:analysis": "Analiz Silindi",
-            "delete:customer": "Müşteri Silindi"
+            "delete:customer": "Müşteri Silindi",
+            // Mobil yönetim uygulamasından (sunucu tarafında) kaydedilenler
+            "add:user": "Kullanıcı Eklendi",
+            "delete:user": "Kullanıcı Silindi",
+            "kick:session": "Oturum Kapatıldı"
         };
 
         function getAuditActionLabel(action) {
@@ -6938,7 +7103,8 @@
         function logAuditEvent(action, detail) {
             try {
                 if (window.networkStore && window.networkStore.logAudit) {
-                    window.networkStore.logAudit(action, detail ? String(detail) : "");
+                    const text = detail ? String(detail) : "";
+                    window.networkStore.logAudit(action, isFasonMode() ? `[FASON] ${text}`.trim() : text);
                 }
             } catch (error) {
                 console.warn("Audit log gönderilemedi", error);
@@ -6947,16 +7113,277 @@
 
         // ==================== İŞ MANTIĞI BÖLÜMÜ SONU ====================
 
+        // ==================== KENAN / FASON PLAN MODU ====================
+        function getActivePlanMode() {
+            return activePlanMode;
+        }
+
+        function isFasonMode() {
+            return activePlanMode === PLAN_MODE_FASON;
+        }
+
+        function normalizePlanMode(mode) {
+            return mode === PLAN_MODE_FASON ? PLAN_MODE_FASON : PLAN_MODE_KENAN;
+        }
+
+        function applyPlanModeStorageKeys(mode) {
+            const keys = PLAN_MODE_STORAGE_KEYS[normalizePlanMode(mode)];
+            SLOT_PLAN_STORAGE_KEY = keys.slotPlan;
+            CLOSED_OVENS_STORAGE_KEY = keys.closedOvens;
+            PLANNED_DOWNTIME_STORAGE_KEY = keys.plannedDowntime;
+            MANUAL_INSERTED_SLOTS_KEY = keys.insertedSlots;
+            SAVED_PLAN_LIST_STORAGE_KEY = keys.savedPlanList;
+            ORDER_STORAGE_KEY = keys.orders;
+            MANUAL_SLOT_STORAGE_KEY = keys.manualKmSlots;
+            COMPLETED_CASTING_STORAGE_KEY = keys.completedCastings;
+            KM_ANALYSIS_STORAGE_KEY = keys.kmAnalysis;
+        }
+
+        function readStoredJson(key, fallback) {
+            try {
+                const value = JSON.parse(localStorage.getItem(key) || "null");
+                return value === null || value === undefined ? fallback : value;
+            } catch (error) {
+                return fallback;
+            }
+        }
+
+        function readPlanModeScopedSettings(mode = activePlanMode) {
+            const key = normalizePlanMode(mode) === PLAN_MODE_FASON ? FASON_SETTINGS_STORAGE_KEY : STORAGE_KEY;
+            const source = readStoredJson(key, {});
+            const result = {};
+            if (source && typeof source === "object") {
+                PLAN_MODE_SCOPED_SETTINGS.forEach(name => {
+                    if (source[name] !== undefined) result[name] = source[name];
+                });
+            }
+            return result;
+        }
+
+        function writePlanModeScopedSettings(values, mode = activePlanMode) {
+            const key = normalizePlanMode(mode) === PLAN_MODE_FASON ? FASON_SETTINGS_STORAGE_KEY : STORAGE_KEY;
+            const current = readStoredJson(key, {});
+            const next = current && typeof current === "object" ? current : {};
+            PLAN_MODE_SCOPED_SETTINGS.forEach(name => {
+                if (values && values[name] !== undefined) next[name] = values[name];
+            });
+            localStorage.setItem(key, JSON.stringify(next));
+        }
+
+        function getValidMaxSlots(value) {
+            return Number.isInteger(value) && value >= 3 && value <= 60 ? value : null;
+        }
+
+        // Etkin olmayan bir modun plan verisini, ekranı ve kayıtları hiç
+        // değiştirmeden okur (Fason modundayken Kenan stok hesabı için).
+        function readPlanModeStateFromStorage(mode) {
+            const keys = PLAN_MODE_STORAGE_KEYS[normalizePlanMode(mode)];
+            const scoped = readPlanModeScopedSettings(mode);
+
+            const rawSlotPlan = readStoredJson(keys.slotPlan, null);
+            const storedSlotPlan = Array.isArray(rawSlotPlan) && rawSlotPlan.length >= 3 &&
+                rawSlotPlan.every(s => s && Number.isInteger(s.ovenIndex) && typeof s.time === "string")
+                ? rawSlotPlan
+                : null;
+
+            const rawClosed = readStoredJson(keys.closedOvens, []);
+            const modeClosedOvens = Array.isArray(rawClosed) ? rawClosed.filter(i => [0,1,2].includes(i)) : [];
+
+            const rawDowntime = readStoredJson(keys.plannedDowntime, null);
+            const startMs = rawDowntime && new Date(rawDowntime.start).getTime();
+            const endMs = rawDowntime && new Date(rawDowntime.end).getTime();
+            const modeDowntime = rawDowntime && Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs
+                ? {
+                    start: rawDowntime.start,
+                    end: rawDowntime.end,
+                    resumeTimes: (rawDowntime.resumeTimes && typeof rawDowntime.resumeTimes === "object") ? rawDowntime.resumeTimes : {},
+                    enabled: rawDowntime.enabled !== false
+                }
+                : null;
+
+            const rawOrders = readStoredJson(keys.orders, []);
+            const rawManualKm = readStoredJson(keys.manualKmSlots, []);
+            const rawInserted = readStoredJson(keys.insertedSlots, []);
+
+            return {
+                maxSlots: getValidMaxSlots(scoped.maxSlots) || 20,
+                baseLotNumber: scoped.baseLotNumber,
+                slotPlan: storedSlotPlan,
+                closedOvens: modeClosedOvens,
+                plannedDowntime: modeDowntime,
+                pendingOrders: Array.isArray(rawOrders) ? rawOrders : [],
+                manualKmSlots: Array.isArray(rawManualKm)
+                    ? rawManualKm.filter(item => item && diameters[item.diameter] && Number.isInteger(item.slotNumber))
+                    : [],
+                manualInsertedSlots: Array.isArray(rawInserted)
+                    ? rawInserted.filter(slot => slot && slot.id && slot.scheduledTime && Number.isFinite(new Date(slot.scheduledTime).getTime()))
+                    : [],
+                kmAnalysis: parseKmAnalysisSettings(readStoredJson(keys.kmAnalysis, {}))
+            };
+        }
+
+        // Kenan planını (stok panelleri ve üretim tahmini için) döndürür.
+        // Kenan modundayken ekrandaki plan zaten odur; Fason modundayken
+        // Kenan'ın kayıtlı verisinden, etkin modu geçici olarak değiştirip
+        // aynı plan üretme koduyla hesaplanır. Bu sırada hiçbir şey kaydedilmez.
+        function computeKenanPlanContext() {
+            const state = readPlanModeStateFromStorage(PLAN_MODE_KENAN);
+            const backup = {
+                castings, ovenSchedules, slotPlan, closedOvens, plannedDowntime,
+                pendingOrders, manualKmSlots, manualInsertedSlots, MAX_SLOTS,
+                kmAnalysisByDiameter, kmDefaultQualityByDiameter, activePlanMode
+            };
+            planShadowDepth++;
+            try {
+                activePlanMode = PLAN_MODE_KENAN;
+                applyPlanModeStorageKeys(PLAN_MODE_KENAN);
+                MAX_SLOTS = state.maxSlots;
+                closedOvens = state.closedOvens;
+                plannedDowntime = state.plannedDowntime;
+                if (state.slotPlan) {
+                    slotPlan = JSON.parse(JSON.stringify(state.slotPlan));
+                } else {
+                    const now = new Date();
+                    now.setSeconds(0, 0);
+                    const active = getActiveOvens();
+                    slotPlan = [0,1,2].map(i => ({
+                        ovenIndex: active[i % active.length],
+                        time: new Date(now.getTime() + i * CASTING_INTERVAL * 3600000).toISOString()
+                    }));
+                }
+                pendingOrders = JSON.parse(JSON.stringify(state.pendingOrders));
+                manualKmSlots = JSON.parse(JSON.stringify(state.manualKmSlots));
+                manualInsertedSlots = JSON.parse(JSON.stringify(state.manualInsertedSlots));
+                kmAnalysisByDiameter = state.kmAnalysis.analysis;
+                kmDefaultQualityByDiameter = state.kmAnalysis.quality;
+                generateWeeklyPlan();
+                applyAssignedOrdersToGeneratedPlan();
+                return {
+                    castings,
+                    maxSlots: MAX_SLOTS,
+                    activeOvens: getActiveOvens()
+                };
+            } catch (error) {
+                console.warn("Kenan planı hesaplanamadı", error);
+                return {
+                    castings: [],
+                    maxSlots: state.maxSlots,
+                    activeOvens: [0,1,2].filter(i => !state.closedOvens.includes(i))
+                };
+            } finally {
+                castings = backup.castings;
+                ovenSchedules = backup.ovenSchedules;
+                slotPlan = backup.slotPlan;
+                closedOvens = backup.closedOvens;
+                plannedDowntime = backup.plannedDowntime;
+                pendingOrders = backup.pendingOrders;
+                manualKmSlots = backup.manualKmSlots;
+                manualInsertedSlots = backup.manualInsertedSlots;
+                MAX_SLOTS = backup.MAX_SLOTS;
+                kmAnalysisByDiameter = backup.kmAnalysisByDiameter;
+                kmDefaultQualityByDiameter = backup.kmDefaultQualityByDiameter;
+                activePlanMode = backup.activePlanMode;
+                applyPlanModeStorageKeys(activePlanMode);
+                planShadowDepth--;
+            }
+        }
+
+        // Güncel stok, seçili slota kadar stok, stok simülasyonu, üretim
+        // tahmini ve stok tamamlama ihtiyacı HER ZAMAN Kenan planına göre
+        // hesaplanır; fason listesi bunlara karışmaz.
+        function getKenanPlanContext() {
+            if (!isFasonMode()) {
+                return { castings, maxSlots: MAX_SLOTS, activeOvens: getActiveOvens() };
+            }
+            if (!kenanPlanContextCache) {
+                kenanPlanContextCache = computeKenanPlanContext();
+            }
+            return kenanPlanContextCache;
+        }
+
+        function getPlanModeTitle(baseTitle = "Üretim Planı") {
+            return isFasonMode() ? `Fason ${baseTitle}` : baseTitle;
+        }
+
+        function updatePlanModeUi() {
+            const fason = isFasonMode();
+            document.body.classList.toggle("fason-plan-mode", fason);
+            const title = document.getElementById("planTableTitle");
+            if (title) title.textContent = getPlanModeTitle();
+            const kenanBtn = document.getElementById("planModeKenanBtn");
+            const fasonBtn = document.getElementById("planModeFasonBtn");
+            if (kenanBtn) {
+                kenanBtn.classList.toggle("active", !fason);
+                kenanBtn.setAttribute("aria-pressed", String(!fason));
+            }
+            if (fasonBtn) {
+                fasonBtn.classList.toggle("active", fason);
+                fasonBtn.setAttribute("aria-pressed", String(fason));
+            }
+            const fasonStockPanel = document.getElementById("fasonStockSimDashboard");
+            if (fasonStockPanel) fasonStockPanel.hidden = !fason;
+        }
+
+        function switchPlanMode(mode) {
+            const nextMode = normalizePlanMode(mode);
+            if (nextMode === activePlanMode) return;
+            // Yarım kalan bir hücre düzenlemesi (change olayı) önce eski
+            // modun listesine yazılsın.
+            const active = document.activeElement;
+            if (active && active !== document.body && typeof active.blur === "function") {
+                active.blur();
+            }
+            closePlanCustomerSuggestions();
+            selectedPlanCopySlot = null;
+            copiedPlanRowData = null;
+            flushCloudPlanSync();
+
+            activePlanMode = nextMode;
+            applyPlanModeStorageKeys(nextMode);
+            kenanPlanContextCache = null;
+
+            runWithoutUndoRecording(() => {
+                loadPlannerSettings();
+                const maxSlotsDisplay = document.getElementById("maxSlotsDisplay");
+                if (maxSlotsDisplay) maxSlotsDisplay.textContent = MAX_SLOTS;
+                loadClosedOvens();
+                loadPlannedDowntime();
+                updatePlannedDowntimeButton();
+                loadSlotPlan();
+                updateOvenToggleBar();
+                loadPendingOrders();
+                loadManualKmSlots();
+                loadManualInsertedSlots();
+                loadCompletedCastings();
+                loadKmAnalysisSettings();
+                syncAllTimePartsFromHidden();
+                updatePlanModeUi();
+                regeneratePlanDisplay();
+            });
+
+            // Geri al / ileri al geçmişi her listenin kendine aittir.
+            undoHistory = [];
+            redoHistory = [];
+            lastUndoSnapshot = serializeUndoState();
+            // Geçilen listenin güncel hali mobil görünüme de gitsin.
+            scheduleCloudPlanSync();
+            showAlert(nextMode === PLAN_MODE_FASON ? "Fason üretim planına geçildi." : "Kenan üretim planına geçildi.", "success");
+        }
+
         function loadPlannerSettings() {
             try {
                 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+                const scoped = readPlanModeScopedSettings();
                 currentPlannerPage = saved.activePlannerPage === "manual" ? "manual" : "km";
-                if (Number.isInteger(saved.maxSlots) && saved.maxSlots >= 3 && saved.maxSlots <= 60) {
-                    MAX_SLOTS = saved.maxSlots;
-                }
+                MAX_SLOTS = getValidMaxSlots(scoped.maxSlots) || (isFasonMode() ? 20 : MAX_SLOTS);
                 PERSISTED_INPUTS.forEach(id => {
                     const element = document.getElementById(id);
-                    if (element && saved[id] !== undefined) {
+                    if (!element) return;
+                    if (PLAN_MODE_SCOPED_SETTINGS.includes(id)) {
+                        element.value = scoped[id] !== undefined ? scoped[id] : "";
+                        return;
+                    }
+                    if (saved[id] !== undefined) {
                         element.value = saved[id];
                     }
                 });
@@ -6989,15 +7416,21 @@
             } catch (error) {
                 payload = {};
             }
+            const scoped = {};
             PERSISTED_INPUTS.forEach(id => {
                 const element = document.getElementById(id);
                 if (element) {
-                    payload[id] = element.value;
+                    if (PLAN_MODE_SCOPED_SETTINGS.includes(id)) {
+                        scoped[id] = element.value;
+                    } else {
+                        payload[id] = element.value;
+                    }
                 }
             });
             payload.activePlannerPage = currentPlannerPage;
-            payload.maxSlots = MAX_SLOTS;
+            scoped.maxSlots = MAX_SLOTS;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            writePlanModeScopedSettings(scoped);
             recordUndoCheckpoint();
         }
 
@@ -7139,6 +7572,7 @@
         }
 
         function saveSlotPlan() {
+            if (planShadowDepth > 0) return;
             localStorage.setItem(SLOT_PLAN_STORAGE_KEY, JSON.stringify(slotPlan));
         }
 
@@ -7768,6 +8202,7 @@
                 <div class="customer-tabs">
                     <button type="button" class="customer-tab active" id="customersTabButton" onmousedown="event.preventDefault()" onclick="showCustomerTab('customers')">👥 Müşteriler</button>
                     <button type="button" class="customer-tab" id="kmanalysisTabButton" onmousedown="event.preventDefault()" onclick="showCustomerTab('kmanalysis')">📊 KM Analizleri</button>
+                    <button type="button" class="customer-tab" id="fasonkmanalysisTabButton" onmousedown="event.preventDefault()" onclick="showCustomerTab('fasonkmanalysis')">🏭 Fason KM Analiz</button>
                     <button type="button" class="customer-tab" id="customerlengthsTabButton" onmousedown="event.preventDefault()" onclick="showCustomerTab('customerlengths')">📏 Müşteri Boyları</button>
                 </div>
                 <datalist id="customerPortfolioOptions"></datalist>
@@ -7786,7 +8221,14 @@
                 <div class="customer-tab-panel" id="kmanalysisTabPanel" hidden>
                     <div class="customer-tab-panel-inner">
                         <div class="km-analysis-grid" id="kmAnalysisGrid"></div>
-                        <button type="button" onclick="saveKmAnalysisSettings()" style="width:100%;margin-top:4px;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(245,158,11,0.3);">💾 KM Analizlerini Kaydet</button>
+                        <button type="button" onclick="saveKmAnalysisSettings('kenan')" style="width:100%;margin-top:4px;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(245,158,11,0.3);">💾 KM Analizlerini Kaydet</button>
+                    </div>
+                </div>
+                <div class="customer-tab-panel" id="fasonkmanalysisTabPanel" hidden>
+                    <div class="customer-tab-panel-inner">
+                        <p style="margin:0 0 10px;font-size:12px;color:#64748b;">Buradaki analizler yalnızca <strong>Fason</strong> üretim planına KM yazılarak eklenen satırlarda kullanılır. Kenan planındaki KM'ler "KM Analizleri" sekmesini kullanır.</p>
+                        <div class="km-analysis-grid" id="fasonKmAnalysisGrid"></div>
+                        <button type="button" onclick="saveKmAnalysisSettings('fason')" style="width:100%;margin-top:4px;background:linear-gradient(135deg,#ea580c,#c2410c);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(234,88,12,0.3);">💾 Fason KM Analizlerini Kaydet</button>
                     </div>
                 </div>
                 <div class="customer-tab-panel" id="customerlengthsTabPanel" hidden>
@@ -7832,6 +8274,7 @@
         }
 
         function savePendingOrders() {
+            if (planShadowDepth > 0) return;
             // Yalnız otomatik KM satırları geçicidir; manuel müşteri satırları daima kalıcıdır.
             const toSave = getPersistablePendingOrders();
             localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(toSave));
@@ -8357,12 +8800,21 @@
                 } catch (error) {
                     storedSettings = {};
                 }
+                const restoredSharedSettings = {};
+                const restoredScopedSettings = { maxSlots: MAX_SLOTS };
+                Object.entries(state.settings || {}).forEach(([id, value]) => {
+                    if (PLAN_MODE_SCOPED_SETTINGS.includes(id)) {
+                        restoredScopedSettings[id] = value;
+                    } else {
+                        restoredSharedSettings[id] = value;
+                    }
+                });
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({
                     ...storedSettings,
-                    ...(state.settings || {}),
-                    activePlannerPage: currentPlannerPage,
-                    maxSlots: MAX_SLOTS
+                    ...restoredSharedSettings,
+                    activePlannerPage: currentPlannerPage
                 }));
+                writePlanModeScopedSettings(restoredScopedSettings);
                 localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(getPersistablePendingOrders()));
                 localStorage.setItem(MANUAL_SLOT_STORAGE_KEY, JSON.stringify(manualKmSlots));
                 localStorage.setItem(MANUAL_INSERTED_SLOTS_KEY, JSON.stringify(manualInsertedSlots));
@@ -8418,23 +8870,33 @@
             restoreUndoState(snapshot, "Son işlem ileri alındı.");
         }
 
+        // Kayıtlı KM analiz ayarını { analysis, quality } (çap -> metin) olarak çözer.
+        function parseKmAnalysisSettings(saved) {
+            const analysis = { ...DEFAULT_KM_ANALYSIS_BY_DIAMETER };
+            const quality = {};
+            if (!saved || typeof saved !== "object") {
+                return { analysis, quality };
+            }
+            const legacyQuality = normalizeQualityValue(saved.defaultQuality);
+            Object.keys(DEFAULT_KM_ANALYSIS_BY_DIAMETER).forEach(diameter => {
+                if (typeof saved[diameter] === "string" && saved[diameter].trim()) {
+                    analysis[diameter] = saved[diameter].trim();
+                }
+                const perDiam = saved.defaultQualityByDiameter && normalizeQualityValue(saved.defaultQualityByDiameter[diameter]);
+                if (perDiam) {
+                    quality[diameter] = perDiam;
+                } else if (legacyQuality) {
+                    quality[diameter] = legacyQuality;
+                }
+            });
+            return { analysis, quality };
+        }
+
         function loadKmAnalysisSettings() {
             try {
-                const saved = JSON.parse(localStorage.getItem(KM_ANALYSIS_STORAGE_KEY) || "{}");
-                kmAnalysisByDiameter = { ...DEFAULT_KM_ANALYSIS_BY_DIAMETER };
-                kmDefaultQualityByDiameter = {};
-                const legacyQuality = normalizeQualityValue(saved && saved.defaultQuality);
-                Object.keys(DEFAULT_KM_ANALYSIS_BY_DIAMETER).forEach(diameter => {
-                    if (saved && typeof saved[diameter] === "string" && saved[diameter].trim()) {
-                        kmAnalysisByDiameter[diameter] = saved[diameter].trim();
-                    }
-                    const perDiam = saved && saved.defaultQualityByDiameter && normalizeQualityValue(saved.defaultQualityByDiameter[diameter]);
-                    if (perDiam) {
-                        kmDefaultQualityByDiameter[diameter] = perDiam;
-                    } else if (legacyQuality) {
-                        kmDefaultQualityByDiameter[diameter] = legacyQuality;
-                    }
-                });
+                const parsed = parseKmAnalysisSettings(JSON.parse(localStorage.getItem(KM_ANALYSIS_STORAGE_KEY) || "{}"));
+                kmAnalysisByDiameter = parsed.analysis;
+                kmDefaultQualityByDiameter = parsed.quality;
             } catch (error) {
                 kmAnalysisByDiameter = { ...DEFAULT_KM_ANALYSIS_BY_DIAMETER };
                 kmDefaultQualityByDiameter = {};
@@ -8443,59 +8905,103 @@
             renderKmAnalysisSettings();
         }
 
-        function saveKmAnalysisSettings() {
-            kmDefaultQualityByDiameter = {};
-            Object.keys(DEFAULT_KM_ANALYSIS_BY_DIAMETER).forEach(diameter => {
-                const qInput = document.getElementById(`kmDefaultQuality${diameter}`);
-                const q = normalizeQualityValue(qInput && qInput.value);
-                if (q) kmDefaultQualityByDiameter[diameter] = q;
-                const aInput = document.getElementById(`kmAnalysis${diameter}`);
-                const value = aInput ? aInput.value.trim() : "";
-                kmAnalysisByDiameter[diameter] = value || DEFAULT_KM_ANALYSIS_BY_DIAMETER[diameter];
-            });
-            localStorage.setItem(KM_ANALYSIS_STORAGE_KEY, JSON.stringify({
-                ...kmAnalysisByDiameter,
-                defaultQualityByDiameter: kmDefaultQualityByDiameter
-            }));
-
-            // Listede ekli, kullanıcı tarafından elle özelleştirilmemiş KM
-            // siparişlerinin analiz/kalite metnini yeni varsayılan değerlerle güncelle.
-            pendingOrders.forEach(order => {
+        // Yeni KM varsayılanlarını, kullanıcının elle özelleştirmediği KM
+        // siparişlerine uygular. Değişiklik olursa true döner.
+        function applyKmDefaultsToOrders(orders, analysisByDiameter, qualityByDiameter) {
+            let changed = false;
+            orders.forEach(order => {
                 if (!isKmOrder(order) || order.analysisId) {
                     return;
                 }
                 const diameter = order.diameter;
                 if (!order.kmAnalysisCustomized) {
-                    const newAnalysis = getKmAnalysis(diameter);
+                    const newAnalysis = analysisByDiameter[String(diameter)] || DEFAULT_KM_ANALYSIS_BY_DIAMETER[String(diameter)] || "";
                     order.customAnalysis = newAnalysis;
                     order.analysis = newAnalysis;
+                    changed = true;
                 }
                 if (!order.kmQualityCustomized) {
-                    order.quality = getKmDefaultQuality(diameter);
+                    order.quality = qualityByDiameter[String(diameter)] || KM_QUALITY;
+                    changed = true;
                 }
             });
-            savePendingOrders();
+            return changed;
+        }
 
-            recordUndoCheckpoint();
-            generatePlan();
-            updateOrderBoard();
-            showAlert("KM analizleri kaydedildi.", "success");
+        // mode: "kenan" -> "KM Analizleri" sekmesi, "fason" -> "Fason KM Analiz"
+        // sekmesi. Fason sekmesine kaydedilen analizler yalnızca fason
+        // listesindeki KM satırlarına uygulanır.
+        function saveKmAnalysisSettings(mode = PLAN_MODE_KENAN) {
+            const targetMode = normalizePlanMode(mode);
+            const idPrefix = targetMode === PLAN_MODE_FASON ? "fason" : "";
+            const analysisByDiameter = {};
+            const qualityByDiameter = {};
+            Object.keys(DEFAULT_KM_ANALYSIS_BY_DIAMETER).forEach(diameter => {
+                const qInput = document.getElementById(idPrefix ? `${idPrefix}KmDefaultQuality${diameter}` : `kmDefaultQuality${diameter}`);
+                const q = normalizeQualityValue(qInput && qInput.value);
+                if (q) qualityByDiameter[diameter] = q;
+                const aInput = document.getElementById(idPrefix ? `${idPrefix}KmAnalysis${diameter}` : `kmAnalysis${diameter}`);
+                const value = aInput ? aInput.value.trim() : "";
+                analysisByDiameter[diameter] = value || DEFAULT_KM_ANALYSIS_BY_DIAMETER[diameter];
+            });
+            const keys = PLAN_MODE_STORAGE_KEYS[targetMode];
+            localStorage.setItem(keys.kmAnalysis, JSON.stringify({
+                ...analysisByDiameter,
+                defaultQualityByDiameter: qualityByDiameter
+            }));
+
+            if (targetMode === activePlanMode) {
+                kmAnalysisByDiameter = analysisByDiameter;
+                kmDefaultQualityByDiameter = qualityByDiameter;
+                // Listede ekli, kullanıcı tarafından elle özelleştirilmemiş KM
+                // siparişlerinin analiz/kalite metnini yeni varsayılan değerlerle güncelle.
+                applyKmDefaultsToOrders(pendingOrders, analysisByDiameter, qualityByDiameter);
+                savePendingOrders();
+                recordUndoCheckpoint();
+                generatePlan();
+                updateOrderBoard();
+            } else {
+                // Diğer listenin siparişleri ekranda değil; doğrudan kayıtta güncellenir.
+                const otherOrders = readStoredJson(keys.orders, []);
+                if (Array.isArray(otherOrders) && applyKmDefaultsToOrders(otherOrders, analysisByDiameter, qualityByDiameter)) {
+                    localStorage.setItem(keys.orders, JSON.stringify(otherOrders));
+                }
+                scheduleSyncToNetwork();
+            }
+            renderKmAnalysisSettings();
+            showAlert(targetMode === PLAN_MODE_FASON ? "Fason KM analizleri kaydedildi." : "KM analizleri kaydedildi.", "success");
+        }
+
+        function buildKmAnalysisGridHtml(idPrefix, analysisByDiameter, qualityByDiameter) {
+            const analysisId = diameter => idPrefix ? `${idPrefix}KmAnalysis${diameter}` : `kmAnalysis${diameter}`;
+            const qualityId = diameter => idPrefix ? `${idPrefix}KmDefaultQuality${diameter}` : `kmDefaultQuality${diameter}`;
+            return Object.keys(DEFAULT_KM_ANALYSIS_BY_DIAMETER).map(diameter => `
+                <div class="km-analysis-field">
+                    <label for="${analysisId(diameter)}">${diameter}mm KM</label>
+                    <label for="${qualityId(diameter)}" style="font-size:11px;font-weight:700;color:#475569;margin-top:6px;margin-bottom:3px;display:block;">Varsayılan Kalite</label>
+                    <input type="text" id="${qualityId(diameter)}" list="qualityPortfolioOptions" value="${escapeHtml(qualityByDiameter[diameter] || KM_QUALITY)}" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" style="margin-bottom:6px;">
+                    <textarea id="${analysisId(diameter)}">${escapeHtml(analysisByDiameter[diameter] || DEFAULT_KM_ANALYSIS_BY_DIAMETER[diameter])}</textarea>
+                </div>
+            `).join("");
         }
 
         function renderKmAnalysisSettings() {
-            const grid = document.getElementById("kmAnalysisGrid");
-            if (!grid) {
-                return;
+            // Sekmeler her zaman kendi listesinin kayıtlı değerini gösterir;
+            // ekrandaki planın hangi modda olduğundan bağımsızdır.
+            const kenanGrid = document.getElementById("kmAnalysisGrid");
+            if (kenanGrid) {
+                const kenan = isFasonMode()
+                    ? parseKmAnalysisSettings(readStoredJson(PLAN_MODE_STORAGE_KEYS.kenan.kmAnalysis, {}))
+                    : { analysis: kmAnalysisByDiameter, quality: kmDefaultQualityByDiameter };
+                kenanGrid.innerHTML = buildKmAnalysisGridHtml("", kenan.analysis, kenan.quality);
             }
-
-            grid.innerHTML = Object.keys(DEFAULT_KM_ANALYSIS_BY_DIAMETER).map(diameter => `
-                <div class="km-analysis-field">
-                    <label for="kmAnalysis${diameter}">${diameter}mm KM</label>
-                    <label for="kmDefaultQuality${diameter}" style="font-size:11px;font-weight:700;color:#475569;margin-top:6px;margin-bottom:3px;display:block;">Varsayılan Kalite</label>
-                    <input type="text" id="kmDefaultQuality${diameter}" list="qualityPortfolioOptions" value="${escapeHtml(kmDefaultQualityByDiameter[diameter] || KM_QUALITY)}" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" style="margin-bottom:6px;">
-                    <textarea id="kmAnalysis${diameter}">${escapeHtml(kmAnalysisByDiameter[diameter] || DEFAULT_KM_ANALYSIS_BY_DIAMETER[diameter])}</textarea>
-                </div>
-            `).join("");
+            const fasonGrid = document.getElementById("fasonKmAnalysisGrid");
+            if (fasonGrid) {
+                const fason = isFasonMode()
+                    ? { analysis: kmAnalysisByDiameter, quality: kmDefaultQualityByDiameter }
+                    : parseKmAnalysisSettings(readStoredJson(PLAN_MODE_STORAGE_KEYS.fason.kmAnalysis, {}));
+                fasonGrid.innerHTML = buildKmAnalysisGridHtml("fason", fason.analysis, fason.quality);
+            }
         }
 
         function loadCustomerMaxLengths() {
@@ -8596,7 +9102,7 @@
 
         function showCustomerTab(tabName) {
             const scrollPosition = window.scrollY;
-            const tabs = ['customers', 'kmanalysis', 'customerlengths'];
+            const tabs = ['customers', 'kmanalysis', 'fasonkmanalysis', 'customerlengths'];
             tabs.forEach(t => {
                 const panel = document.getElementById(t + "TabPanel");
                 const btn = document.getElementById(t + "TabButton");
@@ -8631,6 +9137,7 @@
         }
 
         function saveManualKmSlots() {
+            if (planShadowDepth > 0) return;
             localStorage.setItem(MANUAL_SLOT_STORAGE_KEY, JSON.stringify(manualKmSlots));
             recordUndoCheckpoint();
         }
@@ -8951,11 +9458,12 @@
             try {
                 const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
                 savedSettings.activePlannerPage = currentPlannerPage;
-                savedSettings.maxSlots = MAX_SLOTS;
-                if (snapshot.baseLotNumber !== null && snapshot.baseLotNumber !== undefined) {
-                    savedSettings.baseLotNumber = String(snapshot.baseLotNumber);
-                }
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(savedSettings));
+                const scopedSettings = { maxSlots: MAX_SLOTS };
+                if (snapshot.baseLotNumber !== null && snapshot.baseLotNumber !== undefined) {
+                    scopedSettings.baseLotNumber = String(snapshot.baseLotNumber);
+                }
+                writePlanModeScopedSettings(scopedSettings);
             } catch (error) {
                 savePlannerSettings();
             }
@@ -12219,6 +12727,9 @@
 
             generateWeeklyPlan();
             applyAssignedOrdersToGeneratedPlan();
+            // Fason modunda stok panelleri için Kenan planı her çizimde
+            // yeniden hesaplanır (ör. döküm aralığı değişmiş olabilir).
+            kenanPlanContextCache = null;
 
             updatePlanTable();
             updateKmPlanTable();
@@ -12227,6 +12738,9 @@
             renderStockSimDashboard();
             updateCastingForecast();
             updateReportSlotCombo();
+            // Fason seçicileri önce dolsun: updateStockPreviewSlotCombo panel
+            // durumunu kaydederken boş seçicilerle kayıtlı seçimi ezmesin.
+            updateFasonStockSlotCombos();
             updateStockPreviewSlotCombo();
             updateOrderBoard();
         }
@@ -12893,9 +13407,7 @@
                 input.value = String(nextBaseLot);
             }
             try {
-                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-                saved.baseLotNumber = String(nextBaseLot);
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+                writePlanModeScopedSettings({ baseLotNumber: String(nextBaseLot) });
             } catch (error) {
                 savePlannerSettings();
             }
@@ -13001,22 +13513,34 @@
             }
         }
 
-        function deleteCompletedCasting(recordId) {
+        // Geçmiş Dökümler penceresi açıldığı listenin modunu gönderir; bu
+        // arada ana pencerede Kenan/Fason değiştirildiyse kayıt diğer listeye
+        // yazılmasın.
+        function isCompletedCastingsPageModeCurrent(expectedMode) {
+            return !expectedMode || normalizePlanMode(expectedMode) === activePlanMode;
+        }
+
+        function deleteCompletedCasting(recordId, expectedMode) {
+            if (!isCompletedCastingsPageModeCurrent(expectedMode)) return false;
             const removed = completedCastings.find(item => String(item.id) === String(recordId));
             completedCastings = completedCastings.filter(item => String(item.id) !== String(recordId));
             logAuditEvent("delete:completedCasting", removed ? `${removed.customer || ""} ${removed.diameter || ""}mm lot:${removed.lot || ""}` : recordId);
             saveCompletedCastings();
             scheduleSyncToNetwork();
             scheduleCloudHistorySync();
+            return true;
         }
 
-        function addManualCompletedCasting(record) {
+        function addManualCompletedCasting(record, expectedMode) {
+            if (!isCompletedCastingsPageModeCurrent(expectedMode)) return false;
             completedCastings.unshift(record);
             saveCompletedCastings();
             scheduleSyncToNetwork();
+            return true;
         }
 
-        function updateCompletedCastingField(recordId, field, value) {
+        function updateCompletedCastingField(recordId, field, value, expectedMode) {
+            if (!isCompletedCastingsPageModeCurrent(expectedMode)) return false;
             const record = completedCastings.find(item => String(item.id) === String(recordId));
             if (!record) {
                 return false;
@@ -13072,7 +13596,9 @@
                 // tutar; bu seçiciler yalnızca kullanıcının gerçekten gördüğü
                 // plan slotlarını listelemeli, yoksa "hayalet" slotlar seçilip
                 // anlamsız stok değerleri gösterilir.
-                const visibleCastings = castings.filter(c => c.slotNumber <= MAX_SLOTS);
+                // Bu iki panel her zaman Kenan planının slotlarını listeler.
+                const kenanPlan = getKenanPlanContext();
+                const visibleCastings = kenanPlan.castings.filter(c => c.slotNumber <= kenanPlan.maxSlots);
                 if (visibleCastings.length === 0) {
                     if (idx === 0) el.innerHTML = '<option>Planı oluştur</option>';
                     return;
@@ -13113,14 +13639,15 @@
         }
 
         function getSlotStockPreviewRows(slotNumber) {
-            const targetCasting = castings.find(c => c.slotNumber === slotNumber);
+            const kenanCastings = getKenanPlanContext().castings;
+            const targetCasting = kenanCastings.find(c => c.slotNumber === slotNumber);
             if (!targetCasting) return null;
             const now = new Date();
             // Stok Simülasyonu ile aynı mantık: güncel stoktan başla, seçilen slota
             // kadar olan KM dökümlerini ekle. Slotun kendi zamanına göre ayrı bir
             // projeksiyon yapılmaz; bu, iki panel arasında tutarsız sonuçlara yol açıyordu.
             const kmAdds = {};
-            castings.forEach(c => {
+            kenanCastings.forEach(c => {
                 if (
                     c.slotNumber <= slotNumber &&
                     c.type === "own" &&
@@ -13337,14 +13864,22 @@
         }
 
         function saveStockDashboardState() {
-            if (!castings || castings.length === 0) return;
+            const kenanCastings = getKenanPlanContext().castings;
+            if (!kenanCastings || kenanCastings.length === 0) return;
             const previewSelect = document.getElementById("stockPreviewSlot");
             const simSelect = document.getElementById("stockSimSlot");
+            const fasonKenanSelect = document.getElementById("fasonStockKenanSlot");
+            const fasonSelect = document.getElementById("fasonStockFasonSlot");
+            const previous = stockDashboardSavedState || {};
             stockDashboardSavedState = {
                 extraDays: stockExtraDays,
                 simCounts: stockSimCounts,
                 previewSlot: previewSelect ? previewSelect.value : "",
-                simSlot: simSelect ? simSelect.value : ""
+                simSlot: simSelect ? simSelect.value : "",
+                // Fason seçimleri yalnızca Fason modunda ekranda; Kenan
+                // modundayken önceki seçim korunur.
+                fasonKenanSlot: isFasonMode() && fasonKenanSelect ? fasonKenanSelect.value : (previous.fasonKenanSlot || ""),
+                fasonSlot: isFasonMode() && fasonSelect ? fasonSelect.value : (previous.fasonSlot || "")
             };
             try {
                 localStorage.setItem(STOCK_DASHBOARD_STATE_KEY, JSON.stringify(stockDashboardSavedState));
@@ -13359,6 +13894,7 @@
             updateStockDashboard();
             updateSlotStockPreview();
             renderStockSimDashboard();
+            renderFasonStockSimDashboard();
             saveStockDashboardState();
         }
 
@@ -13384,7 +13920,7 @@
                 const currentStock = Math.max(0, baseStock - usage * hoursElapsed / 24);
                 let kmAdds = 0;
                 if (slotNumber) {
-                    castings.forEach(c => {
+                    getKenanPlanContext().castings.forEach(c => {
                         if (c.slotNumber <= slotNumber && c.type === "own" && c.diameter === diameter) {
                             kmAdds += OUR_CASTING_AMOUNT;
                         }
@@ -13418,7 +13954,7 @@
                 const simSlotNumber = simSlotSelect ? parseInt(simSlotSelect.value, 10) : NaN;
                 const slotKmAdds = {};
                 if (Number.isFinite(simSlotNumber)) {
-                    castings.forEach(casting => {
+                    getKenanPlanContext().castings.forEach(casting => {
                         if (casting.slotNumber <= simSlotNumber && casting.type === "own" && diameters[casting.diameter]) {
                             slotKmAdds[casting.diameter] = (slotKmAdds[casting.diameter] || 0) + OUR_CASTING_AMOUNT;
                         }
@@ -13449,6 +13985,95 @@
                 showAlert("Görsel kopyalanamadı. Tarayıcı pano iznini kontrol edin.", "error");
             } catch (error) {
                 showAlert("Simülasyon görseli kopyalanamadı.", "error");
+            }
+        }
+
+        // ── FASON DAHİL STOK ─────────────────────────────────────────────────
+        // Yalnızca Fason modunda görünür. Güncel stoka, Kenan planında seçilen
+        // slota kadarki KM'leri ve fason listesinde seçilen slota kadarki
+        // KM'leri ekleyerek stokun ne zamana kadar yeteceğini gösterir.
+        function fillStockSlotSelect(select, visibleCastings, savedValue) {
+            const rawPrevious = select.value;
+            select.innerHTML = '<option value="">Dahil etme</option>';
+            visibleCastings.forEach(c => {
+                const option = document.createElement("option");
+                option.value = c.slotNumber;
+                option.text = `Slot ${c.slotNumber}`;
+                select.appendChild(option);
+            });
+            const isValid = value => value === "" || visibleCastings.some(c => String(c.slotNumber) === value);
+            if (rawPrevious && isValid(rawPrevious)) {
+                select.value = rawPrevious;
+            } else if (savedValue !== undefined && savedValue !== null && isValid(String(savedValue))) {
+                select.value = String(savedValue);
+            } else {
+                select.value = "";
+            }
+        }
+
+        function updateFasonStockSlotCombos() {
+            const kenanSelect = document.getElementById("fasonStockKenanSlot");
+            const fasonSelect = document.getElementById("fasonStockFasonSlot");
+            if (!kenanSelect || !fasonSelect || !isFasonMode()) return;
+            const saved = stockDashboardSavedState || {};
+            const kenanPlan = getKenanPlanContext();
+            fillStockSlotSelect(kenanSelect, kenanPlan.castings.filter(c => c.slotNumber <= kenanPlan.maxSlots), saved.fasonKenanSlot);
+            fillStockSlotSelect(fasonSelect, castings.filter(c => c.slotNumber <= MAX_SLOTS), saved.fasonSlot);
+            renderFasonStockSimDashboard();
+        }
+
+        function getFasonStockSimRows() {
+            const kenanSelect = document.getElementById("fasonStockKenanSlot");
+            const fasonSelect = document.getElementById("fasonStockFasonSlot");
+            const kenanSlot = kenanSelect && kenanSelect.value ? parseInt(kenanSelect.value, 10) : null;
+            const fasonSlot = fasonSelect && fasonSelect.value ? parseInt(fasonSelect.value, 10) : null;
+            const kenanCastings = getKenanPlanContext().castings;
+            const fasonCastings = isFasonMode() ? castings : [];
+            const countKm = (list, limit, diameter) => limit
+                ? list.filter(c => c.slotNumber <= limit && c.type === "own" && c.diameter === diameter).length
+                : 0;
+            const now = new Date();
+            return Object.keys(diameters).map(diameter => {
+                const usage = Math.max(0, diameters[diameter].daily_usage || 0);
+                const kenanKm = countKm(kenanCastings, kenanSlot, diameter);
+                const fasonKm = countKm(fasonCastings, fasonSlot, diameter);
+                const totalStock = getCurrentStockAmount(diameter, now) + (kenanKm + fasonKm) * OUR_CASTING_AMOUNT;
+                const days = usage > 0 ? totalStock / usage : Number.POSITIVE_INFINITY;
+                const emptyTime = Number.isFinite(days) ? new Date(now.getTime() + days * 24 * 3600000) : null;
+                const emptyText = emptyTime
+                    ? `${formatSlotStockDays(days)} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
+                    : "Kullanım yok";
+                const level = Number.isFinite(days) ? (days <= 2 ? "is-danger" : days <= 3 ? "is-warning" : "is-good") : "is-good";
+                const marker = level === "is-good" ? "✓" : "!";
+                return { diameter, emptyText, level, marker, kenanKm, fasonKm };
+            });
+        }
+
+        function renderFasonStockSimDashboard() {
+            const container = document.getElementById("fasonStockSimRows");
+            if (!container) return;
+            if (!isFasonMode()) {
+                container.innerHTML = "";
+                return;
+            }
+            container.innerHTML = getFasonStockSimRows().map(row => `
+                <div class="stock-sim-row ${row.level}">
+                    <strong>${row.diameter}mm</strong>
+                    <span>${row.emptyText}</span>
+                    <b class="fason-stock-km-count" title="Dahil edilen KM: Kenan ${row.kenanKm}, Fason ${row.fasonKm}">K${row.kenanKm} · F${row.fasonKm}</b>
+                </div>`).join("");
+        }
+
+        async function copyFasonStockSimDashboard() {
+            try {
+                const canvas = createSlotStockCanvas(getFasonStockSimRows());
+                if (await copyCanvasImage(canvas)) {
+                    showAlert("Fason dahil stok görsel olarak kopyalandı.", "success");
+                    return;
+                }
+                showAlert("Görsel kopyalanamadı. Tarayıcı pano iznini kontrol edin.", "error");
+            } catch (error) {
+                showAlert("Fason dahil stok görseli kopyalanamadı.", "error");
             }
         }
 
@@ -13939,7 +14564,7 @@
             const textX = logoBoxX + logoBoxW + 20;
             context.fillStyle = "#ffffff";
             context.font = "800 28px Arial, sans-serif";
-            context.fillText("Üretim Planı", textX, sheetY + 50);
+            context.fillText(getPlanModeTitle(), textX, sheetY + 50);
             context.font = "700 14px Arial, sans-serif";
             context.fillStyle = "#cbd5e1";
             context.fillText(`Oluşturma: ${generatedAt}`, textX, sheetY + 74);
@@ -14098,8 +14723,8 @@
                 return `<th${colCls ? ` class="${colCls}"` : ""}>${escapeHtml(h)}</th>`;
             }).join("")}</tr></thead>`;
             const tableClass = `plan-grid${includeNote ? "" : " no-note"}`;
-            const heroFirstHtml = `<section class="hero"><div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div><div><h1>Üretim Planı</h1><div class="meta">Oluşturma: ${escapeHtml(generatedAt)}</div></div></section>`;
-            const heroContinuationHtml = `<section class="hero hero-continuation"><div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div><div><h1>Üretim Planı <span class="page-label">(devam)</span></h1></div></section>`;
+            const heroFirstHtml = `<section class="hero"><div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div><div><h1>${escapeHtml(getPlanModeTitle())}</h1><div class="meta">Oluşturma: ${escapeHtml(generatedAt)}</div></div></section>`;
+            const heroContinuationHtml = `<section class="hero hero-continuation"><div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div><div><h1>${escapeHtml(getPlanModeTitle())} <span class="page-label">(devam)</span></h1></div></section>`;
             const reportColorCss = getReportColorCss();
 
             const embeddedData = JSON.stringify({
@@ -14124,7 +14749,7 @@
                 <html lang="tr">
                 <head>
                     <meta charset="utf-8">
-                    <title>Üretim Planı</title>
+                    <title>${escapeHtml(getPlanModeTitle())}</title>
                     <style>
                         * { box-sizing: border-box; }
                         @page { size: A4 portrait; margin: 0; }
@@ -14494,8 +15119,8 @@
 
         function createCompletedCastingsHtml() {
             const rid = (record) => escapeHtml(String(record.id));
-            const displayInput = (record, field, value, type = "text") => `<div class="history-cell"><span class="history-display">${escapeHtml(value || "—")}</span><input class="history-input" type="${type}" value="${escapeHtml(value || "")}" style="display:none" onchange="window.opener && window.opener.updateCompletedCastingField('${rid(record)}', '${field}', this.value)"></div>`;
-            const displayTextarea = (record, field, value) => `<div class="history-cell"><span class="history-display">${escapeHtml(value || "—")}</span><textarea class="history-textarea" style="display:none" onchange="window.opener && window.opener.updateCompletedCastingField('${rid(record)}', '${field}', this.value)">${escapeHtml(value || "")}</textarea></div>`;
+            const displayInput = (record, field, value, type = "text") => `<div class="history-cell"><span class="history-display">${escapeHtml(value || "—")}</span><input class="history-input" type="${type}" value="${escapeHtml(value || "")}" style="display:none" onchange="if (pageModeChanged()) { warnPageModeChanged(); return; } window.opener && window.opener.updateCompletedCastingField('${rid(record)}', '${field}', this.value, PAGE_PLAN_MODE)"></div>`;
+            const displayTextarea = (record, field, value) => `<div class="history-cell"><span class="history-display">${escapeHtml(value || "—")}</span><textarea class="history-textarea" style="display:none" onchange="if (pageModeChanged()) { warnPageModeChanged(); return; } window.opener && window.opener.updateCompletedCastingField('${rid(record)}', '${field}', this.value, PAGE_PLAN_MODE)">${escapeHtml(value || "")}</textarea></div>`;
             const rows = completedCastings.map(record => {
                 const completedAt = record.completedAt ? new Date(record.completedAt) : new Date();
                 const completedValue = isNaN(completedAt.getTime()) ? "" : toDateTimeLocalValue(completedAt);
@@ -14507,7 +15132,7 @@
                 <html lang="tr">
                 <head>
                     <meta charset="utf-8">
-                    <title>Geçmiş Dökümler</title>
+                    <title>${escapeHtml(getPlanModeTitle("Geçmiş Dökümler"))}</title>
                     <style>
                         * { box-sizing: border-box; }
                         body { background: #eef2f6; color: #111827; font-family: Arial, sans-serif; margin: 0; padding: 16px; }
@@ -14593,7 +15218,8 @@
                             overlay.style.display = "flex";
                             document.getElementById("confirmYes").onclick = () => {
                                 overlay.style.display = "none";
-                                if (window.opener) window.opener.deleteCompletedCasting(recordId);
+                                if (pageModeChanged()) { warnPageModeChanged(); return; }
+                                if (window.opener) window.opener.deleteCompletedCasting(recordId, PAGE_PLAN_MODE);
                                 btn.closest("tr").remove();
                                 const meta = document.querySelector(".meta");
                                 if (meta) meta.textContent = document.querySelectorAll("tbody tr").length + " kayıt";
@@ -14603,13 +15229,22 @@
                             };
                         }
 
+                        const PAGE_PLAN_MODE = "${activePlanMode}";
+                        function pageModeChanged() {
+                            return Boolean(window.opener && typeof window.opener.getActivePlanMode === "function" && window.opener.getActivePlanMode() !== PAGE_PLAN_MODE);
+                        }
+                        function warnPageModeChanged() {
+                            alert("Ana pencerede Kenan / Fason planı değiştirildi. Bu pencereyi kapatıp Geçmiş Dökümler'i yeniden açın.");
+                        }
+
                         function addNewRow() {
                             if (!window.opener) return;
                             const id = String(Date.now());
                             const pad = n => String(n).padStart(2, "0");
                             const now = new Date();
                             const completedAt = now.getFullYear() + "-" + pad(now.getMonth()+1) + "-" + pad(now.getDate()) + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes());
-                            window.opener.addManualCompletedCasting({ id, completedAt, lot: "", customer: "", diameter: "", length: "", quality: "", analysis: "" });
+                            if (pageModeChanged()) { warnPageModeChanged(); return; }
+                            window.opener.addManualCompletedCasting({ id, completedAt, lot: "", customer: "", diameter: "", length: "", quality: "", analysis: "" }, PAGE_PLAN_MODE);
                             const html = window.opener.createCompletedCastingsHtml();
                             document.open();
                             document.write(html);
@@ -14622,7 +15257,7 @@
                     <main class="sheet">
                         <section class="hero">
                             <div class="hero-left">
-                                <h1>Geçmiş Dökümler</h1>
+                                <h1>${escapeHtml(getPlanModeTitle("Geçmiş Dökümler"))}</h1>
                                 <div class="meta">${completedCastings.length} kayıt</div>
                             </div>
                             <button class="add-btn" onclick="addNewRow()" title="Yeni döküm kaydı ekle">+</button>
@@ -14753,7 +15388,7 @@
                 <html lang="tr">
                 <head>
                     <meta charset="utf-8">
-                    <title>Üretim Raporu</title>
+                    <title>${escapeHtml(getPlanModeTitle("Üretim Raporu"))}</title>
                     <style>
                         * { box-sizing: border-box; }
                         body { background: #eef2f6; color: #111827; font-family: Arial, sans-serif; margin: 0; padding: 16px; }
@@ -15137,7 +15772,7 @@
                 <div class="pdf-hero">
                     <div class="pdf-logo"><img src="${REPORT_LOGO_SRC}" alt="Kenan Metal"></div>
                     <div>
-                        <h1>Üretim Planı</h1>
+                        <h1>${escapeHtml(getPlanModeTitle())}</h1>
                         <div class="pdf-generated">Oluşturma: ${escapeHtml(generatedAt)}</div>
                     </div>
                 </div>
@@ -15145,7 +15780,7 @@
             const heroContinuationHtml = `
                 <div class="pdf-hero pdf-hero-continuation">
                     <div class="pdf-logo"><img src="${REPORT_LOGO_SRC}" alt="Kenan Metal"></div>
-                    <div><h1>Üretim Planı <span class="page-label">(devam)</span></h1></div>
+                    <div><h1>${escapeHtml(getPlanModeTitle())} <span class="page-label">(devam)</span></h1></div>
                 </div>
             `;
             const stockSectionHtml = `
@@ -15418,24 +16053,41 @@
             if (label) label.textContent = text;
         }
 
+        // Bir modun (Kenan/Fason) plan verisini kayıttan toplar. Etkin modun
+        // manuel KM tercihleri bellekteki güncel haliyle alınır.
+        function collectPlanModeData(mode) {
+            const keys = PLAN_MODE_STORAGE_KEYS[mode];
+            return {
+                orders: JSON.parse(localStorage.getItem(keys.orders) || "[]"),
+                manualKmSlots: mode === activePlanMode
+                    ? JSON.parse(JSON.stringify(manualKmSlots))
+                    : JSON.parse(localStorage.getItem(keys.manualKmSlots) || "[]"),
+                manualInsertedSlots: JSON.parse(localStorage.getItem(keys.insertedSlots) || "[]"),
+                slotPlan: JSON.parse(localStorage.getItem(keys.slotPlan) || "null"),
+                closedOvens: JSON.parse(localStorage.getItem(keys.closedOvens) || "[]"),
+                plannedDowntime: JSON.parse(localStorage.getItem(keys.plannedDowntime) || "null"),
+                completedCastings: JSON.parse(localStorage.getItem(keys.completedCastings) || "[]"),
+                kmAnalysisSettings: JSON.parse(localStorage.getItem(keys.kmAnalysis) || "{}"),
+                savedPlanList: JSON.parse(localStorage.getItem(keys.savedPlanList) || "null"),
+            };
+        }
+
         function collectAllData() {
             const ts = Date.now();
             localStorage.setItem(LOCAL_LAST_MODIFIED_KEY, String(ts));
+            // Kenan verisi eskisi gibi en üst seviyede durur (eski sürümlerle
+            // uyumlu); fason listesinin tamamı ayrı "fason" bloğundadır.
             return {
                 settings: JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"),
-                orders: JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || "[]"),
-                manualKmSlots: JSON.parse(JSON.stringify(manualKmSlots)),
-                manualInsertedSlots: JSON.parse(localStorage.getItem(MANUAL_INSERTED_SLOTS_KEY) || "[]"),
-                slotPlan: JSON.parse(localStorage.getItem(SLOT_PLAN_STORAGE_KEY) || "null"),
-                closedOvens: JSON.parse(localStorage.getItem(CLOSED_OVENS_STORAGE_KEY) || "[]"),
-                plannedDowntime: JSON.parse(localStorage.getItem(PLANNED_DOWNTIME_STORAGE_KEY) || "null"),
-                completedCastings: JSON.parse(localStorage.getItem(COMPLETED_CASTING_STORAGE_KEY) || "[]"),
+                ...collectPlanModeData(PLAN_MODE_KENAN),
                 analysisPortfolio: JSON.parse(localStorage.getItem(ANALYSIS_PORTFOLIO_STORAGE_KEY) || "[]"),
-                kmAnalysisSettings: JSON.parse(localStorage.getItem(KM_ANALYSIS_STORAGE_KEY) || "{}"),
                 customerMaxLengths: JSON.parse(localStorage.getItem(CUSTOMER_MAX_LENGTH_STORAGE_KEY) || "{}"),
                 qualityPortfolio: JSON.parse(localStorage.getItem(QUALITY_PORTFOLIO_STORAGE_KEY) || "[]"),
                 deletedDefaults: JSON.parse(localStorage.getItem(DELETED_DEFAULTS_KEY) || "[]"),
-                savedPlanList: JSON.parse(localStorage.getItem(SAVED_PLAN_LIST_STORAGE_KEY) || "null"),
+                fason: {
+                    settings: JSON.parse(localStorage.getItem(FASON_SETTINGS_STORAGE_KEY) || "{}"),
+                    ...collectPlanModeData(PLAN_MODE_FASON),
+                },
                 lastModified: ts,
             };
         }
@@ -15466,9 +16118,9 @@
             });
             const now = new Date();
             return {
-                title: "Üretim Planı",
+                title: getPlanModeTitle(),
                 company: "Kenan Metal",
-                source: "plan-list",
+                source: isFasonMode() ? "fason" : "plan-list",
                 totalRows: rows.length,
                 generatedAt: now.toISOString(),
                 generatedAtText: now.toLocaleString("tr-TR", {
@@ -15483,6 +16135,9 @@
             };
         }
 
+        // Ekrandaki planı (Kenan ya da Fason) mobil görünüme gönderir. Plan
+        // verisi çağrı anında, etkin moda göre toplanır; sunucu source:"fason"
+        // olanı ayrı tabloda tutar.
         async function syncCloudPlan() {
             if (!window.networkStore || !window.networkStore.uploadCloudPlan) return;
             try {
@@ -15494,13 +16149,30 @@
 
         function scheduleCloudPlanSync() {
             if (cloudPlanSyncDebounceTimer) clearTimeout(cloudPlanSyncDebounceTimer);
-            cloudPlanSyncDebounceTimer = setTimeout(() => syncCloudPlan(), 1200);
+            cloudPlanSyncDebounceTimer = setTimeout(() => {
+                cloudPlanSyncDebounceTimer = null;
+                syncCloudPlan();
+            }, 1200);
+        }
+
+        // Kenan/Fason geçişinden hemen önce bekleyen gönderim varsa, eski
+        // modun planı yeni moda geçmeden gönderilsin (yoksa son değişiklik
+        // mobil görünüme hiç gitmez).
+        function flushCloudPlanSync() {
+            if (!cloudPlanSyncDebounceTimer) return;
+            clearTimeout(cloudPlanSyncDebounceTimer);
+            cloudPlanSyncDebounceTimer = null;
+            syncCloudPlan();
         }
 
         async function syncCloudHistory() {
             if (!window.networkStore || !window.networkStore.uploadCloudHistory) return;
             try {
-                await window.networkStore.uploadCloudHistory(completedCastings);
+                // Buluttaki geçmiş yalnızca Kenan dökümlerini içerir; fason geçmişi ayrıdır.
+                const kenanHistory = isFasonMode()
+                    ? readStoredJson(PLAN_MODE_STORAGE_KEYS.kenan.completedCastings, [])
+                    : completedCastings;
+                await window.networkStore.uploadCloudHistory(Array.isArray(kenanHistory) ? kenanHistory : []);
             } catch (_) {
                 // Bulut erişimi ana uygulamanın yerel/ağ çalışmasını engellemez.
             }
@@ -15512,23 +16184,34 @@
             cloudHistorySyncDebounceTimer = setTimeout(() => syncCloudHistory(), 3000);
         }
 
+        // Bir modun (Kenan/Fason) ağdan gelen plan verisini localStorage'a yazar.
+        function applyPlanModeNetworkData(mode, data) {
+            if (!data) return;
+            const keys = PLAN_MODE_STORAGE_KEYS[mode];
+            if (data.orders) localStorage.setItem(keys.orders, JSON.stringify(data.orders));
+            if (data.manualKmSlots) localStorage.setItem(keys.manualKmSlots, JSON.stringify(data.manualKmSlots));
+            if (data.manualInsertedSlots) localStorage.setItem(keys.insertedSlots, JSON.stringify(data.manualInsertedSlots));
+            if (data.slotPlan) localStorage.setItem(keys.slotPlan, JSON.stringify(data.slotPlan));
+            if (data.closedOvens) localStorage.setItem(keys.closedOvens, JSON.stringify(data.closedOvens));
+            if ("plannedDowntime" in data) localStorage.setItem(keys.plannedDowntime, JSON.stringify(data.plannedDowntime));
+            if (data.completedCastings) localStorage.setItem(keys.completedCastings, JSON.stringify(data.completedCastings));
+            if (data.kmAnalysisSettings) localStorage.setItem(keys.kmAnalysis, JSON.stringify(data.kmAnalysisSettings));
+            if (data.savedPlanList) localStorage.setItem(keys.savedPlanList, JSON.stringify(data.savedPlanList));
+        }
+
         // Ağ verisini localStorage'a yazar.
         function applyNetworkData(data) {
             if (!data) return;
             if (data.settings) localStorage.setItem(STORAGE_KEY, JSON.stringify(data.settings));
-            if (data.orders) localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(data.orders));
-            if (data.manualKmSlots) localStorage.setItem(MANUAL_SLOT_STORAGE_KEY, JSON.stringify(data.manualKmSlots));
-            if (data.manualInsertedSlots) localStorage.setItem(MANUAL_INSERTED_SLOTS_KEY, JSON.stringify(data.manualInsertedSlots));
-            if (data.slotPlan) localStorage.setItem(SLOT_PLAN_STORAGE_KEY, JSON.stringify(data.slotPlan));
-            if (data.closedOvens) localStorage.setItem(CLOSED_OVENS_STORAGE_KEY, JSON.stringify(data.closedOvens));
-            if ("plannedDowntime" in data) localStorage.setItem(PLANNED_DOWNTIME_STORAGE_KEY, JSON.stringify(data.plannedDowntime));
-            if (data.completedCastings) localStorage.setItem(COMPLETED_CASTING_STORAGE_KEY, JSON.stringify(data.completedCastings));
+            applyPlanModeNetworkData(PLAN_MODE_KENAN, data);
+            if (data.fason && typeof data.fason === "object") {
+                if (data.fason.settings) localStorage.setItem(FASON_SETTINGS_STORAGE_KEY, JSON.stringify(data.fason.settings));
+                applyPlanModeNetworkData(PLAN_MODE_FASON, data.fason);
+            }
             if (data.analysisPortfolio) localStorage.setItem(ANALYSIS_PORTFOLIO_STORAGE_KEY, JSON.stringify(data.analysisPortfolio));
-            if (data.kmAnalysisSettings) localStorage.setItem(KM_ANALYSIS_STORAGE_KEY, JSON.stringify(data.kmAnalysisSettings));
             if (data.customerMaxLengths) localStorage.setItem(CUSTOMER_MAX_LENGTH_STORAGE_KEY, JSON.stringify(data.customerMaxLengths));
             if (data.qualityPortfolio) localStorage.setItem(QUALITY_PORTFOLIO_STORAGE_KEY, JSON.stringify(data.qualityPortfolio));
             if (data.deletedDefaults) localStorage.setItem(DELETED_DEFAULTS_KEY, JSON.stringify(data.deletedDefaults));
-            if (data.savedPlanList) localStorage.setItem(SAVED_PLAN_LIST_STORAGE_KEY, JSON.stringify(data.savedPlanList));
             if (data.lastModified) localStorage.setItem(LOCAL_LAST_MODIFIED_KEY, String(data.lastModified));
         }
 
@@ -15715,6 +16398,7 @@
         let _isBootstrapping = true;
 
         function scheduleSyncToNetwork() {
+            if (planShadowDepth > 0) return;
             if (!_isBootstrapping) {
                 _lastLocalWriteTs = Date.now();
             }
@@ -15903,6 +16587,7 @@
         // capture aşamasında dinleniyor).
         const VIEWER_ALLOWED_SELECTOR = ".viewer-allowed, .customer-tab, .customer-drawer-close, .customer-drawer-control, " +
             "#stockPreviewSlot, #stockPreviewSlot *, #stockSimSlot, #stockSimSlot *, " +
+            "#fasonStockKenanSlot, #fasonStockKenanSlot *, #fasonStockFasonSlot, #fasonStockFasonSlot *, " +
             ".stock-sim-counter, .stock-sim-counter *, #forecastUntil, #stockNeedUntil, " +
             "#castingForecast .date-step-btn, #stockNeedDashboard .date-step-btn, " +
             "#loginUsername, #loginPassword, #loginRemember";
@@ -16068,6 +16753,10 @@
                 });
             }
             initializeOrderBoardHtml();
+            // Program her açılışta Kenan planıyla başlar.
+            activePlanMode = PLAN_MODE_KENAN;
+            applyPlanModeStorageKeys(PLAN_MODE_KENAN);
+            updatePlanModeUi();
             loadPlannerSettings();
             loadStockDashboardState();
             const maxSlotsDisplay = document.getElementById("maxSlotsDisplay");
@@ -16151,6 +16840,17 @@
                 updatePortfolioDatalists();
                 updateNewOrderAnalysisOptions();
                 updateOrderBoard();
+            }
+            // Etkin olmayan listenin KM analizi değiştiyse yalnızca sekmesini tazele.
+            if ((event.key === PLAN_MODE_STORAGE_KEYS.kenan.kmAnalysis || event.key === PLAN_MODE_STORAGE_KEYS.fason.kmAnalysis) &&
+                event.key !== KM_ANALYSIS_STORAGE_KEY) {
+                renderKmAnalysisSettings();
+            }
+            // Fason modundayken Kenan siparişleri değişirse stok panelleri
+            // (Kenan planına göre hesaplanır) güncellensin.
+            if (isFasonMode() && event.key === PLAN_MODE_STORAGE_KEYS.kenan.orders &&
+                !document.body.classList.contains('customer-window-mode')) {
+                safeRegeneratePlanDisplay();
             }
             if (event.key === KM_ANALYSIS_STORAGE_KEY || event.key === ORDER_STORAGE_KEY) {
                 // generatePlan() DEĞİL, regeneratePlanDisplay(): generatePlan()

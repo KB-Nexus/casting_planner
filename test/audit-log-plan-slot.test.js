@@ -23,6 +23,7 @@ function setupSandbox() {
         document: { getElementById: (id) => (id === "baseLotNumber" ? baseLotInput : null) },
         localStorage: { getItem: () => "{}" },
         getBaseLotNumber: () => parseInt(baseLotInput.value, 10),
+        isFasonMode: () => false,
         window: { networkStore: { logAudit: (action, detail) => auditCalls.push({ action, detail }) } },
         pendingOrders: [],
         manualKmSlots: [],
