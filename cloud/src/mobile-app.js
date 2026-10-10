@@ -20,7 +20,7 @@ import {
   MOBILE_REPORT_LOGO_PNG_BASE64,
 } from "./mobile-icon.js";
 
-const APP_NAME = "Kenan Metal Yönetim";
+const APP_NAME = "KM Planlayıcı";
 const BRAND_COLOR = "#0d4f73";
 
 const imageBytesCache = {};
@@ -56,7 +56,7 @@ export function mobileImageBytes(name) {
 export function mobileManifest() {
   return {
     name: APP_NAME,
-    short_name: "KM Yönetim",
+    short_name: "KM Planlayıcı",
     description: "Üretim planı, geçmiş dökümler ve kullanıcı yönetimi",
     lang: "tr",
     start_url: "/yonetim/",
@@ -77,7 +77,7 @@ export function mobileManifest() {
 // Ağ öncelikli: her açılışta güncel sayfa gelir; çevrimdışıyken son kopya
 // açılır. /api istekleri hiç önbelleğe alınmaz.
 export function mobileServiceWorker() {
-  return `const CACHE = "km-yonetim-v4";
+  return `const CACHE = "km-yonetim-v5";
 const SHELL = ["/yonetim/", "/yonetim/icon-192.png", "/yonetim/icon-512.png", "/yonetim/emblem.png", "/yonetim/report-logo.png", "/yonetim/manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -116,7 +116,7 @@ export function mobileAppPage() {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="KM Yönetim">
+<meta name="apple-mobile-web-app-title" content="KM Planlayıcı">
 <link rel="manifest" href="/yonetim/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/yonetim/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/yonetim/apple-touch-icon.png">

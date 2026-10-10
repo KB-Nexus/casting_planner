@@ -1,4 +1,4 @@
-# Mobil yönetim uygulaması (`/yonetim/`)
+# KM Planlayıcı — mobil yönetim uygulaması (`/yonetim/`)
 
 Worker adresinin sonuna `/yonetim/` eklenerek açılan, telefona "Ana ekrana
 ekle" ile kurulan web uygulaması (PWA). Kaynağı `src/mobile-app.js`.
