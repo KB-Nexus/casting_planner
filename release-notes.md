@@ -1,7 +1,5 @@
-- Planlı duruş penceresi Kenan Metal kurumsal görünümüne göre yeniden tasarlandı: logolu başlık, okunur alanlar, net butonlar.
-- "Çalışmanın başladığı an"ı yazdığınızda Ocak 1/2/3 saatleri de aynı değerle otomatik doluyor. Bir ocağı elle farklı girerseniz ona dokunulmuyor.
-- Tarihlerin yanında günü de yazıyor (Pazartesi, Cumartesi...).
-- Tarih seçimi artık Windows'un kendi sıkışık takvimi yerine kendi takvimimizle yapılıyor: ay gezinmesi, hafta sonu vurgusu, saat kutusu ve 08:00 / 12:00 / 16:00 kısayolları.
-- Tarih kutusunun alt kenarına gelince oluşan titreme düzeltildi.
-- Planlı duruş için aç/kapat anahtarı eklendi: tarihleri silmeden duruşu geçici olarak devre dışı bırakabilirsiniz, tekrar açınca aynı aralık devreye girer.
-- Giriş ekranı da kurumsal tasarıma geçti.
+- Üretim Planı başlığının yanına KENAN / FASON düğmesi geldi. FASON'a geçince başka firmaya yaptırdığınız dökümler için sıfırdan ayrı bir liste açılır: kendi lotu, satır sayısı, slot saatleri, ocakları, planlı duruşu, kayıtlı listesi ve geçmiş dökümleri vardır; Kenan planıyla hiç karışmaz.
+- Güncel stok, seçili slota kadar stok, stok simülasyonu, üretim tahmini ve stok tamamlama ihtiyacı her zaman Kenan planına göre hesaplanır; fason listesi bunlara dahil olmaz.
+- FASON'dayken stok simülasyonunun altında "FASON DAHİL STOK" paneli çıkar: Kenan'da ve fason listesinde seçtiğiniz slota kadarki KM'leri stoka katarak hesaplar.
+- Müşteriler penceresine "Fason KM Analiz" sekmesi eklendi. Buraya kaydedilen analizler yalnızca fason listesine KM yazarak eklediğiniz satırlarda kullanılır.
+- Telefondan açılan yeni Kenan Metal Yönetim uygulaması FASON planını da gösterebilsin diye, FASON'dayken liste telefona da gönderilir.
