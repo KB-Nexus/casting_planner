@@ -1,3 +1,22 @@
+# Mobil yönetim uygulaması (`/yonetim/`)
+
+Worker adresinin sonuna `/yonetim/` eklenerek açılan, telefona "Ana ekrana
+ekle" ile kurulan web uygulaması (PWA). Kaynağı `src/mobile-app.js`.
+
+- Giriş, Döküm Planlayıcı kullanıcı adı/şifresiyle `purpose: "mobile"` olarak
+  yapılır. Bu oturum masaüstündeki "aynı anda tek yazar" kuralına sayılmaz,
+  masaüstü oturumunu düşürmez ve uygulama verisini (`/api/state`) okuyup
+  yazamaz.
+- Herkes: Üretim Planı (Kenan) ve Geçmiş Dökümler.
+- Yalnızca yönetici: Kullanıcılar (ekle/sil), Oturumlar (masaüstü
+  oturumlarına çıkış yaptır), Aktivite Geçmişi. Mobilden yapılan kullanıcı ve
+  oturum işlemleri aktivite geçmişine "Mobil uygulama" olarak yazılır.
+- İkon `src/mobile-icon.js` içinde gömülüdür (kenan-metal-logo.png).
+
+Yerel deneme: `cloud/.dev.vars` dosyasına üç gizli değeri yazıp
+`npx wrangler d1 migrations apply casting-plan --local --config cloud/wrangler.toml`
+ve `npx wrangler dev --local --config cloud/wrangler.toml` çalıştırın.
+
 # Salt-okunur mobil üretim planı
 
 Bu Worker son üretim planını D1 içinde tutar. Görüntüleme şifreyle, masaüstü

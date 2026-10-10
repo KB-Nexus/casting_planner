@@ -10,3 +10,4 @@ debug.log
 cloud-plan.config.json
 .wrangler/
 planner/PlanlamaData2/backups/
+.dev.vars

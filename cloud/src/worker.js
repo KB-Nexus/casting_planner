@@ -1,3 +1,5 @@
+import { mobileAppPage, mobileManifest, mobileServiceWorker, mobileImageBytes } from "./mobile-app.js";
+
 const encoder = new TextEncoder();
 
 export default {
@@ -73,6 +75,42 @@ async function handleRequest(request, env) {
     }
     if (url.pathname === "/admin" && request.method === "GET") {
       return html(adminPage());
+    }
+    if (url.pathname === "/yonetim" && request.method === "GET") {
+      // Service worker kapsamı "/yonetim/" olduğu için sayfa sonda "/" ile açılmalı.
+      return new Response(null, { status: 301, headers: { Location: "/yonetim/" } });
+    }
+    if (url.pathname === "/yonetim/" && request.method === "GET") {
+      return html(mobileAppPage());
+    }
+    if (url.pathname === "/yonetim/manifest.webmanifest" && request.method === "GET") {
+      return new Response(JSON.stringify(mobileManifest()), {
+        headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-cache" },
+      });
+    }
+    if (url.pathname === "/yonetim/sw.js" && request.method === "GET") {
+      return new Response(mobileServiceWorker(), {
+        headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" },
+      });
+    }
+    if (url.pathname.startsWith("/yonetim/") && url.pathname.endsWith(".png") && request.method === "GET") {
+      const bytes = mobileImageBytes(url.pathname.slice("/yonetim/".length));
+      if (!bytes) return new Response("Not found", { status: 404 });
+      return new Response(bytes, {
+        headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" },
+      });
+    }
+    if (url.pathname === "/api/mobile/plan" && request.method === "POST") {
+      return mobilePlan(request, env);
+    }
+    if (url.pathname === "/api/mobile/history" && request.method === "POST") {
+      return mobileHistory(request, env);
+    }
+    if (url.pathname === "/api/mobile/stock" && request.method === "POST") {
+      return mobileStock(request, env);
+    }
+    if (url.pathname === "/api/mobile/audit" && request.method === "POST") {
+      return mobileAudit(request, env);
     }
     if (url.pathname === "/api/plan" && request.method === "GET") {
       if (!(await hasValidSession(request, env))) return json({ error: "unauthorized" }, 401);
@@ -172,12 +210,19 @@ async function uploadPlan(request, env) {
   const payload = JSON.stringify(plan);
   if (payload.length > 1_000_000) return json({ error: "plan_too_large" }, 413);
   const updatedAt = new Date().toISOString();
+  const table = planTableFor(plan.source);
   await env.DB.prepare(`
-    INSERT INTO current_plan (id, payload, updated_at)
+    INSERT INTO ${table} (id, payload, updated_at)
     VALUES (1, ?1, ?2)
     ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at
   `).bind(payload, updatedAt).run();
   return json({ ok: true, updatedAt });
+}
+
+// Masaüstü Fason modundayken gönderilen plan ayrı tabloda tutulur; Kenan
+// planının (current_plan) ve "/" görüntüleme sayfasının yerine geçmez.
+function planTableFor(source) {
+  return source === "fason" ? "fason_plan" : "current_plan";
 }
 
 const MAX_APP_STATE_BYTES = 8_000_000;
@@ -350,24 +395,138 @@ async function recordAuditEvent(request, env) {
   return json({ ok: true, ts: nowIso });
 }
 
+// Masaüstü uygulaması kendi işlemlerini /api/audit ile kaydeder. Mobil
+// yönetim uygulamasından yapılan kullanıcı/oturum işlemleri ise burada,
+// sunucu tarafında kaydedilir (telefonda upload-token'ı bulunmaz).
+const MOBILE_AUDIT_HOSTNAME = "Mobil uygulama";
+
+async function recordMobileAudit(env, session, action, detail) {
+  if (!session || session.purpose !== "mobile") return;
+  try {
+    const nowIso = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO audit_log (ts, username, hostname, action, detail)
+        VALUES (?1, ?2, ?3, ?4, ?5)
+      `).bind(nowIso, session.username || null, MOBILE_AUDIT_HOSTNAME, action, detail ? String(detail).slice(0, 2000) : null),
+      env.DB.prepare(`
+        DELETE FROM audit_log WHERE id NOT IN (
+          SELECT id FROM audit_log ORDER BY id DESC LIMIT ?1
+        )
+      `).bind(MAX_AUDIT_LOG_ROWS),
+    ]);
+  } catch (error) {
+    console.error("mobile_audit_failed", error && error.message);
+  }
+}
+
+async function readAuditEvents(env, limit) {
+  const { results } = await env.DB.prepare(`
+    SELECT ts, username, hostname, action, detail FROM audit_log ORDER BY id DESC LIMIT ?1
+  `).bind(limit).all();
+  return (results || []).map(row => ({
+    ts: row.ts,
+    username: row.username,
+    hostname: row.hostname,
+    action: row.action,
+    detail: row.detail,
+  }));
+}
+
 async function listAuditEvents(request, env) {
   if (!(await requireUploadAuth(request, env))) return json({ error: "unauthorized" }, 401);
   const auth = await requireSessionFromRequest(request, env, "admin");
   if (auth.error) return auth.error;
   const url = new URL(request.url);
   const limit = Math.min(500, Math.max(1, parseInt(url.searchParams.get("limit") || "200", 10) || 200));
-  const { results } = await env.DB.prepare(`
-    SELECT ts, username, hostname, action, detail FROM audit_log ORDER BY id DESC LIMIT ?1
-  `).bind(limit).all();
-  return json({
-    events: (results || []).map(row => ({
-      ts: row.ts,
-      username: row.username,
-      hostname: row.hostname,
-      action: row.action,
-      detail: row.detail,
-    })),
+  return json({ events: await readAuditEvents(env, limit) });
+}
+
+// ── Mobil yönetim uygulaması (/yonetim) veri uçları ─────────────────────
+// Gövdede sessionToken taşır; mobil, konsol ya da masaüstü oturumu kabul
+// edilir. Yalnızca okuma yapar — üretim planı burada değiştirilemez.
+async function readJsonBody(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+async function mobilePlan(request, env) {
+  const body = await readJsonBody(request);
+  if (!body) return json({ error: "invalid_json" }, 400);
+  const auth = await requireSession(request, env, body, "viewer");
+  if (auth.error) return auth.error;
+  const table = planTableFor(body.which);
+  const record = await env.DB.prepare(
+    `SELECT payload, updated_at FROM ${table} WHERE id = 1`
+  ).first();
+  if (!record) return json({ plan: null, updatedAt: null });
+  return json({ plan: JSON.parse(record.payload), updatedAt: record.updated_at });
+}
+
+// Bilgisayarlarda kayıtlı stok bilgisi (depo kg'ları, günlük kullanım, stok
+// saati). Uygulama verisinin (app_state) yalnızca bu alt kümesi okunur;
+// telefon bu değerleri değiştiremez.
+const MOBILE_STOCK_DIAMETERS = ["127", "178", "203", "254"];
+
+function extractStockSettings(settings) {
+  const source = settings && typeof settings === "object" ? settings : {};
+  const number = value => {
+    const parsed = parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const stock = {};
+  const usage = {};
+  MOBILE_STOCK_DIAMETERS.forEach(diameter => {
+    stock[diameter] = [1, 2, 3].map(index => number(source[`stock${diameter}_${index}`]));
+    usage[diameter] = number(source[`usage${diameter}`]);
   });
+  const baseTime = /^\d{1,2}:\d{2}$/.test(String(source.stockBaseTime || "")) ? source.stockBaseTime : null;
+  return { stock, usage, stockBaseTime: baseTime };
+}
+
+async function mobileStock(request, env) {
+  const body = await readJsonBody(request);
+  if (!body) return json({ error: "invalid_json" }, 400);
+  const auth = await requireSession(request, env, body, "viewer");
+  if (auth.error) return auth.error;
+  const record = await env.DB.prepare(
+    "SELECT json_extract(payload, '$.settings') AS settings, updated_at, updated_by_username FROM app_state WHERE id = 1"
+  ).first();
+  let settings = null;
+  try {
+    settings = record && record.settings ? JSON.parse(record.settings) : null;
+  } catch {
+    settings = null;
+  }
+  return json({
+    ...extractStockSettings(settings),
+    updatedAt: record ? record.updated_at : null,
+    updatedBy: record ? record.updated_by_username : null,
+  });
+}
+
+async function mobileHistory(request, env) {
+  const body = await readJsonBody(request);
+  if (!body) return json({ error: "invalid_json" }, 400);
+  const auth = await requireSession(request, env, body, "viewer");
+  if (auth.error) return auth.error;
+  const record = await env.DB.prepare(
+    "SELECT payload, updated_at FROM completed_history WHERE id = 1"
+  ).first();
+  if (!record) return json({ records: [], updatedAt: null });
+  return json({ records: JSON.parse(record.payload), updatedAt: record.updated_at });
+}
+
+async function mobileAudit(request, env) {
+  const body = await readJsonBody(request);
+  if (!body) return json({ error: "invalid_json" }, 400);
+  const auth = await requireSession(request, env, body, "admin");
+  if (auth.error) return auth.error;
+  const limit = Math.min(500, Math.max(1, parseInt(body.limit, 10) || 200));
+  return json({ events: await readAuditEvents(env, limit) });
 }
 
 const ROLE_RANK = { viewer: 0, editor: 1, admin: 2 };
@@ -495,14 +654,26 @@ async function getSession(env, token) {
   return session;
 }
 
-// purpose:'console' oturumları /admin konsolunda oturum yönetimi dışında bir
-// işe yaramamalı — çalınmış bir tarayıcı konsol oturumunun üretim verisini
-// okuyup/yazabilmesini engeller. disallowConsole=true olan çağrılar bu tür
-// oturumları reddeder.
+// Oturum türleri (user_sessions.purpose):
+//   NULL      -> masaüstü uygulaması. "Aynı anda tek yazar" kuralı yalnızca
+//                bunlara uygulanır; Oturumlar listesi ve "çıkış yaptır" da
+//                yalnızca bunları kapsar.
+//   'console' -> /admin tarayıcı konsolu.
+//   'mobile'  -> /yonetim mobil yönetim uygulaması (PWA).
+// Masaüstü dışı oturumlar masaüstü oturumunu düşürmez ve uygulama verisini
+// (app_state) okuyup yazamaz — çalınmış bir tarayıcı/telefon oturumu üretim
+// verisini değiştiremez.
+const NON_DESKTOP_SESSION_PURPOSES = ["console", "mobile"];
+
+function resolveSessionPurpose(value) {
+  return NON_DESKTOP_SESSION_PURPOSES.includes(value) ? value : null;
+}
+
+// disallowConsole=true olan çağrılar masaüstü dışı (konsol/mobil) oturumları reddeder.
 async function requireSession(request, env, body, minRole = "viewer", { disallowConsole = false } = {}) {
   const session = await getSession(env, body && body.sessionToken);
   if (!session) return { error: json({ error: "session_expired" }, 401) };
-  if (disallowConsole && session.purpose === "console") {
+  if (disallowConsole && session.purpose) {
     return { error: json({ error: "forbidden_role" }, 403) };
   }
   if ((ROLE_RANK[session.role] ?? -1) < (ROLE_RANK[minRole] ?? 0)) {
@@ -515,13 +686,13 @@ async function requireSession(request, env, body, minRole = "viewer", { disallow
 // 'X-Session-Token' başlığından okunur. Paylaşılan upload-token'ı ele geçiren
 // ama geçerli bir kullanıcı oturumu olmayan biri artık state/backup/audit
 // verisini okuyamaz — sadece rolü yeterli, gerçek bir oturumu olan istemciler.
-// Bu uçlar hep masaüstü istemcisinden çağrıldığı için console oturumları
-// zaten kabul etmiyoruz.
+// Bu uçlar hep masaüstü istemcisinden çağrıldığı için konsol/mobil oturumları
+// kabul etmiyoruz.
 async function requireSessionFromRequest(request, env, minRole = "viewer") {
   const token = request.headers.get("X-Session-Token") || "";
   const session = await getSession(env, token);
   if (!session) return { error: json({ error: "session_expired" }, 401) };
-  if (session.purpose === "console") {
+  if (session.purpose) {
     return { error: json({ error: "forbidden_role" }, 403) };
   }
   if ((ROLE_RANK[session.role] ?? -1) < (ROLE_RANK[minRole] ?? 0)) {
@@ -594,7 +765,7 @@ async function userLogin(request, env) {
       "UPDATE users SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4"
     ).bind(upgraded.hash, upgraded.salt, upgraded.iterations, user.id).run();
   }
-  const purpose = body && body.purpose === "console" ? "console" : null;
+  const purpose = resolveSessionPurpose(body && body.purpose);
   const nowIso = new Date().toISOString();
   if (!purpose && (user.role === "admin" || user.role === "editor")) {
     // Yazma yetkili hiyerarşi: yönetici > editör. Yönetici GERÇEKTEN açıkken
@@ -605,7 +776,7 @@ async function userLogin(request, env) {
     // salt "süresi dolmamış" değil, "son görülme" zamanına bakılıyor.
     const activeSince = new Date(Date.now() - SESSION_ACTIVE_WINDOW_MS).toISOString();
     const activeAdmin = await env.DB.prepare(
-      "SELECT username FROM user_sessions WHERE role = 'admin' AND (purpose IS NULL OR purpose != 'console') AND expires_at > ?1 AND last_seen_at >= ?2 LIMIT 1"
+      "SELECT username FROM user_sessions WHERE role = 'admin' AND purpose IS NULL AND expires_at > ?1 AND last_seen_at >= ?2 LIMIT 1"
     ).bind(nowIso, activeSince).first();
     if (activeAdmin) {
       if (user.role === "admin" && activeAdmin.username === user.username) {
@@ -618,11 +789,11 @@ async function userLogin(request, env) {
     // Görüntüleyiciler zaten veri değiştiremediği için hem atılmazlar hem de
     // kimseyi atmazlar.
     const victims = await env.DB.prepare(
-      "SELECT token FROM user_sessions WHERE role = 'editor' AND (purpose IS NULL OR purpose != 'console')"
+      "SELECT token FROM user_sessions WHERE role = 'editor' AND purpose IS NULL"
     ).all();
     await recordRevocations(env, (victims.results || []).map(r => r.token), "other_login");
     await env.DB.prepare(
-      "DELETE FROM user_sessions WHERE role IN ('admin','editor') AND (purpose IS NULL OR purpose != 'console')"
+      "DELETE FROM user_sessions WHERE role IN ('admin','editor') AND purpose IS NULL"
     ).run();
   }
   const token = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
@@ -689,7 +860,7 @@ async function userSessions(request, env) {
   const activeSince = new Date(Date.now() - SESSION_ACTIVE_WINDOW_MS).toISOString();
   const { results } = await env.DB.prepare(
     `SELECT username, role, created_at, expires_at, last_seen_at FROM user_sessions
-     WHERE expires_at > ?1 AND (purpose IS NULL OR purpose != 'console') AND last_seen_at >= ?2
+     WHERE expires_at > ?1 AND purpose IS NULL AND last_seen_at >= ?2
      ORDER BY CASE role WHEN 'admin' THEN 2 WHEN 'editor' THEN 1 ELSE 0 END DESC, created_at ASC`
   ).bind(nowIso, activeSince).all();
   return json({ sessions: results || [] });
@@ -709,12 +880,13 @@ async function userKick(request, env) {
   // Kendi konsol oturumunu ve kendi token'ını asla silme — aksi halde işlemi
   // yapan yönetici de kendini dışarı atmış olur.
   const victims = await env.DB.prepare(
-    "SELECT token FROM user_sessions WHERE username = ?1 AND (purpose IS NULL OR purpose != 'console') AND token != ?2"
+    "SELECT token FROM user_sessions WHERE username = ?1 AND purpose IS NULL AND token != ?2"
   ).bind(username, auth.session.token).all();
   await recordRevocations(env, (victims.results || []).map(r => r.token), "admin_kick");
   await env.DB.prepare(
-    "DELETE FROM user_sessions WHERE username = ?1 AND (purpose IS NULL OR purpose != 'console') AND token != ?2"
+    "DELETE FROM user_sessions WHERE username = ?1 AND purpose IS NULL AND token != ?2"
   ).bind(username, auth.session.token).run();
+  await recordMobileAudit(env, auth.session, "kick:session", username);
   return json({ ok: true });
 }
 
@@ -767,6 +939,7 @@ async function userCreate(request, env) {
     INSERT INTO users (username, password_hash, password_salt, password_iterations, role, created_at, created_by)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
   `).bind(username, hash, salt, iterations, role, nowIso, auth.session.username).run();
+  await recordMobileAudit(env, auth.session, "add:user", `${username} (${role})`);
   return json({ ok: true });
 }
 
@@ -784,6 +957,7 @@ async function userDelete(request, env) {
   if (username === auth.session.username) return json({ error: "cannot_delete_self" }, 400);
   await env.DB.prepare("DELETE FROM users WHERE username = ?1").bind(username).run();
   await env.DB.prepare("DELETE FROM user_sessions WHERE username = ?1").bind(username).run();
+  await recordMobileAudit(env, auth.session, "delete:user", username);
   return json({ ok: true });
 }
 
@@ -889,7 +1063,8 @@ function html(body, status = 200) {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      // worker-src/manifest-src: /yonetim mobil uygulamasının service worker'ı ve manifesti için.
+      "Content-Security-Policy": "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
@@ -1164,4 +1339,4 @@ function escapeHtml(value) {
 // edilebilmesi için saf/yan-etkisiz fonksiyonlar named export olarak
 // açılıyor. Cloudflare Workers sadece `export default`'u kullanır, named
 // export'lar onun davranışını etkilemez.
-export { isValidPlan, secureEqual, escapeHtml };
+export { isValidPlan, secureEqual, escapeHtml, resolveSessionPurpose, planTableFor, extractStockSettings };
