@@ -10,11 +10,12 @@ const { loadAppFunctions } = require("./lib/extract-app-functions");
 // büyüyünce de çok eski tarihler plana geri geliyordu.
 function setup({ manualSlotCount, activeOvens, slotPlan, castings }) {
     const saveCalls = [];
-    const fns = loadAppFunctions(["applySlotPlanTimingToCastings"], {
+    const fns = loadAppFunctions(["applySlotPlanTimingToCastings", "pickNextAutoSlot"], {
         getActiveOvens: () => activeOvens.slice(),
         getEditableSlotCount: () => manualSlotCount,
         getSlotPlanOvenCycle: () => activeOvens.slice(),
         applyPlannedDowntimeShift: (ovenIndex, date) => date,
+        getOvenClosureResume: () => null,
         CASTING_INTERVAL: 5,
         MAX_MANUAL_SLOTS: 9,
         saveSlotPlan: () => saveCalls.push(true),

@@ -1,0 +1,111 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { loadAppFunctions } = require("./lib/extract-app-functions");
+
+// Planlı ocak kapatma: kapalı aralıkta o ocağın sırası atlanır, dökümler
+// diğer ocaklarla devam eder; ocak açılış anında sıraya geri katılır.
+// Kapanış yoksa plan, özellik eklenmeden önceki haliyle birebir aynı olmalı.
+
+const H = 3600000;
+const T0 = Date.parse("2026-10-16T08:00:00.000Z");
+const at = hours => new Date(T0 + hours * H);
+
+function plan({ closures = {}, count = 9, activeOvens = [0, 1, 2], manualSlotCount = 3, slotPlan }) {
+    const castings = Array.from({ length: count }, () => ({ scheduledTime: at(0), ovenIndex: 0 }));
+    const fns = loadAppFunctions(
+        ["applySlotPlanTimingToCastings", "pickNextAutoSlot", "getOvenClosureResume"],
+        {
+            getActiveOvens: () => activeOvens.slice(),
+            getEditableSlotCount: () => manualSlotCount,
+            getSlotPlanOvenCycle: () => activeOvens.slice(),
+            applyPlannedDowntimeShift: (ovenIndex, date) => date,
+            CASTING_INTERVAL: 9,
+            MAX_MANUAL_SLOTS: 9,
+            saveSlotPlan: () => {},
+            plannedOvenClosures: closures,
+            slotPlan: slotPlan || [
+                { ovenIndex: 0, time: at(0).toISOString() },
+                { ovenIndex: 1, time: at(3).toISOString() },
+                { ovenIndex: 2, time: at(6).toISOString() },
+            ],
+            castings,
+        }
+    );
+    fns.applySlotPlanTimingToCastings();
+    return castings.map(c => ({ oven: c.ovenIndex + 1, h: (c.scheduledTime.getTime() - T0) / H }));
+}
+
+test("kapanış yoksa plan eskisi gibi O1-O2-O3 döngüsüyle ilerler", () => {
+    assert.deepEqual(plan({}), [
+        { oven: 1, h: 0 }, { oven: 2, h: 3 }, { oven: 3, h: 6 },
+        { oven: 1, h: 9 }, { oven: 2, h: 12 }, { oven: 3, h: 15 },
+        { oven: 1, h: 18 }, { oven: 2, h: 21 }, { oven: 3, h: 24 },
+    ]);
+});
+
+test("kayıtlı ama uygulanmayan (kapalı anahtar) kapanış planı değiştirmez", () => {
+    const closures = { 1: { start: at(10).toISOString(), end: at(30).toISOString(), enabled: false } };
+    assert.deepEqual(plan({ closures }), plan({}));
+});
+
+test("Ocak 2 kapalıyken sırası atlanır, açılış anında ilk dökümle geri katılır", () => {
+    // Ocak 2: 10. saatte kapanır, 30. saatte açılır.
+    const closures = { 1: { start: at(10).toISOString(), end: at(30).toISOString(), enabled: true } };
+    const result = plan({ closures, count: 10 });
+    assert.deepEqual(result, [
+        { oven: 1, h: 0 }, { oven: 2, h: 3 }, { oven: 3, h: 6 },
+        { oven: 1, h: 9 },
+        // O2'nin 12. saatteki dökümü kapalı aralıkta: atlanır
+        { oven: 3, h: 15 }, { oven: 1, h: 18 }, { oven: 3, h: 24 }, { oven: 1, h: 27 },
+        // O2 30. saatte açılır ve ilk dökümünü yapar
+        { oven: 2, h: 30 },
+        { oven: 3, h: 33 },
+    ]);
+});
+
+test("kapalı aralıkta o ocağa hiç döküm düşmez ve slotlar zaman sırasındadır", () => {
+    const closures = { 1: { start: at(10).toISOString(), end: at(30).toISOString(), enabled: true } };
+    const result = plan({ closures, count: 20 });
+    result.slice(3).forEach(slot => {
+        if (slot.oven === 2) assert.ok(slot.h < 10 || slot.h >= 30, `O2 kapalıyken döküm: ${slot.h}. saat`);
+    });
+    for (let i = 4; i < result.length; i++) {
+        assert.ok(result[i].h >= result[i - 1].h, `slot ${i + 1} öncekinden önce: ${JSON.stringify(result.slice(i - 1, i + 1))}`);
+    }
+});
+
+test("iki ocak aynı anda kapalıysa dökümler tek ocakla devam eder", () => {
+    const closures = {
+        0: { start: at(8).toISOString(), end: at(40).toISOString(), enabled: true },
+        1: { start: at(8).toISOString(), end: at(40).toISOString(), enabled: true },
+    };
+    const result = plan({ closures, count: 8 });
+    const inWindow = result.slice(3).filter(s => s.h >= 8 && s.h < 40);
+    assert.ok(inWindow.length > 0);
+    assert.ok(inWindow.every(s => s.oven === 3), JSON.stringify(inWindow));
+});
+
+test("getOvenClosureResume: aralığın içinde açılış anını, dışında null döner", () => {
+    const { getOvenClosureResume } = loadAppFunctions(["getOvenClosureResume"], {
+        plannedOvenClosures: { 2: { start: at(10).toISOString(), end: at(20).toISOString(), enabled: true } },
+    });
+    assert.equal(getOvenClosureResume(2, at(9.99)), null);
+    assert.equal(getOvenClosureResume(2, at(10)).getTime(), at(20).getTime());
+    assert.equal(getOvenClosureResume(2, at(19.5)).getTime(), at(20).getTime());
+    assert.equal(getOvenClosureResume(2, at(20)), null, "açılış anı artık kapalı sayılmaz");
+    assert.equal(getOvenClosureResume(0, at(15)), null, "diğer ocaklar etkilenmez");
+});
+
+test("normalizeOvenClosures: geçersiz kayıtları ayıklar", () => {
+    const { normalizeOvenClosures } = loadAppFunctions(["normalizeOvenClosures"]);
+    const result = normalizeOvenClosures({
+        0: { start: at(10).toISOString(), end: at(5).toISOString() },
+        1: { start: at(10).toISOString(), end: at(20).toISOString() },
+        2: { start: "bozuk", end: at(20).toISOString(), enabled: true },
+        7: { start: at(1).toISOString(), end: at(2).toISOString() },
+    });
+    assert.deepEqual(Object.keys(result), ["1"]);
+    assert.equal(result[1].enabled, true, "eski kayıtlarda enabled yoksa etkin sayılır");
+});
