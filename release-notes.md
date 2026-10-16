@@ -1,5 +1,4 @@
-- Üretim Planı başlığının yanına KENAN / FASON düğmesi geldi. FASON'a geçince başka firmaya yaptırdığınız dökümler için sıfırdan ayrı bir liste açılır: kendi lotu, satır sayısı, slot saatleri, ocakları, planlı duruşu, kayıtlı listesi ve geçmiş dökümleri vardır; Kenan planıyla hiç karışmaz.
-- Güncel stok, seçili slota kadar stok, stok simülasyonu, üretim tahmini ve stok tamamlama ihtiyacı her zaman Kenan planına göre hesaplanır; fason listesi bunlara dahil olmaz.
-- FASON'dayken stok simülasyonunun altında "FASON DAHİL STOK" paneli çıkar: Kenan'da ve fason listesinde seçtiğiniz slota kadarki KM'leri stoka katarak hesaplar.
-- Müşteriler penceresine "Fason KM Analiz" sekmesi eklendi. Buraya kaydedilen analizler yalnızca fason listesine KM yazarak eklediğiniz satırlarda kullanılır.
-- Telefondan açılan yeni Kenan Metal Yönetim uygulaması FASON planını da gösterebilsin diye, FASON'dayken liste telefona da gönderilir.
+- Planlı Duruş'un yanına "Planlı Ocak Kapatma" düğmesi geldi. Tek bir ocağı belirli bir süre kapatabilirsiniz: ocağı seçin, kapanış anını ve ocağın yeniden açılıp ilk dökümünü yapacağı anı girin.
+- Kapalı aralıkta o ocağın sırası atlanır; dökümler diğer ocaklarla normal saatlerinde devam eder. Ocak, açılış anında ilk dökümüyle sıraya geri katılır.
+- Anahtarla kapatırsanız tarihler kayıtlı kalır ama plana uygulanmaz. Kayıt varken düğmede hangi ocağın hangi aralıkta kapalı olduğu yazar.
+- Ocak kapatma Kenan ve Fason listeleri için ayrı tutulur.
