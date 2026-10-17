@@ -1,4 +1,5 @@
-- Planlı Duruş'un yanına "Planlı Ocak Kapatma" düğmesi geldi. Tek bir ocağı belirli bir süre kapatabilirsiniz: ocağı seçin, kapanış anını ve ocağın yeniden açılıp ilk dökümünü yapacağı anı girin.
-- Kapalı aralıkta o ocağın sırası atlanır; dökümler diğer ocaklarla normal saatlerinde devam eder. Ocak, açılış anında ilk dökümüyle sıraya geri katılır.
-- Anahtarla kapatırsanız tarihler kayıtlı kalır ama plana uygulanmaz. Kayıt varken düğmede hangi ocağın hangi aralıkta kapalı olduğu yazar.
-- Ocak kapatma Kenan ve Fason listeleri için ayrı tutulur.
+- Planlı Duruş'ta "Çalışmanın başladığı an" kaldırıldı. Duruş başlangıcını ve her ocağın duruştan sonraki ilk dökümünü girmeniz yeterli.
+- "Ocakların ilk dökümü" bölümünde her ocak için "Açılacak / Kapalı kalacak" anahtarı var. Kapalı işaretlediğiniz ocak duruştan sonra döküm almaz; plan diğer ocaklarla devam eder.
+- Duruştan önceki dökümlerin hepsini ✓ ile onayladığınızda planlı duruş kendiliğinden kapanır. Kapalı kalacak işaretli ocak da Aktif Ocaklar'da kapatılır.
+- Duruştan sonra ocaklar ilk döküm saatine göre sıralanır: hangi ocağın ilk dökümü daha erkense o önce gelir.
+- Bazı durumlarda bir ocağın plandan düşüp diğer ocağın iki kez sıralanmasına yol açan bir hata düzeltildi.
