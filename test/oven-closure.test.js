@@ -21,6 +21,7 @@ function plan({ closures = {}, count = 9, activeOvens = [0, 1, 2], manualSlotCou
             getEditableSlotCount: () => manualSlotCount,
             getSlotPlanOvenCycle: () => activeOvens.slice(),
             applyPlannedDowntimeShift: (ovenIndex, date) => date,
+            isOvenStoppedByDowntime: () => false,
             CASTING_INTERVAL: 9,
             MAX_MANUAL_SLOTS: 9,
             saveSlotPlan: () => {},
