@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('networkStore', {
     listAuditLog: (limit) => ipcRenderer.invoke('cloud-audit-list', limit),
     openReportWindow: (html) => ipcRenderer.invoke('open-report-window', html),
     printCurrentWindow: () => ipcRenderer.invoke('print-current-window'),
+    writeClipboardImage: (dataUrl) => ipcRenderer.invoke('clipboard-write-image', dataUrl),
     openCustomerWindow: () => ipcRenderer.invoke('open-customer-window'),
     notifyCustomerWindowReady: () => ipcRenderer.send('customer-window-ready'),
     notifyMainWindowReady: () => ipcRenderer.send('main-window-ready'),

@@ -3804,6 +3804,29 @@
             width: 100vw;
         }
         body.customer-window-mode .customer-drawer-header { display: none; }
+        /* Mesajlar (kaydedildi, kopyalandı vb.) her pencerede üstte, her şeyin
+           önünde bildirim olarak çıkar (bkz. showAlert). */
+        body > #alert {
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+            font-size: 14px;
+            font-weight: 700;
+            left: 50%;
+            margin: 0;
+            max-width: min(92vw, 520px);
+            padding: 12px 18px;
+            position: fixed;
+            text-align: center;
+            top: 16px;
+            transform: translateX(-50%);
+            z-index: 100001;
+        }
+        body > #alert.success { background: #15803d !important; border: 1px solid #166534 !important; color: #ffffff !important; }
+        body > #alert.error { background: #b91c1c !important; border: 1px solid #991b1b !important; color: #ffffff !important; }
+        body > #alert.info { background: #0d4f73 !important; border: 1px solid #0a3e5b !important; color: #ffffff !important; }
+        .save-flash {
+            background: linear-gradient(135deg, #16a34a, #15803d) !important;
+            box-shadow: 0 3px 10px rgba(22, 163, 74, 0.35) !important;
+        }
 
         .customer-detail-subtabs {
             background: #eef2f6;
@@ -6249,7 +6272,9 @@
                 <div id="manualPagePanel" class="planner-page-panel">
                 <div class="export-actions">
                     <button type="button" class="viewer-allowed" onclick="createPlanOnlyReport()">🧾 Plan Çıktısı</button>
-                    <button type="button" class="viewer-allowed" onclick="copyPlanShareText()">📋 Planı Kopyala</button>
+                    <button type="button" id="planCopyBtn" class="viewer-allowed" onclick="copyPlanShareText(null, 'planCopyBtn')">📋 Planı Kopyala</button>
+                    <button type="button" id="planCopyFsBtn" class="viewer-allowed" style="display:none" onclick="copyPlanShareText('fs', 'planCopyFsBtn')" title="Slot, Lot, Çap, Boy, Analiz">📋 Planı Kopyala FS</button>
+                    <button type="button" id="planCopyKmBtn" class="viewer-allowed" style="display:none" onclick="copyPlanShareText('km', 'planCopyKmBtn')" title="Slot, Lot, Müşteri, Çap, Boy, Analiz">📋 Planı Kopyala KM</button>
                     <button type="button" class="viewer-allowed" onclick="createPdfReport()">📄 PDF Oluştur</button>
                     <button type="button" onclick="openCustomersView()" class="open-customer-drawer-btn viewer-allowed" style="margin-left:auto;">📋 Müşteriler</button>
                 </div>
@@ -7399,6 +7424,14 @@
             }
             const fasonStockPanel = document.getElementById("fasonStockSimDashboard");
             if (fasonStockPanel) fasonStockPanel.hidden = !fason;
+            // Fason'da plan iki kısa biçimde kopyalanır (FS: müşterisiz, KM: müşterili).
+            const showButton = (id, visible) => {
+                const btn = document.getElementById(id);
+                if (btn) btn.style.display = visible ? "" : "none";
+            };
+            showButton("planCopyBtn", !fason);
+            showButton("planCopyFsBtn", fason);
+            showButton("planCopyKmBtn", fason);
         }
 
         function switchPlanMode(mode) {
@@ -8610,20 +8643,20 @@
                 <div class="customer-tab-panel" id="kmanalysisTabPanel" hidden>
                     <div class="customer-tab-panel-inner">
                         <div class="km-analysis-grid" id="kmAnalysisGrid"></div>
-                        <button type="button" onclick="saveKmAnalysisSettings('kenan')" style="width:100%;margin-top:4px;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(245,158,11,0.3);">💾 KM Analizlerini Kaydet</button>
+                        <button type="button" id="kmAnalysisSaveBtn" onclick="saveKmAnalysisSettings('kenan')" style="width:100%;margin-top:4px;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(245,158,11,0.3);">💾 KM Analizlerini Kaydet</button>
                     </div>
                 </div>
                 <div class="customer-tab-panel" id="fasonkmanalysisTabPanel" hidden>
                     <div class="customer-tab-panel-inner">
                         <p style="margin:0 0 10px;font-size:12px;color:#64748b;">Buradaki analizler yalnızca <strong>Fason</strong> üretim planına KM yazılarak eklenen satırlarda kullanılır. Kenan planındaki KM'ler "KM Analizleri" sekmesini kullanır.</p>
                         <div class="km-analysis-grid" id="fasonKmAnalysisGrid"></div>
-                        <button type="button" onclick="saveKmAnalysisSettings('fason')" style="width:100%;margin-top:4px;background:linear-gradient(135deg,#ea580c,#c2410c);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(234,88,12,0.3);">💾 Fason KM Analizlerini Kaydet</button>
+                        <button type="button" id="fasonKmAnalysisSaveBtn" onclick="saveKmAnalysisSettings('fason')" style="width:100%;margin-top:4px;background:linear-gradient(135deg,#ea580c,#c2410c);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(234,88,12,0.3);">💾 Fason KM Analizlerini Kaydet</button>
                     </div>
                 </div>
                 <div class="customer-tab-panel" id="customerlengthsTabPanel" hidden>
                     <div class="customer-tab-panel-inner">
                         <div id="customerMaxLengthsGrid"></div>
-                        <button type="button" onclick="saveCustomerMaxLengths()" style="width:100%;margin-top:8px;background:linear-gradient(135deg,#8b5cf6,#7c3aed);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(139,92,246,0.3);">💾 Müşteri Boylarını Kaydet</button>
+                        <button type="button" id="customerMaxLengthsSaveBtn" onclick="saveCustomerMaxLengths()" style="width:100%;margin-top:8px;background:linear-gradient(135deg,#8b5cf6,#7c3aed);border:none;border-radius:10px;color:#fff;font-weight:800;min-height:40px;font-size:13px;box-shadow:0 3px 10px rgba(139,92,246,0.3);">💾 Müşteri Boylarını Kaydet</button>
                     </div>
                 </div>
             `;
@@ -9365,6 +9398,7 @@
             }
             renderKmAnalysisSettings();
             showAlert(targetMode === PLAN_MODE_FASON ? "Fason KM analizleri kaydedildi." : "KM analizleri kaydedildi.", "success");
+            flashSavedButton(targetMode === PLAN_MODE_FASON ? "fasonKmAnalysisSaveBtn" : "kmAnalysisSaveBtn");
         }
 
         function buildKmAnalysisGridHtml(idPrefix, analysisByDiameter, qualityByDiameter) {
@@ -9426,6 +9460,7 @@
             generatePlan();
             updateOrderBoard();
             showAlert("Müşteri boyları kaydedildi.", "success");
+            flashSavedButton("customerMaxLengthsSaveBtn");
         }
 
         function renderCustomerMaxLengthsTab() {
@@ -14701,6 +14736,19 @@
             }
 
             const dataUrl = canvas.toDataURL("image/png");
+            // Masaüstü uygulamasında görsel Electron panosuna doğrudan resim
+            // olarak yazılır (odaktan bağımsız, anında). Eski yöntem panoya
+            // önce HTML içinde data-URL resim koyup ardından tarayıcı panosuyla
+            // PNG yazmaya çalışıyordu; ikinci adım başarısız/gecikmeli olunca
+            // WhatsApp yapıştırırken ara sıra hata veriyordu.
+            if (window.networkStore && window.networkStore.writeClipboardImage) {
+                try {
+                    const result = await window.networkStore.writeClipboardImage(dataUrl);
+                    if (result && result.ok) return true;
+                } catch (error) {
+                    // Aşağıdaki tarayıcı yöntemine düşülür.
+                }
+            }
             const htmlCopied = copyDataUrlImage(dataUrl);
             if (navigator.clipboard && window.ClipboardItem) {
                 try {
@@ -14915,225 +14963,377 @@
             });
         }
 
-        function createPlanImageCanvas(logoImage, slotLimit) {
-            const reportCastings = slotLimit != null
-                ? getVisibleManualCastings().filter(c => c.slotNumber <= slotLimit && !isEmptyReportRow(c))
-                : getReportCastings();
-            const includeNote = false;
-            const headers = getReportHeaders({ includeDateTime: true, includeNote: false, showCustomerName: true });
-            const rows = buildReportRows(reportCastings, { includeDateTime: true, includeNote: false, showCustomerName: true });
-            const canvasColorIndices = assignReportColors(reportCastings);
-            const generatedAt = new Date().toLocaleString("tr-TR", {
-                day: "2-digit",
-                month: "long",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
-            });
-            const scale = Math.max(2, window.devicePixelRatio || 1);
-            const sheetX = 14;
-            const sheetY = 10;
-            // width determined after column auto-sizing below; placeholder for probe
-            const sheetWidthMin = includeNote ? 900 : 750;
-            const padding = 24;
-            const logoBoxW = 190;
-            const logoBoxH = 70;
-            const headerHeight = 110;
-            const tableTop = sheetY + headerHeight;
-            const isBoldMode = localStorage.getItem('planOutputBoldMode') === '1';
-            const ROW_FONT = `${isBoldMode ? "700" : "400"} 14px Arial, sans-serif`;
-            const LINE_H = 17;
-            // Auto-size columns based on actual content
-            const sizeCanvas = document.createElement("canvas");
-            const sizeProbe = sizeCanvas.getContext("2d");
-            sizeProbe.font = "800 12px Arial, sans-serif";
-            const headerW = headers.map(h => sizeProbe.measureText(h.toLocaleUpperCase("tr-TR")).width + 16);
-            sizeProbe.font = ROW_FONT;
-            const contentW = headers.map((_, ci) =>
-                rows.reduce((max, row) => {
-                    const cell = String(row[ci] || "");
-                    const maxLine = cell.split("\n").reduce((m, ln) => Math.max(m, sizeProbe.measureText(ln).width), 0);
-                    return Math.max(max, maxLine + 12);
-                }, 0)
-            );
-            const rawCols = headers.map((_, i) => Math.max(headerW[i], contentW[i]));
-            const rawTotal = rawCols.reduce((s, w) => s + w, 0);
-            const finalSheetWidth = Math.max(sheetWidthMin, rawTotal);
-            const scale2 = rawTotal > finalSheetWidth ? finalSheetWidth / rawTotal : 1;
-            const columns = rawCols.map(w => Math.floor(w * scale2));
-            const columnDelta = finalSheetWidth - columns.reduce((s, w) => s + w, 0);
-            if (columns.length) columns[columns.length - 1] += columnDelta;
-            const sheetWidth = finalSheetWidth;
-            const width = sheetWidth + sheetX * 2;
-            const canvas = document.createElement("canvas");
-            const probe = canvas.getContext("2d");
-            probe.font = ROW_FONT;
-            const rowHeights = rows.map(row => {
-                const maxLines = Math.max(...row.map((cell, index) => wrapCanvasText(probe, cell, (columns[index] || 120) - 10).length));
-                return Math.max(28, 8 + maxLines * LINE_H);
-            });
-            const height = tableTop + 30 + rowHeights.reduce((sum, item) => sum + item, 0) + 14;
-            canvas.width = width * scale;
-            canvas.height = height * scale;
-            canvas.style.width = `${width}px`;
-            canvas.style.height = `${height}px`;
-            const context = canvas.getContext("2d");
-            context.scale(scale, scale);
+        // ==================== PLAN ÇIKTISI / PLANI KOPYALA: ORTAK DÜZEN ====================
+        // Plan Çıktısı önizlemesi ve "Planı Kopyala" görselleri aynı satır
+        // verisinden üretilir. Her görünümün (önizleme ve her kopya biçimi)
+        // hangi sütunları gösterdiği ve müşterinin adla mı kodla mı yazılacağı
+        // ayrı ayrı kaydedilir; Plan Çıktısı penceresindeki ⚙ Sütunlar'dan
+        // ayarlanır.
+        const PLAN_REPORT_COLUMNS = [
+            { key: "slot", label: "Slot" },
+            { key: "lot", label: "Lot" },
+            { key: "customer", label: "Müşteri" },
+            { key: "diameter", label: "Çap" },
+            { key: "length", label: "Boy" },
+            { key: "quality", label: "Kalite" },
+            { key: "analysis", label: "Analiz", wrap: true, left: true },
+            { key: "note", label: "Açıklama", wrap: true, left: true },
+            { key: "dayTime", label: "Gün / Saat", left: true },
+            { key: "oven", label: "Ocak" }
+        ];
 
-            // Outer background
-            roundedRectPath(context, 0, 0, width, height, 18);
-            context.fillStyle = "#eef2f6";
-            context.fill();
+        const PLAN_LAYOUT_DEFAULTS = {
+            preview: { columns: ["slot", "lot", "customer", "diameter", "length", "quality", "analysis", "note"], customerMode: "code" },
+            full: { columns: ["slot", "lot", "customer", "diameter", "length", "quality", "analysis", "dayTime"], customerMode: "name" },
+            fs: { columns: ["slot", "lot", "diameter", "length", "analysis"], customerMode: "name", showHeader: false },
+            km: { columns: ["slot", "lot", "customer", "diameter", "length", "analysis"], customerMode: "name" }
+        };
 
-            // White sheet
-            roundedRectPath(context, sheetX, sheetY, sheetWidth, height - sheetY - 10, 12);
-            context.fillStyle = "#ffffff";
-            context.fill();
-            context.strokeStyle = "#d9e2ea";
-            context.lineWidth = 1;
-            context.stroke();
+        function normalizePlanLayout(saved, fallback) {
+            const known = PLAN_REPORT_COLUMNS.map(column => column.key);
+            const columns = saved && Array.isArray(saved.columns)
+                ? saved.columns.filter(key => known.includes(key))
+                : [];
+            return {
+                columns: columns.length ? columns : fallback.columns.slice(),
+                customerMode: saved && (saved.customerMode === "code" || saved.customerMode === "name") ? saved.customerMode : fallback.customerMode
+            };
+        }
 
-            // Hero header (dark)
-            roundedRectPath(context, sheetX, sheetY, sheetWidth, headerHeight, 12);
-            context.fillStyle = "#101820";
-            context.fill();
-            context.fillRect(sheetX, sheetY + headerHeight - 12, sheetWidth, 12);
+        // Plan Çıktısı önizlemesinin düzeni. Kaydedilmemişse eskisi gibi
+        // Açıklama sütunu yalnızca açıklama varsa çıkar.
+        function getPlanOutputLayoutKey(mode = activePlanMode) {
+            return `planOutputLayout:${normalizePlanMode(mode)}`;
+        }
 
-            // Logo box (white rounded rect on left of header)
-            const logoBoxX = sheetX + padding;
-            const logoBoxY = sheetY + (headerHeight - logoBoxH) / 2;
-            roundedRectPath(context, logoBoxX, logoBoxY, logoBoxW, logoBoxH, 8);
-            context.fillStyle = "#ffffff";
-            context.fill();
+        function getPlanOutputLayout(mode, hasNotes) {
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(getPlanOutputLayoutKey(mode)) || "null"); } catch (error) { saved = null; }
+            const fallback = {
+                columns: PLAN_LAYOUT_DEFAULTS.preview.columns.filter(key => key !== "note" || hasNotes),
+                customerMode: PLAN_LAYOUT_DEFAULTS.preview.customerMode
+            };
+            return normalizePlanLayout(saved, fallback);
+        }
 
-            if (logoImage) {
-                const imgAspect = logoImage.naturalWidth / logoImage.naturalHeight;
-                const maxW = logoBoxW - 20;
-                const maxH = logoBoxH - 16;
-                let imgW = maxW;
-                let imgH = imgW / imgAspect;
-                if (imgH > maxH) { imgH = maxH; imgW = imgH * imgAspect; }
-                const imgX = logoBoxX + (logoBoxW - imgW) / 2;
-                const imgY = logoBoxY + (logoBoxH - imgH) / 2;
-                context.drawImage(logoImage, imgX, imgY, imgW, imgH);
+        // Kopya biçimleri: Kenan "full"; Fason "fs" ve "km".
+        function getPlanCopyViews(mode = activePlanMode) {
+            return normalizePlanMode(mode) === PLAN_MODE_FASON
+                ? [{ key: "fs", label: "Planı Kopyala FS" }, { key: "km", label: "Planı Kopyala KM" }]
+                : [{ key: "full", label: "Planı Kopyala" }];
+        }
+
+        function getPlanCopySettingsKey(mode, variant) {
+            return `planCopySettings:${normalizePlanMode(mode)}:${variant || "full"}`;
+        }
+
+        // İlk kez kullanılan bir biçim, Plan Çıktısı'nın mevcut satır sayısı,
+        // kalınlık ve renk ayarlarıyla başlar.
+        function getPlanCopySettings(mode, variant) {
+            const view = variant || "full";
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(getPlanCopySettingsKey(mode, view)) || "null"); } catch (error) { saved = null; }
+            const legacySlots = parseInt(localStorage.getItem("planOutputSlotCount"), 10);
+            const defaults = PLAN_LAYOUT_DEFAULTS[view] || PLAN_LAYOUT_DEFAULTS.full;
+            const layout = normalizePlanLayout(saved, defaults);
+            return {
+                // Logolu siyah başlık; FS kopyası varsayılan olarak doğrudan tablodan başlar.
+                showHeader: saved && typeof saved.showHeader === "boolean" ? saved.showHeader : defaults.showHeader !== false,
+                slotCount: saved && Number.isInteger(saved.slotCount) && saved.slotCount > 0 ? saved.slotCount : (legacySlots > 0 ? legacySlots : null),
+                bold: saved && typeof saved.bold === "boolean" ? saved.bold : localStorage.getItem("planOutputBoldMode") === "1",
+                theme: saved && Number.isInteger(saved.theme) ? saved.theme : (parseInt(localStorage.getItem("planOutputQualityColorTheme") || "0", 10) || 0),
+                columns: layout.columns,
+                customerMode: layout.customerMode,
+                colPercents: saved && Array.isArray(saved.colPercents) ? saved.colPercents : null,
+                colSignature: saved && typeof saved.colSignature === "string" ? saved.colSignature : ""
+            };
+        }
+
+        // Satır verisi: her satırın bütün sütun değerleri (müşterinin hem adı
+        // hem kodu) ve renk bilgisi. Plan Çıktısı penceresine aynen gömülür.
+        function buildPlanReportData() {
+            const reportCastings = getVisibleManualCastings().filter(c => !isEmptyReportRow(c));
+            const fullOptions = { includeDateTime: true, includeOven: true, includeNote: true };
+            const byName = buildReportRows(reportCastings, { ...fullOptions, showCustomerName: true });
+            const byCode = buildReportRows(reportCastings, { ...fullOptions, showCustomerName: false });
+            const colorIndices = assignReportColors(reportCastings);
+            const text = value => String(value == null ? "" : value);
+            return {
+                title: getPlanModeTitle(),
+                generatedAt: new Date().toLocaleString("tr-TR", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+                columnDefs: PLAN_REPORT_COLUMNS,
+                hasNotes: hasReportNotes(reportCastings),
+                palettes: [REPORT_COLOR_PALETTE, ...COLOR_THEMES],
+                rows: reportCastings.map((casting, index) => {
+                    // buildReportRows sırası: Slot, Lot, Müşteri, Çap, Boy, Kalite, Analiz, Açıklama, Gün / Saat, Ocak
+                    const r = byName[index];
+                    const isKmDefault = casting.type === "own" && isKmAnalysisDefault(casting);
+                    const colorIndex = Math.abs(colorIndices[index] || 0);
+                    return {
+                        values: {
+                            slot: text(r[0]), lot: text(r[1]), customerName: text(r[2]), customerCode: text(byCode[index][2]),
+                            diameter: text(r[3]), length: text(r[4]), quality: text(r[5]), analysis: text(r[6]),
+                            note: text(r[7]), dayTime: text(r[8]), oven: text(r[9])
+                        },
+                        colorIndex,
+                        fixed: isKmDefault ? getReportRowColors(casting) : null,
+                        rowClass: isKmDefault
+                            ? (String(getEffectiveCastingDiameter(casting)) === "254" ? "km km-254" : "km")
+                            : `c${colorIndex}`
+                    };
+                })
+            };
+        }
+
+        // Görünümün seçili sütunlarını ve hücre değerlerini çözer. Bağımsız
+        // fonksiyondur; kaynağı Plan Çıktısı penceresine de gömülür.
+        function resolvePlanTable(data, layout) {
+            var selected = data.columnDefs.filter(function (column) { return layout.columns.indexOf(column.key) >= 0; });
+            if (!selected.length) selected = data.columnDefs.slice();
+            var byCode = layout.customerMode === "code";
+            return {
+                columns: selected,
+                headers: selected.map(function (column) { return column.key === "customer" && byCode ? "Müşteri Kodu" : column.label; }),
+                signature: selected.map(function (column) { return column.key; }).join("|"),
+                cellsOf: function (row) {
+                    return selected.map(function (column) {
+                        if (column.key === "customer") return byCode ? row.values.customerCode : row.values.customerName;
+                        return row.values[column.key] == null ? "" : row.values[column.key];
+                    });
+                }
+            };
+        }
+
+        // Kopya görselini çizer. Plan Çıktısı'ndaki gibi tablo genişliği sabittir
+        // (A4 sayfası iç genişliği); sütun genişlikleri yüzde olarak saklanır,
+        // birini genişletmek komşusunu daraltır. Bağımsız fonksiyondur (kaynağı
+        // Plan Çıktısı penceresine de gömülür); ters tırnak kullanmaz.
+        // settings: { slotCount, bold, theme, columns, customerMode, colPercents, colSignature }
+        function renderPlanCopyCanvas(data, settings, logoImage) {
+            function roundedRect(ctx, x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                ctx.lineTo(x + w, y + h - r);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                ctx.lineTo(x + r, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                ctx.lineTo(x, y + r);
+                ctx.quadraticCurveTo(x, y, x + r, y);
+                ctx.closePath();
+            }
+            function wrap(ctx, text, maxWidth) {
+                var out = [];
+                String(text == null ? "" : text).split("\n").forEach(function (line) {
+                    var words = line.split(/\s+/).filter(Boolean);
+                    if (!words.length) { out.push(""); return; }
+                    var current = "";
+                    words.forEach(function (word) {
+                        var test = current ? current + " " + word : word;
+                        if (ctx.measureText(test).width <= maxWidth || !current) {
+                            current = test;
+                        } else {
+                            out.push(current);
+                            current = word;
+                        }
+                    });
+                    out.push(current);
+                });
+                return out;
             }
 
-            // Title text (to the right of logo)
-            const textX = logoBoxX + logoBoxW + 20;
-            context.fillStyle = "#ffffff";
-            context.font = "800 28px Arial, sans-serif";
-            context.fillText(getPlanModeTitle(), textX, sheetY + 50);
-            context.font = "700 14px Arial, sans-serif";
-            context.fillStyle = "#cbd5e1";
-            context.fillText(`Oluşturma: ${generatedAt}`, textX, sheetY + 74);
-            context.fillStyle = "#94a3b8";
-            context.font = "700 13px Arial, sans-serif";
-            context.fillText("Kenan Metal", textX, sheetY + 96);
+            var TABLE_W = 748;
+            var table = resolvePlanTable(data, settings);
+            var headers = table.headers;
+            var count = settings && settings.slotCount > 0 ? Math.min(settings.slotCount, data.rows.length) : data.rows.length;
+            var rowsData = data.rows.slice(0, count);
+            var rows = rowsData.map(table.cellsOf);
+            var palettes = data.palettes && data.palettes.length ? data.palettes : [[{ bg: "#ffffff", fg: "#111827" }]];
+            var palette = palettes[Math.abs((settings && settings.theme) || 0) % palettes.length];
+            var isLeft = function (index) { return !!table.columns[index].left; };
 
-            // Table header row
-            let x = sheetX;
-            let y = tableTop;
-            const THEAD_H = 24;
-            context.fillStyle = "#f8fafc";
-            context.fillRect(sheetX, y, sheetWidth, THEAD_H);
-            context.strokeStyle = "#e2e8f0";
-            context.lineWidth = 1;
-            context.strokeRect(sheetX, y, sheetWidth, THEAD_H);
-            context.fillStyle = "#334155";
-            context.font = "800 12px Arial, sans-serif";
-            const CENTERED_COLS = 6;
-            headers.forEach((header, index) => {
-                const colW = columns[index] || 120;
-                context.strokeStyle = "#cbd5e1";
-                context.lineWidth = 1;
-                context.strokeRect(x, y, colW, THEAD_H);
-                const label = header.toLocaleUpperCase("tr-TR");
-                const textX = index < CENTERED_COLS
-                    ? x + (colW - context.measureText(label).width) / 2
-                    : x + 8;
-                context.save();
-                context.beginPath();
-                context.rect(x + 1, y + 1, colW - 2, THEAD_H - 2);
-                context.clip();
-                context.fillText(label, textX, y + 16);
-                context.restore();
+            var scale = Math.max(2, window.devicePixelRatio || 1);
+            var showHeader = !settings || settings.showHeader !== false;
+            var sheetX = 14, sheetY = 10, padding = 24, logoBoxW = 190, logoBoxH = 70, headerHeight = showHeader ? 110 : 0;
+            var tableTop = sheetY + headerHeight;
+            var THEAD_H = 24, LINE_H = 17;
+            var ROW_FONT = (settings && settings.bold ? "700" : "400") + " 14px Arial, sans-serif";
+            var probe = document.createElement("canvas").getContext("2d");
+
+            var percents = settings && Array.isArray(settings.colPercents) && settings.colPercents.length === headers.length &&
+                settings.colSignature === table.signature ? settings.colPercents : null;
+            var columns;
+            if (percents) {
+                var sum = percents.reduce(function (a, b) { return a + b; }, 0) || 100;
+                columns = percents.map(function (p) { return Math.round(TABLE_W * p / sum); });
+            } else {
+                // Otomatik: içeriğe göre doğal genişlik; boşta kalan alan eşit
+                // dağılır, sığmazsa orantılı daraltılır (Plan Çıktısı gibi).
+                probe.font = "800 12px Arial, sans-serif";
+                var headerW = headers.map(function (h) { return probe.measureText(h.toLocaleUpperCase("tr-TR")).width + 16; });
+                probe.font = ROW_FONT;
+                var natural = headers.map(function (_, ci) {
+                    var content = rows.reduce(function (max, row) {
+                        var maxLine = String(row[ci] || "").split("\n").reduce(function (m, ln) { return Math.max(m, probe.measureText(ln).width); }, 0);
+                        return Math.max(max, maxLine + 12);
+                    }, 0);
+                    return Math.max(headerW[ci], content);
+                });
+                var total = natural.reduce(function (a, b) { return a + b; }, 0) || 1;
+                columns = total <= TABLE_W
+                    ? natural.map(function (w) { return Math.floor(w + (TABLE_W - total) / natural.length); })
+                    : natural.map(function (w) { return Math.floor(w * TABLE_W / total); });
+            }
+            if (columns.length) columns[columns.length - 1] += TABLE_W - columns.reduce(function (a, b) { return a + b; }, 0);
+
+            var sheetWidth = TABLE_W;
+            var width = sheetWidth + sheetX * 2;
+            probe.font = ROW_FONT;
+            var rowHeights = rows.map(function (row) {
+                var maxLines = Math.max.apply(null, row.map(function (cell, index) { return wrap(probe, cell, (columns[index] || 60) - 10).length; }).concat([1]));
+                return Math.max(28, 8 + maxLines * LINE_H);
+            });
+            var height = tableTop + 30 + rowHeights.reduce(function (a, b) { return a + b; }, 0) + 14;
+
+            var canvas = document.createElement("canvas");
+            canvas.width = width * scale;
+            canvas.height = height * scale;
+            canvas.style.width = width + "px";
+            canvas.style.height = height + "px";
+            var ctx = canvas.getContext("2d");
+            ctx.scale(scale, scale);
+
+            roundedRect(ctx, 0, 0, width, height, 18);
+            ctx.fillStyle = "#eef2f6";
+            ctx.fill();
+            roundedRect(ctx, sheetX, sheetY, sheetWidth, height - sheetY - 10, showHeader ? 12 : 0);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.strokeStyle = "#d9e2ea";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            if (showHeader) {
+                roundedRect(ctx, sheetX, sheetY, sheetWidth, headerHeight, 12);
+                ctx.fillStyle = "#101820";
+                ctx.fill();
+                ctx.fillRect(sheetX, sheetY + headerHeight - 12, sheetWidth, 12);
+
+                var logoBoxX = sheetX + padding, logoBoxY = sheetY + (headerHeight - logoBoxH) / 2;
+                roundedRect(ctx, logoBoxX, logoBoxY, logoBoxW, logoBoxH, 8);
+                ctx.fillStyle = "#ffffff";
+                ctx.fill();
+                if (logoImage && logoImage.naturalWidth) {
+                    var aspect = logoImage.naturalWidth / logoImage.naturalHeight;
+                    var imgW = logoBoxW - 20, imgH = imgW / aspect;
+                    if (imgH > logoBoxH - 16) { imgH = logoBoxH - 16; imgW = imgH * aspect; }
+                    ctx.drawImage(logoImage, logoBoxX + (logoBoxW - imgW) / 2, logoBoxY + (logoBoxH - imgH) / 2, imgW, imgH);
+                }
+                var titleX = logoBoxX + logoBoxW + 20;
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "800 28px Arial, sans-serif";
+                ctx.fillText(data.title, titleX, sheetY + 50);
+                ctx.font = "700 14px Arial, sans-serif";
+                ctx.fillStyle = "#cbd5e1";
+                ctx.fillText("Oluşturma: " + data.generatedAt, titleX, sheetY + 74);
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "700 13px Arial, sans-serif";
+                ctx.fillText("Kenan Metal", titleX, sheetY + 96);
+            }
+
+            var x = sheetX, y = tableTop;
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(sheetX, y, sheetWidth, THEAD_H);
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.strokeRect(sheetX, y, sheetWidth, THEAD_H);
+            ctx.fillStyle = "#334155";
+            ctx.font = "800 12px Arial, sans-serif";
+            headers.forEach(function (header, index) {
+                var colW = columns[index] || 60;
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.strokeRect(x, y, colW, THEAD_H);
+                var label = header.toLocaleUpperCase("tr-TR");
+                var lx = isLeft(index) ? x + 8 : x + (colW - ctx.measureText(label).width) / 2;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(x + 1, y + 1, colW - 2, THEAD_H - 2);
+                ctx.clip();
+                ctx.fillText(label, lx, y + 16);
+                ctx.restore();
                 x += colW;
             });
             y += THEAD_H;
 
-            // Data rows
-            const activePalette = getSelectedReportPalette();
-            rows.forEach((row, rowIndex) => {
-                const casting = reportCastings[rowIndex];
-                let rowColors;
-                if (casting.type === "own" && isKmAnalysisDefault(casting)) {
-                    rowColors = getReportRowColors(casting);
-                } else {
-                    const ci = Math.abs(canvasColorIndices[rowIndex] || 0) % activePalette.length;
-                    rowColors = activePalette[ci] || activePalette[0];
-                }
-                context.fillStyle = rowColors.bg;
-                context.fillRect(sheetX, y, sheetWidth, rowHeights[rowIndex]);
-                context.strokeStyle = "#cbd5e1";
-                context.lineWidth = 1;
-                context.strokeRect(sheetX, y, sheetWidth, rowHeights[rowIndex]);
-
+            rows.forEach(function (row, r) {
+                var info = rowsData[r];
+                var colors = info.fixed || palette[info.colorIndex % palette.length] || palette[0];
+                var h = rowHeights[r];
+                ctx.fillStyle = colors.bg;
+                ctx.fillRect(sheetX, y, sheetWidth, h);
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.strokeRect(sheetX, y, sheetWidth, h);
                 x = sheetX;
-                context.fillStyle = rowColors.fg;
-                context.font = ROW_FONT;
-                row.forEach((cell, index) => {
-                    const colW = columns[index] || 120;
-                    const isCentered = index < CENTERED_COLS;
-                    context.strokeStyle = "#cbd5e1";
-                    context.strokeRect(x, y, colW, rowHeights[rowIndex]);
-                    const lines = wrapCanvasText(context, cell, colW - 10);
-                    const totalTextH = lines.length * LINE_H;
-                    const startY = y + (rowHeights[rowIndex] - totalTextH) / 2 + LINE_H - 3;
-                    context.save();
-                    context.beginPath();
-                    context.rect(x + 1, y + 1, colW - 2, rowHeights[rowIndex] - 2);
-                    context.clip();
-                    lines.forEach((line, lineIndex) => {
-                        const textX = isCentered
-                            ? x + (colW - context.measureText(line).width) / 2
-                            : x + 6;
-                        context.fillText(line, textX, startY + lineIndex * LINE_H);
+                ctx.font = ROW_FONT;
+                row.forEach(function (cell, index) {
+                    var colW = columns[index] || 60;
+                    ctx.strokeStyle = "#cbd5e1";
+                    ctx.strokeRect(x, y, colW, h);
+                    var lines = wrap(ctx, cell, colW - 10);
+                    var startY = y + (h - lines.length * LINE_H) / 2 + LINE_H - 3;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(x + 1, y + 1, colW - 2, h - 2);
+                    ctx.clip();
+                    ctx.fillStyle = colors.fg;
+                    lines.forEach(function (line, li) {
+                        var lx = isLeft(index) ? x + 6 : x + (colW - ctx.measureText(line).width) / 2;
+                        ctx.fillText(line, lx, startY + li * LINE_H);
                     });
-                    context.restore();
+                    ctx.restore();
                     x += colW;
                 });
-                y += rowHeights[rowIndex];
+                y += h;
             });
 
-            return canvas;
+            return {
+                canvas: canvas,
+                layout: {
+                    width: width, height: height, sheetX: sheetX, tableTop: tableTop, tableWidth: TABLE_W,
+                    columns: columns, signature: table.signature, rowCount: rows.length, totalRows: data.rows.length
+                }
+            };
         }
 
-        async function copyPlanShareText() {
-            const savedSlotCount = parseInt(localStorage.getItem('planOutputSlotCount'), 10);
-            const limit = Number.isFinite(savedSlotCount) && savedSlotCount > 0 ? savedSlotCount : null;
-            await copyPlanShareTextWithLimit(limit);
+        function loadReportLogoImage() {
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = REPORT_LOGO_SRC;
+            });
         }
 
-        async function copyPlanShareTextWithLimit(slotLimit) {
+        async function copyPlanShareText(variant = null, buttonId = null) {
+            const view = variant || "full";
             try {
-                let logoImage = null;
-                try {
-                    const img = new Image();
-                    await new Promise((resolve) => {
-                        img.onload = () => { logoImage = img; resolve(); };
-                        img.onerror = resolve;
-                        img.src = REPORT_LOGO_SRC;
-                    });
-                } catch (_) {}
-                if (await copyCanvasImage(createPlanImageCanvas(logoImage, slotLimit))) {
+                const logoImage = await loadReportLogoImage();
+                const rendered = renderPlanCopyCanvas(buildPlanReportData(), getPlanCopySettings(activePlanMode, view), logoImage);
+                if (await copyCanvasImage(rendered.canvas)) {
                     scheduleCloudPlanSync();
-                    showAlert("Üretim planı görsel olarak kopyalandı.", "success");
+                    const label = view === "full" ? "" : ` (${view.toUpperCase()})`;
+                    showAlert(`${getPlanModeTitle()}${label} görsel olarak kopyalandı.`, "success");
+                    if (buttonId) flashSavedButton(buttonId, "✓ Kopyalandı");
                     return;
                 }
                 showAlert("Görsel kopyalanamadı. Tarayıcı pano iznini kontrol edin.", "error");
             } catch (error) {
                 showAlert("Plan görseli kopyalanamadı.", "error");
             }
+        }
+
+        // Eski tetikleyiciler (plan-copy kanalı / copyPlanTrigger) için.
+        async function copyPlanShareTextWithLimit(slotLimit, variant = null, buttonId = null) {
+            await copyPlanShareText(variant, buttonId);
         }
 
         function createPrintPreviewToolbarHtml(title, extraButtonsHtml = "") {
@@ -15149,58 +15349,36 @@
             `;
         }
 
-        function createPlanOnlyReportHtml(options = {}) {
-            const includeDateTime = options.includeDateTime === true;
-            const generatedAt = new Date().toLocaleString("tr-TR", {
-                day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
-            });
-            const allCastings = getVisibleManualCastings().filter(c => !isEmptyReportRow(c));
+        function createPlanOnlyReportHtml() {
+            const reportData = buildPlanReportData();
+            const previewLayout = getPlanOutputLayout(activePlanMode, reportData.hasNotes);
             const initialLimit = getReportCastings().length;
-            const includeNote = hasReportNotes(allCastings);
-            const headers = getReportHeaders({ includeDateTime, includeNote });
-            const colCount = headers.length;
-            const allBuiltRows = buildReportRows(allCastings, { includeDateTime, includeNote });
-            const reportColorIndices = assignReportColors(allCastings);
-            const allRowHtmls = allBuiltRows.map((row, index) => {
-                const casting = allCastings[index];
-                const colorIndex = reportColorIndices[index];
-                let rowClass;
-                if (casting.type === "own" && isKmAnalysisDefault(casting)) {
-                    rowClass = String(getEffectiveCastingDiameter(casting)) === "254" ? "km km-254" : "km";
-                } else {
-                    rowClass = `c${colorIndex}`;
-                }
-                return `<tr class="${rowClass}">${row.map((cell, i) => {
-                    const colCls = headers[i] === "Analiz" ? "col-analiz" : headers[i] === "Açıklama" ? "col-aciklama" : "";
-                    return `<td${colCls ? ` class="${colCls}"` : ""}>${escapeHtml(cell)}</td>`;
-                }).join("")}</tr>`;
-            });
-            const colgroupHtml = "";
-            const theadHtml = `<thead><tr>${headers.map(h => {
-                const colCls = h === "Analiz" ? "col-analiz" : h === "Açıklama" ? "col-aciklama" : "";
-                return `<th${colCls ? ` class="${colCls}"` : ""}>${escapeHtml(h)}</th>`;
-            }).join("")}</tr></thead>`;
-            const tableClass = `plan-grid${includeNote ? "" : " no-note"}`;
-            const heroFirstHtml = `<section class="hero"><div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div><div><h1>${escapeHtml(getPlanModeTitle())}</h1><div class="meta">Oluşturma: ${escapeHtml(generatedAt)}</div></div></section>`;
+            const heroFirstHtml = `<section class="hero"><div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div><div><h1>${escapeHtml(getPlanModeTitle())}</h1><div class="meta">Oluşturma: ${escapeHtml(reportData.generatedAt)}</div></div></section>`;
             const heroContinuationHtml = `<section class="hero hero-continuation"><div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div><div><h1>${escapeHtml(getPlanModeTitle())} <span class="page-label">(devam)</span></h1></div></section>`;
             const reportColorCss = getReportColorCss();
 
+            // Pencereye gömülen veri: bütün sütunlarıyla satırlar, önizlemenin
+            // ve her "Planı Kopyala" biçiminin kayıtlı düzeni/ayarları. Tablo
+            // pencerede, seçilen sütunlara göre kurulur; kopya görselleri ana
+            // penceredeki kopyalamayla aynı fonksiyonla çizilir.
             const embeddedData = JSON.stringify({
-                allRowHtmls,
-                colCount,
-                colgroupHtml,
-                // Sütun genişlikleri bu imzaya göre saklanır: başlıklar
-                // değiştiğinde (ör. Açıklama sütunu olan/olmayan çıktı) düzen
-                // de ayrı ayrı hatırlanır, biri diğerinin üzerine yazmaz.
-                headerSignature: headers.join("|"),
-                theadHtml,
-                tableClass,
+                report: reportData,
+                previewLayout,
+                previewLayoutKey: getPlanOutputLayoutKey(),
+                previewTitle: `${getPlanModeTitle()} Önizleme`,
+                copyViews: getPlanCopyViews().map(view => ({
+                    key: view.key,
+                    label: view.label,
+                    settingsKey: getPlanCopySettingsKey(activePlanMode, view.key),
+                    settings: getPlanCopySettings(activePlanMode, view.key)
+                })),
                 heroFirstHtml,
                 heroContinuationHtml,
-                totalSlots: allCastings.length,
+                totalSlots: reportData.rows.length,
                 initialSlotCount: initialLimit,
-                allPalettesCss: getAllPalettesCss()
-            });
+                allPalettesCss: getAllPalettesCss(),
+                logoSrc: REPORT_LOGO_SRC
+            }).replace(/</g, "\\u003c");
 
             return `
                 <!doctype html>
@@ -15214,7 +15392,8 @@
                         body { background: #eef2f6; color: #111827; font-family: Arial, sans-serif; margin: 0; padding: 88px 28px 28px; display: flex; flex-direction: column; gap: 32px; align-items: center; }
                         .print-preview-toolbar { align-items: center; background: #ffffff; border-bottom: 1px solid #d9e2ea; box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08); display: flex; gap: 12px; justify-content: space-between; left: 0; padding: 12px 18px; position: fixed; right: 0; top: 0; z-index: 10; }
                         .print-preview-toolbar strong { color: #111827; font-size: 14px; }
-                        .toolbar-actions { display: flex; gap: 8px; align-items: center; }
+                        .toolbar-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+                        .print-preview-toolbar button { white-space: nowrap; }
                         .slot-control { align-items: center; background: #f1f5f9; border-radius: 10px; display: flex; gap: 0; overflow: hidden; }
                         .slot-control button { background: transparent; border: 0; color: #334155; cursor: pointer; font-size: 18px; font-weight: 800; line-height: 1; padding: 6px 13px; transition: background 0.15s; }
                         .slot-control button:hover { background: #e2e8f0; }
@@ -15241,9 +15420,8 @@
                         .meta { color: #cbd5e1; font-size: 12px; font-weight: 700; }
                         table { border-collapse: collapse; font-size: 14px; line-height: 1.15; table-layout: auto; width: 100%; }
                         th { background: #f8fafc; border: 1px solid #cbd5e1; color: #334155; font-size: 12px; font-weight: 700; letter-spacing: 0.3px; overflow: hidden; padding: 2px 5px; text-align: center; text-transform: uppercase; }
-                        th:nth-child(n+7) { text-align: left; }
                         td { border: 1px solid #cbd5e1; padding: 1px 5px; vertical-align: middle; white-space: pre-line; text-align: center; }
-                        td:nth-child(n+7) { text-align: left; }
+                        th.col-left, td.col-left { text-align: left; }
                         /* Sütunlar içeriğe göre optimize genişlik alır, boşta kalan alan
                            tüm sütunlara eşit dağılır. */
                         table.plan-grid th, table.plan-grid td { width: 1%; white-space: nowrap; }
@@ -15281,6 +15459,34 @@
                         .btn-bold { background: #f1f5f9; border: 0; border-radius: 8px; color: #334155; cursor: pointer; font-size: 13px; font-weight: 800; padding: 9px 14px; transition: background 0.15s; }
                         .btn-bold.active { background: #101820; color: #ffffff; }
                         .btn-copy { background: #1e40af; border: 0; border-radius: 8px; color: #ffffff; cursor: pointer; font-size: 13px; font-weight: 800; padding: 9px 14px; }
+                        .btn-copy.done { background: #15803d; }
+                        .view-switch { background: #e2e8f0; border-radius: 10px; display: flex; gap: 3px; padding: 3px; }
+                        .view-switch button { background: transparent; border: 0; border-radius: 8px; color: #334155; cursor: pointer; font-size: 12.5px; font-weight: 800; padding: 7px 12px; white-space: nowrap; }
+                        .view-switch button.active { background: #0d4f73; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25); color: #ffffff; }
+                        .toolbar-left { align-items: center; display: flex; gap: 14px; }
+                        .copy-only { display: none !important; }
+                        body.copy-view .copy-only { display: flex !important; }
+                        body.copy-view .preview-only { display: none !important; }
+                        #copy-view { display: none; width: 100%; }
+                        body.copy-view #copy-view { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+                        body.copy-view #sheets-container { display: none; }
+                        .copy-hint { color: #475569; font-size: 12.5px; font-weight: 700; text-align: center; }
+                        /* Planı Kopyala görünümü de Plan Çıktısı gibi kağıt üzerinde durur. */
+                        #copy-stage { background: #ffffff; border: 1px solid #d9e2ea; border-radius: 10px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12); max-width: 100%; padding: 6mm; position: relative; width: 210mm; }
+                        #copy-stage canvas { display: block; height: auto !important; width: 100% !important; }
+                        .print-preview-toolbar { position: fixed; }
+                        .layout-panel { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18); display: flex; flex-direction: column; gap: 10px; min-width: 320px; padding: 12px 14px; position: absolute; right: 18px; top: calc(100% + 6px); z-index: 30; }
+                        .layout-panel[hidden] { display: none; }
+                        body:not(.copy-view) .copy-only-block { display: none; }
+                        .layout-title { color: #0f172a; font-size: 13px; font-weight: 800; }
+                        .layout-columns { display: grid; gap: 6px 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                        .layout-columns label, .layout-customer label { align-items: center; color: #334155; cursor: pointer; display: flex; font-size: 13px; font-weight: 700; gap: 6px; }
+                        .layout-customer { align-items: center; border-top: 1px solid #e2e8f0; color: #0f172a; display: flex; font-size: 13px; font-weight: 800; gap: 14px; padding-top: 10px; }
+                        #btn-layout.active { background: #101820; color: #ffffff; }
+                        @media print { .layout-panel { display: none !important; } }
+                        .copy-col-handle { cursor: col-resize; position: absolute; transform: translateX(-4px); width: 9px; z-index: 3; }
+                        .copy-col-handle:hover, .copy-col-handle.active { background: rgba(37, 99, 235, 0.45); }
+                        @media print { body.copy-view .print-preview-toolbar { display: none; } }
                         @media print {
                             body { background: #ffffff; padding: 0; gap: 0; }
                             .print-preview-toolbar { display: none; }
@@ -15306,9 +15512,8 @@
                             .meta { font-size: 11px; }
                             table, table.no-note { font-size: 14px; line-height: 1.15; width: 100%; }
                             th { font-size: 12px; padding: 1px 4px; text-align: center; }
-                            th:nth-child(n+7) { text-align: left; }
                             td { height: 16.5mm; max-height: 16.5mm; overflow: hidden; padding: 1px 4px; vertical-align: middle; text-align: center; min-height: 0; }
-                            td:nth-child(n+7) { text-align: left; }
+                            th.col-left, td.col-left { text-align: left; }
                             tr { break-inside: avoid; page-break-inside: avoid; }
                             .hero { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
                             .report-logo { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -15319,7 +15524,9 @@
                 </head>
                 <body>
                     <div class="print-preview-toolbar">
-                        <strong>Üretim Planı Önizleme</strong>
+                        <div class="toolbar-left">
+                            <div class="view-switch" id="view-switch"></div>
+                        </div>
                         <div class="toolbar-actions">
                             <div class="slot-control">
                                 <button onclick="changeSlotCount(-1)" title="Bir slot azalt">−</button>
@@ -15328,48 +15535,120 @@
                             </div>
                             <button class="btn-bold" id="btn-bold" onclick="toggleBold()" title="Kalın / İnce yazı">K</button>
                             <button class="btn-bold" id="btn-color" onclick="cycleColorTheme()" title="Renk teması değiştir">◐</button>
-                            <button class="btn-bold" id="btn-reset-cols" onclick="resetColWidths()" title="Sütun genişliklerini otomatik haline döndür">⇔</button>
-                            <button class="btn-print" onclick="(window.networkStore&&window.networkStore.printCurrentWindow)?window.networkStore.printCurrentWindow():window.print()">Yazdır</button>
+                            <button class="btn-bold" onclick="resetColWidths()" title="Sütun genişliklerini otomatik haline döndür">⇔</button>
+                            <button class="btn-bold" id="btn-layout" onclick="toggleLayoutPanel(event)" title="Gösterilecek sütunlar ve müşteri adı / kodu">⚙ Sütunlar</button>
+                            <button class="btn-print preview-only" onclick="(window.networkStore&&window.networkStore.printCurrentWindow)?window.networkStore.printCurrentWindow():window.print()">Yazdır</button>
+                            <button class="btn-copy copy-only" id="copy-btn-copy" onclick="copyCurrentView()">📋 Kopyala</button>
                             <button class="btn-close" onclick="window.close()">Kapat</button>
+                        </div>
+                        <div class="layout-panel" id="layout-panel" hidden>
+                            <div class="layout-title" id="layout-title"></div>
+                            <div class="layout-columns" id="layout-columns"></div>
+                            <div class="layout-customer">
+                                <span>Müşteri:</span>
+                                <label><input type="radio" name="customer-mode" value="name" onchange="setCustomerMode('name')"> Müşteri adı</label>
+                                <label><input type="radio" name="customer-mode" value="code" onchange="setCustomerMode('code')"> Müşteri kodu</label>
+                            </div>
+                            <div class="layout-customer copy-only-block">
+                                <label><input type="checkbox" id="layout-show-header" onchange="setShowHeader(this.checked)"> Logolu başlık</label>
+                            </div>
                         </div>
                     </div>
                     <div id="sheets-container"></div>
+                    <div id="copy-view">
+                        <div class="copy-hint" id="copy-hint"></div>
+                        <div id="copy-stage"></div>
+                    </div>
                     <script>
                         const PAGE_SIZE = 14;
                         const DATA = ${embeddedData};
+                        const resolvePlanTable = ${resolvePlanTable.toString()};
+                        const renderPlanCopyCanvas = ${renderPlanCopyCanvas.toString()};
+                        const MIN_COL_PERCENT = 2;
+                        const THEME_LABELS = ['◐', '◑', '◒', '◓', '●'];
+
+                        function esc(value) {
+                            return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+                                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c];
+                            });
+                        }
+                        function store(key, value) {
+                            try { localStorage.setItem(key, value); } catch (error) { /* bu pencerede yine geçerli kalır */ }
+                        }
+
+                        // ── Görünümler ─────────────────────────────────────────
+                        // "preview": Plan Çıktısı (HTML sayfa). Diğerleri: "Planı Kopyala"
+                        // biçimleri; kopyalanınca tam olarak burada görünen çıkar.
+                        // Pencere her açılışta önizlemeden başlar.
+                        let currentView = 'preview';
+                        function isPreview() { return currentView === 'preview'; }
+                        function getCopyView() {
+                            return DATA.copyViews.find(function (view) { return view.key === currentView; });
+                        }
+
+                        function renderViewSwitch() {
+                            const items = [{ key: 'preview', label: DATA.previewTitle }].concat(DATA.copyViews);
+                            const box = document.getElementById('view-switch');
+                            box.innerHTML = '';
+                            items.forEach(function (item) {
+                                const button = document.createElement('button');
+                                button.type = 'button';
+                                button.textContent = item.label;
+                                if (item.key === currentView) button.className = 'active';
+                                button.addEventListener('click', function () { switchView(item.key); });
+                                box.appendChild(button);
+                            });
+                        }
+
+                        function switchView(key) {
+                            currentView = key;
+                            document.body.classList.toggle('copy-view', !isPreview());
+                            closeLayoutPanel();
+                            renderViewSwitch();
+                            renderCurrent();
+                        }
+
+                        function renderCurrent() {
+                            if (isPreview()) renderSheets(); else renderCopyView();
+                            renderToolbarState();
+                        }
+
+                        // ── Önizleme ayarları (Plan Çıktısı) ───────────────────
+                        let previewLayout = DATA.previewLayout;
+                        let previewTable = resolvePlanTable(DATA.report, previewLayout);
                         const savedSlotCount = parseInt(localStorage.getItem('planOutputSlotCount'), 10);
                         let slotCount = (savedSlotCount > 0 && savedSlotCount <= DATA.totalSlots) ? savedSlotCount : DATA.initialSlotCount;
+                        let previewBold = localStorage.getItem('planOutputBoldMode') === '1';
+                        let colorTheme = parseInt(localStorage.getItem('planOutputQualityColorTheme') || '0', 10) % DATA.allPalettesCss.length;
 
-                        // ── Sütun genişliği: elle ayarlama ve hatırlama ──────────
-                        // Genişlikler başlık imzasına göre ayrı saklanır, yani
-                        // "Açıklama" sütunlu ve sütunsuz çıktı kendi düzenini korur.
-                        const COL_WIDTH_KEY = 'planOutputColWidths:' + DATA.headerSignature;
-                        const MIN_COL_PERCENT = 2;
+                        // Sütun genişlikleri seçili sütunların başlık imzasına göre
+                        // ayrı saklanır: her sütun düzeni kendi genişliklerini korur.
+                        function colWidthKey() { return 'planOutputColWidths:' + previewTable.headers.join('|'); }
                         let colWidths = loadColWidths();
 
                         function loadColWidths() {
                             try {
-                                const saved = JSON.parse(localStorage.getItem(COL_WIDTH_KEY) || 'null');
+                                const saved = JSON.parse(localStorage.getItem(colWidthKey()) || 'null');
                                 const isValid = Array.isArray(saved) &&
-                                    saved.length === DATA.colCount &&
-                                    saved.every(value => typeof value === 'number' && isFinite(value) && value >= MIN_COL_PERCENT);
+                                    saved.length === previewTable.headers.length &&
+                                    saved.every(function (value) { return typeof value === 'number' && isFinite(value) && value >= MIN_COL_PERCENT; });
                                 return isValid ? saved : null;
                             } catch (error) {
                                 return null;
                             }
                         }
 
-                        function saveColWidths() {
-                            try {
-                                localStorage.setItem(COL_WIDTH_KEY, JSON.stringify(colWidths));
-                            } catch (error) {
-                                // Kaydedilemezse düzen yine de bu pencerede geçerli kalır.
-                            }
+                        function saveColWidths() { store(colWidthKey(), JSON.stringify(colWidths)); }
+
+                        function columnClass(column) {
+                            if (column.key === 'analysis') return 'col-analiz col-left';
+                            if (column.key === 'note') return 'col-aciklama col-left';
+                            return column.left ? 'col-left' : '';
                         }
 
                         function buildColgroupHtml() {
-                            if (!colWidths) return DATA.colgroupHtml;
-                            return '<colgroup>' + colWidths.map(width => '<col style="width:' + width + '%">').join('') + '</colgroup>';
+                            if (!colWidths) return '';
+                            return '<colgroup>' + colWidths.map(function (width) { return '<col style="width:' + width + '%">'; }).join('') + '</colgroup>';
                         }
 
                         // Otomatik düzenden sabit düzene ilk geçişte, o an ekranda
@@ -15378,10 +15657,11 @@
                         function measureColWidths(table) {
                             const headerCells = table.querySelectorAll('thead th');
                             const total = table.getBoundingClientRect().width || 1;
-                            const measured = Array.prototype.map.call(headerCells, cell =>
-                                (cell.getBoundingClientRect().width / total) * 100);
-                            const sum = measured.reduce((acc, value) => acc + value, 0) || 1;
-                            return measured.map(value => (value / sum) * 100);
+                            const measured = Array.prototype.map.call(headerCells, function (cell) {
+                                return (cell.getBoundingClientRect().width / total) * 100;
+                            });
+                            const sum = measured.reduce(function (acc, value) { return acc + value; }, 0) || 1;
+                            return measured.map(function (value) { return (value / sum) * 100; });
                         }
 
                         function applyColWidths() {
@@ -15391,7 +15671,7 @@
                                 let colgroup = table.querySelector('colgroup');
                                 if (!colgroup) {
                                     colgroup = document.createElement('colgroup');
-                                    for (let i = 0; i < DATA.colCount; i++) {
+                                    for (let i = 0; i < previewTable.headers.length; i++) {
                                         colgroup.appendChild(document.createElement('col'));
                                     }
                                     table.insertBefore(colgroup, table.firstChild);
@@ -15454,35 +15734,31 @@
                             });
                         }
 
-                        function resetColWidths() {
-                            colWidths = null;
-                            try {
-                                localStorage.removeItem(COL_WIDTH_KEY);
-                            } catch (error) {
-                                // yoksay
-                            }
-                            renderSheets();
-                        }
-
                         function renderSheets() {
-                            const rows = DATA.allRowHtmls.slice(0, slotCount);
+                            const columns = previewTable.columns;
+                            const theadHtml = '<thead><tr>' + previewTable.headers.map(function (header, i) {
+                                const cls = columnClass(columns[i]);
+                                return '<th' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(header) + '</th>';
+                            }).join('') + '</tr></thead>';
+                            const rowHtmls = DATA.report.rows.slice(0, slotCount).map(function (row) {
+                                return '<tr class="' + esc(row.rowClass) + '">' + previewTable.cellsOf(row).map(function (cell, i) {
+                                    const cls = columnClass(columns[i]);
+                                    return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(cell) + '</td>';
+                                }).join('') + '</tr>';
+                            });
                             const pages = [];
-                            for (let i = 0; i < rows.length || pages.length === 0; i += PAGE_SIZE) {
-                                pages.push(rows.slice(i, i + PAGE_SIZE));
+                            for (let i = 0; i < rowHtmls.length || pages.length === 0; i += PAGE_SIZE) {
+                                pages.push(rowHtmls.slice(i, i + PAGE_SIZE));
                             }
+                            const hasNote = columns.some(function (column) { return column.key === 'note'; });
+                            const tableClass = 'plan-grid' + (hasNote ? '' : ' no-note') + (colWidths ? ' custom-cols' : '');
                             const colgroupHtml = buildColgroupHtml();
-                            const tableClass = DATA.tableClass + (colWidths ? ' custom-cols' : '');
-                            const sheetsHtml = pages.map((pageRows, pageIndex) => {
-                                const tbody = '<tbody>' + pageRows.join('') + '</tbody>';
+                            document.getElementById('sheets-container').innerHTML = pages.map(function (pageRows, pageIndex) {
                                 const hero = pageIndex === 0 ? DATA.heroFirstHtml : DATA.heroContinuationHtml;
-                                return '<main class="sheet">' + hero + '<table class="' + tableClass + '">' + colgroupHtml + DATA.theadHtml + tbody + '</table></main>';
+                                return '<main class="sheet">' + hero + '<table class="' + tableClass + '">' + colgroupHtml + theadHtml + '<tbody>' + pageRows.join('') + '</tbody></table></main>';
                             }).join('');
-                            document.getElementById('sheets-container').innerHTML = sheetsHtml;
-                            document.getElementById('slot-counter-label').textContent = slotCount + ' / ' + DATA.totalSlots + ' slot';
                             attachColumnResizers();
-                            if (!colWidths) {
-                                applyNotePriority();
-                            }
+                            if (!colWidths) applyNotePriority();
                         }
 
                         // Açıklama metni 4 satırı aşan bir satır içeriyorsa, o tablodaki
@@ -15500,42 +15776,252 @@
                             });
                         }
 
+                        function applyColorTheme(index) {
+                            document.getElementById('color-theme-style').textContent = DATA.allPalettesCss[index];
+                        }
+
+                        // ── Planı Kopyala görünümleri ──────────────────────────
+                        const copyLogo = new Image();
+                        copyLogo.onload = function () { if (!isPreview()) renderCopyView(); };
+                        copyLogo.src = DATA.logoSrc;
+                        let copyLayout = null;
+                        let copyCanvas = null;
+
+                        function saveCopySettings(view) { store(view.settingsKey, JSON.stringify(view.settings)); }
+
+                        function renderCopyView() {
+                            const view = getCopyView();
+                            if (!view) return;
+                            const rendered = renderPlanCopyCanvas(DATA.report, view.settings, copyLogo.complete ? copyLogo : null);
+                            copyCanvas = rendered.canvas;
+                            copyLayout = rendered.layout;
+                            const stage = document.getElementById('copy-stage');
+                            stage.innerHTML = '';
+                            stage.appendChild(copyCanvas);
+                            document.getElementById('copy-hint').textContent = view.label + ' — kopyalanınca tam olarak böyle görünür. Sütun genişliğini başlıktaki çizgilerden sürükleyin; ayarlar kaydedilir.';
+                            requestAnimationFrame(addCopyHandles);
+                        }
+
+                        // Plan Çıktısı'ndaki gibi: sayfa genişliği sabit, sınırı
+                        // sürüklenen iki komşu sütun birbirinden alıp verir.
+                        function addCopyHandles() {
+                            const stage = document.getElementById('copy-stage');
+                            if (!copyCanvas || !copyLayout) return;
+                            stage.querySelectorAll('.copy-col-handle').forEach(function (el) { el.remove(); });
+                            const ratio = copyCanvas.getBoundingClientRect().width / copyLayout.width;
+                            let x = copyLayout.sheetX;
+                            copyLayout.columns.forEach(function (colWidth, index) {
+                                x += colWidth;
+                                if (index >= copyLayout.columns.length - 1) return;
+                                const handle = document.createElement('div');
+                                handle.className = 'copy-col-handle';
+                                handle.style.left = (copyCanvas.offsetLeft + x * ratio) + 'px';
+                                handle.style.top = (copyCanvas.offsetTop + copyLayout.tableTop * ratio) + 'px';
+                                handle.style.height = ((copyLayout.height - copyLayout.tableTop - 14) * ratio) + 'px';
+                                handle.title = 'Sütun genişliğini ayarlamak için sürükleyin';
+                                handle.addEventListener('mousedown', function (event) { startCopyResize(index, event, ratio, handle); });
+                                stage.appendChild(handle);
+                            });
+                        }
+
+                        function startCopyResize(index, event, ratio, handle) {
+                            event.preventDefault();
+                            const view = getCopyView();
+                            const layout = copyLayout;
+                            const current = layout.columns.map(function (width) { return (width / layout.tableWidth) * 100; });
+                            const startX = event.clientX;
+                            const startLeft = current[index];
+                            const startRight = current[index + 1];
+                            handle.classList.add('active');
+                            document.body.classList.add('resizing');
+                            function onMove(moveEvent) {
+                                let delta = ((moveEvent.clientX - startX) / ratio / layout.tableWidth) * 100;
+                                delta = Math.max(-(startLeft - MIN_COL_PERCENT), Math.min(startRight - MIN_COL_PERCENT, delta));
+                                const next = current.slice();
+                                next[index] = startLeft + delta;
+                                next[index + 1] = startRight - delta;
+                                view.settings.colPercents = next;
+                                view.settings.colSignature = layout.signature;
+                                renderCopyView();
+                            }
+                            function onUp() {
+                                document.removeEventListener('mousemove', onMove);
+                                document.removeEventListener('mouseup', onUp);
+                                document.body.classList.remove('resizing');
+                                saveCopySettings(view);
+                            }
+                            document.addEventListener('mousemove', onMove);
+                            document.addEventListener('mouseup', onUp);
+                        }
+
+                        function copyCurrentView() {
+                            if (!copyCanvas) return;
+                            const dataUrl = copyCanvas.toDataURL('image/png');
+                            const button = document.getElementById('copy-btn-copy');
+                            const done = function (ok) {
+                                button.textContent = ok ? '✓ Kopyalandı' : 'Kopyalanamadı';
+                                button.classList.toggle('done', ok);
+                                setTimeout(function () { button.textContent = '📋 Kopyala'; button.classList.remove('done'); }, 2200);
+                            };
+                            if (window.networkStore && window.networkStore.writeClipboardImage) {
+                                window.networkStore.writeClipboardImage(dataUrl).then(function (r) { done(!!(r && r.ok)); }, function () { done(false); });
+                                return;
+                            }
+                            copyCanvas.toBlob(function (blob) {
+                                if (!blob || !navigator.clipboard || !window.ClipboardItem) { done(false); return; }
+                                navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { done(true); }, function () { done(false); });
+                            }, 'image/png');
+                        }
+
+                        // ── Ortak araç çubuğu: o an açık görünüme uygulanır ────
+                        function renderToolbarState() {
+                            let bold, theme, shown, total;
+                            if (isPreview()) {
+                                bold = previewBold;
+                                theme = colorTheme;
+                                shown = Math.min(slotCount, DATA.totalSlots);
+                                total = DATA.totalSlots;
+                            } else {
+                                const view = getCopyView();
+                                bold = !!view.settings.bold;
+                                theme = view.settings.theme || 0;
+                                shown = copyLayout ? copyLayout.rowCount : 0;
+                                total = DATA.report.rows.length;
+                            }
+                            document.body.classList.toggle('bold-mode', isPreview() && previewBold);
+                            document.getElementById('btn-bold').classList.toggle('active', bold);
+                            document.getElementById('btn-color').textContent = THEME_LABELS[theme % THEME_LABELS.length] || '◐';
+                            document.getElementById('slot-counter-label').textContent = shown + ' / ' + total + ' slot';
+                        }
+
                         function changeSlotCount(delta) {
-                            slotCount = Math.max(1, Math.min(DATA.totalSlots, slotCount + delta));
-                            localStorage.setItem('planOutputSlotCount', slotCount);
-                            renderSheets();
+                            if (isPreview()) {
+                                slotCount = Math.max(1, Math.min(DATA.totalSlots, slotCount + delta));
+                                store('planOutputSlotCount', slotCount);
+                            } else {
+                                const view = getCopyView();
+                                const total = DATA.report.rows.length;
+                                const current = view.settings.slotCount > 0 ? Math.min(view.settings.slotCount, total) : total;
+                                view.settings.slotCount = Math.max(1, Math.min(total, current + delta));
+                                saveCopySettings(view);
+                            }
+                            renderCurrent();
                         }
 
                         function toggleBold() {
-                            const isBold = document.body.classList.toggle('bold-mode');
-                            document.getElementById('btn-bold').classList.toggle('active', isBold);
-                            localStorage.setItem('planOutputBoldMode', isBold ? '1' : '0');
-                            if (!colWidths) {
-                                applyNotePriority();
+                            if (isPreview()) {
+                                previewBold = !previewBold;
+                                store('planOutputBoldMode', previewBold ? '1' : '0');
+                            } else {
+                                const view = getCopyView();
+                                view.settings.bold = !view.settings.bold;
+                                saveCopySettings(view);
                             }
-                        }
-
-                        const THEME_LABELS = ['◐', '◑', '◒', '◓', '●'];
-                        let colorTheme = parseInt(localStorage.getItem('planOutputQualityColorTheme') || '0', 10) % DATA.allPalettesCss.length;
-
-                        function applyColorTheme(index) {
-                            document.getElementById('color-theme-style').textContent = DATA.allPalettesCss[index];
-                            document.getElementById('btn-color').textContent = THEME_LABELS[index] || '◐';
+                            renderCurrent();
                         }
 
                         function cycleColorTheme() {
-                            colorTheme = (colorTheme + 1) % DATA.allPalettesCss.length;
-                            localStorage.setItem('planOutputQualityColorTheme', colorTheme);
-                            applyColorTheme(colorTheme);
+                            if (isPreview()) {
+                                colorTheme = (colorTheme + 1) % DATA.allPalettesCss.length;
+                                store('planOutputQualityColorTheme', colorTheme);
+                                applyColorTheme(colorTheme);
+                            } else {
+                                const view = getCopyView();
+                                view.settings.theme = ((view.settings.theme || 0) + 1) % DATA.report.palettes.length;
+                                saveCopySettings(view);
+                            }
+                            renderCurrent();
                         }
 
-                        if (localStorage.getItem('planOutputBoldMode') === '1') {
-                            document.body.classList.add('bold-mode');
-                            document.getElementById('btn-bold').classList.add('active');
+                        function resetColWidths() {
+                            if (isPreview()) {
+                                colWidths = null;
+                                try { localStorage.removeItem(colWidthKey()); } catch (error) { /* yoksay */ }
+                            } else {
+                                const view = getCopyView();
+                                view.settings.colPercents = null;
+                                view.settings.colSignature = '';
+                                saveCopySettings(view);
+                            }
+                            renderCurrent();
                         }
 
+                        // ── ⚙ Sütunlar: o anki görünümün sütunları ve müşteri adı/kodu ──
+                        function currentLayout() {
+                            return isPreview() ? previewLayout : getCopyView().settings;
+                        }
+
+                        function renderLayoutPanel() {
+                            const layout = currentLayout();
+                            document.getElementById('layout-title').textContent = (isPreview() ? DATA.previewTitle : getCopyView().label) + ' — gösterilecek sütunlar';
+                            const box = document.getElementById('layout-columns');
+                            box.innerHTML = '';
+                            DATA.report.columnDefs.forEach(function (column) {
+                                const label = document.createElement('label');
+                                const input = document.createElement('input');
+                                input.type = 'checkbox';
+                                input.checked = layout.columns.indexOf(column.key) >= 0;
+                                input.addEventListener('change', function () { toggleLayoutColumn(column.key, input.checked); });
+                                label.appendChild(input);
+                                label.appendChild(document.createTextNode(' ' + column.label));
+                                box.appendChild(label);
+                            });
+                            document.querySelectorAll('input[name="customer-mode"]').forEach(function (radio) {
+                                radio.checked = radio.value === layout.customerMode;
+                            });
+                            document.getElementById('layout-show-header').checked = !isPreview() && layout.showHeader !== false;
+                        }
+
+                        function applyLayoutChange() {
+                            if (isPreview()) {
+                                store(DATA.previewLayoutKey, JSON.stringify({ columns: previewLayout.columns, customerMode: previewLayout.customerMode }));
+                                previewTable = resolvePlanTable(DATA.report, previewLayout);
+                                colWidths = loadColWidths();
+                            } else {
+                                saveCopySettings(getCopyView());
+                            }
+                            renderCurrent();
+                            renderLayoutPanel();
+                        }
+
+                        function toggleLayoutColumn(key, checked) {
+                            const layout = currentLayout();
+                            const selected = DATA.report.columnDefs
+                                .map(function (column) { return column.key; })
+                                .filter(function (columnKey) {
+                                    return columnKey === key ? checked : layout.columns.indexOf(columnKey) >= 0;
+                                });
+                            if (!selected.length) { renderLayoutPanel(); return; }
+                            layout.columns = selected;
+                            applyLayoutChange();
+                        }
+
+                        function setCustomerMode(mode) {
+                            currentLayout().customerMode = mode;
+                            applyLayoutChange();
+                        }
+
+                        // Yalnızca kopya görsellerinde: logolu siyah başlık olsun/olmasın.
+                        function setShowHeader(checked) {
+                            if (isPreview()) return;
+                            getCopyView().settings.showHeader = checked;
+                            applyLayoutChange();
+                        }
+
+                        function toggleLayoutPanel(event) {
+                            if (event) event.stopPropagation();
+                            const panel = document.getElementById('layout-panel');
+                            if (panel.hidden) { renderLayoutPanel(); panel.hidden = false; } else { panel.hidden = true; }
+                        }
+                        function closeLayoutPanel() { document.getElementById('layout-panel').hidden = true; }
+                        document.addEventListener('mousedown', function (event) {
+                            if (!event.target.closest('#layout-panel') && !event.target.closest('#btn-layout')) closeLayoutPanel();
+                        });
+
+                        window.addEventListener('resize', function () { if (!isPreview()) addCopyHandles(); });
                         applyColorTheme(colorTheme);
-                        renderSheets();
+                        renderViewSwitch();
+                        renderCurrent();
 
                     <\/script>
                 </body>
@@ -15544,7 +16030,7 @@
         }
 
         function openSizedReportWindow() {
-            const width = Math.min(1100, window.screen.availWidth);
+            const width = Math.min(1400, window.screen.availWidth);
             const height = window.screen.availHeight;
             const left = Math.max(0, Math.round((window.screen.availWidth - width) / 2));
             const top = Math.max(0, Math.round((window.screen.availHeight - height) / 2));
@@ -16482,8 +16968,30 @@
             });
         }
 
+        // Kaydet düğmesi birkaç saniye "✓ Kaydedildi" yazar; kullanıcı
+        // kaydın gerçekleştiğini düğmenin üstünde de görür.
+        function flashSavedButton(buttonId, label = "✓ Kaydedildi") {
+            const button = document.getElementById(buttonId);
+            if (!button) return;
+            if (!button.dataset.originalLabel) button.dataset.originalLabel = button.innerHTML;
+            clearTimeout(button._savedTimer);
+            button.innerHTML = label;
+            button.classList.add("save-flash");
+            button._savedTimer = setTimeout(() => {
+                button.innerHTML = button.dataset.originalLabel;
+                button.classList.remove("save-flash");
+            }, 2200);
+        }
+
         function showAlert(message, type) {
             const alert = document.getElementById("alert");
+            // Mesaj kutusu ana ekranın sol panelinin en altında duruyordu: ana
+            // pencerede çoğu zaman ekranın dışında, Müşteriler penceresinde ise
+            // müşteri ekranının altında kalıp hiç görünmüyordu. Sayfanın en üst
+            // seviyesine taşınıp üstte bildirim olarak gösterilir.
+            if (alert.parentElement !== document.body) {
+                document.body.appendChild(alert);
+            }
             alert.textContent = message;
             alert.className = `alert ${type}`;
             alert.style.display = "block";
@@ -17511,6 +18019,19 @@
                 toggleMinimizeCustomerDrawer();
             }
         }
+
+        // Müşteriler penceresi ESC ile kapanır (diğer pencereleri main.js
+        // kapatır). Açık bir onay/uyarı penceresi varsa ya da bir alanda yazı
+        // yazılıyorsa pencere kapanmaz (ESC onu kapatır/iptal eder ya da hiçbir
+        // şey yapmaz) ki kaydedilmemiş bir düzenleme yanlışlıkla kaybolmasın.
+        document.addEventListener("keydown", event => {
+            if (event.key !== "Escape" || !document.body.classList.contains("customer-window-mode")) return;
+            if (document.querySelector(".confirm-overlay.visible, .warning-overlay.visible")) return;
+            const active = document.activeElement;
+            if (active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName)) return;
+            event.preventDefault();
+            window.close();
+        }, true);
 
         function _drawerEscHandler(e) {
             if (e.key === 'Escape') closeCustomerDrawer();

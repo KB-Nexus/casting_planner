@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, screen, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, screen, safeStorage, shell, clipboard, nativeImage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -254,6 +254,7 @@ function createUpdatePromptWindow(version, notes) {
         backgroundColor: '#0f172a',
         webPreferences: { nodeIntegration: false, contextIsolation: true },
     });
+    win.__noEscClose = true;
     const safeVersion = String(version).replace(/[<>&"']/g, '');
     const safeNotes = String(notes).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))
         .replace(/•/g, '<span class="bullet">•</span>');
@@ -303,6 +304,7 @@ function createUpdateProgressWindow(version, notes) {
         backgroundColor: '#0f172a',
         webPreferences: { nodeIntegration: false, contextIsolation: true },
     });
+    win.__noEscClose = true;
     const safeVersion = String(version).replace(/[<>&"']/g, '');
     const safeNotes = String(notes || '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))
         .replace(/•/g, '<span class="bullet">•</span>');
@@ -634,7 +636,7 @@ ipcMain.handle('open-report-window', async (event, html) => {
         html = html.replace('<head>', `<head><base href="${baseHref}">`);
         await fsp.writeFile(tmpPath, html, 'utf8');
         const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
-        const winW = Math.min(1100, sw);
+        const winW = Math.min(1400, sw);
         const winH = sh;
         const win = new BrowserWindow({
             width: winW,
@@ -656,6 +658,41 @@ ipcMain.handle('open-report-window', async (event, html) => {
     } catch (err) {
         return { ok: false, reason: 'write_error', message: err.message };
     }
+});
+
+// IPC: görseli panoya gerçek bir resim olarak yazar.
+// Tarayıcının navigator.clipboard.write'ı pencere odakta değilken (ör.
+// kopyalama Plan Çıktısı penceresinden tetiklendiğinde) reddediliyor ya da
+// büyük görselde geç tamamlanıyordu; o arada panoda yalnızca HTML içine
+// gömülü data-URL resmi kalıyor, WhatsApp bunu yapıştıramayıp hata
+// veriyordu ("birkaç denemede oluyor"). Electron panosu odaktan bağımsız ve
+// anında yazar; WhatsApp gibi uygulamalar bunu doğrudan resim olarak alır.
+ipcMain.handle('clipboard-write-image', (event, dataUrl) => {
+    try {
+        if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,')) {
+            return { ok: false, reason: 'invalid_image' };
+        }
+        const image = nativeImage.createFromDataURL(dataUrl);
+        if (image.isEmpty()) return { ok: false, reason: 'empty_image' };
+        clipboard.writeImage(image);
+        return { ok: true };
+    } catch (err) {
+        return { ok: false, reason: 'clipboard_error', message: err.message };
+    }
+});
+
+// Ana pencere dışındaki pencereler (Plan Çıktısı, raporlar, Geçmiş Dökümler,
+// kayıtlı liste önizlemesi vb.) ESC ile kapanır. Müşteriler penceresi kendi
+// içinde açık bir onay penceresi olabileceği için ESC'yi kendisi yönetir
+// (index.html), güncelleme pencereleri ise hiç kapanmaz.
+app.on('browser-window-created', (createdEvent, win) => {
+    win.webContents.on('before-input-event', (event, input) => {
+        if (input.type !== 'keyDown' || input.key !== 'Escape') return;
+        if (win === mainWindow || win.__noEscClose) return;
+        if (String(win.webContents.getURL()).includes('view=customers')) return;
+        event.preventDefault();
+        win.close();
+    });
 });
 
 // IPC: mevcut pencereyi yazdır (webContents.print ile)
