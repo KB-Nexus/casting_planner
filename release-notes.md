@@ -1,5 +1,7 @@
-- Planlı Duruş'ta "Çalışmanın başladığı an" kaldırıldı. Duruş başlangıcını ve her ocağın duruştan sonraki ilk dökümünü girmeniz yeterli.
-- "Ocakların ilk dökümü" bölümünde her ocak için "Açılacak / Kapalı kalacak" anahtarı var. Kapalı işaretlediğiniz ocak duruştan sonra döküm almaz; plan diğer ocaklarla devam eder.
-- Duruştan önceki dökümlerin hepsini ✓ ile onayladığınızda planlı duruş kendiliğinden kapanır. Kapalı kalacak işaretli ocak da Aktif Ocaklar'da kapatılır.
-- Duruştan sonra ocaklar ilk döküm saatine göre sıralanır: hangi ocağın ilk dökümü daha erkense o önce gelir.
-- Bazı durumlarda bir ocağın plandan düşüp diğer ocağın iki kez sıralanmasına yol açan bir hata düzeltildi.
+- Plan Çıktısı penceresinin üstünden "Planı Kopyala" görünümlerine geçebilirsiniz (Fason'da "Planı Kopyala FS" ve "Planı Kopyala KM"). Kopyalanınca tam olarak orada gördüğünüz görsel çıkar; pencere her açılışta önizlemeden başlar.
+- "⚙ Sütunlar" ile hem Plan Çıktısı'nda hem her kopya görünümünde hangi sütunların (Slot, Lot, Müşteri, Çap, Boy, Kalite, Analiz, Açıklama, Gün / Saat, Ocak) olacağını ve müşteri adı mı kodu mu görüneceğini seçebilirsiniz. Ayarlar her görünüm için ayrı kaydedilir.
+- Kopya görünümleri de A4 sayfa üzerinde durur; sütun genişliği Plan Çıktısı'ndaki gibi ayarlanır (sayfa genişliği sabit, bir sütun büyürken yanındaki küçülür).
+- Fason'da "Planı Kopyala FS" (Slot, Lot, Çap, Boy, Analiz) ve "Planı Kopyala KM" (+ Müşteri) düğmeleri geldi. FS kopyası logolu başlık olmadan doğrudan tablodan başlar; kopya görünümlerinde "Logolu başlık" seçeneğiyle değiştirilebilir.
+- Kopyalanan görsel WhatsApp'a yapıştırılırken arada bir çıkan hata giderildi; kopyalama düğmesi "✓ Kopyalandı" diye geri bildirim verir.
+- Müşteriler penceresinde KM analizleri kaydedildiğinde düğme "✓ Kaydedildi" olur ve bildirim görünür.
+- ESC tuşu Plan Çıktısı, Müşteriler gibi açılan pencereleri kapatır. Plan Çıktısı penceresi daha geniş açılır.
