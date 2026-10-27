@@ -1,7 +1,5 @@
-- Plan Çıktısı penceresinin üstünden "Planı Kopyala" görünümlerine geçebilirsiniz (Fason'da "Planı Kopyala FS" ve "Planı Kopyala KM"). Kopyalanınca tam olarak orada gördüğünüz görsel çıkar; pencere her açılışta önizlemeden başlar.
-- "⚙ Sütunlar" ile hem Plan Çıktısı'nda hem her kopya görünümünde hangi sütunların (Slot, Lot, Müşteri, Çap, Boy, Kalite, Analiz, Açıklama, Gün / Saat, Ocak) olacağını ve müşteri adı mı kodu mu görüneceğini seçebilirsiniz. Ayarlar her görünüm için ayrı kaydedilir.
-- Kopya görünümleri de A4 sayfa üzerinde durur; sütun genişliği Plan Çıktısı'ndaki gibi ayarlanır (sayfa genişliği sabit, bir sütun büyürken yanındaki küçülür).
-- Fason'da "Planı Kopyala FS" (Slot, Lot, Çap, Boy, Analiz) ve "Planı Kopyala KM" (+ Müşteri) düğmeleri geldi. FS kopyası logolu başlık olmadan doğrudan tablodan başlar; kopya görünümlerinde "Logolu başlık" seçeneğiyle değiştirilebilir.
-- Kopyalanan görsel WhatsApp'a yapıştırılırken arada bir çıkan hata giderildi; kopyalama düğmesi "✓ Kopyalandı" diye geri bildirim verir.
-- Müşteriler penceresinde KM analizleri kaydedildiğinde düğme "✓ Kaydedildi" olur ve bildirim görünür.
-- ESC tuşu Plan Çıktısı, Müşteriler gibi açılan pencereleri kapatır. Plan Çıktısı penceresi daha geniş açılır.
+- Üretim planı için "Excel görünümü" geldi: tablo hücre ızgarası gibi görünür, oklarla hücreden hücreye gezilir; Enter kaydedip aşağı geçer, F2 düzenler, Esc vazgeçer, Alt+Enter hücrede alt satır açar. "▦ Excel görünümü" düğmesiyle eski görünüme tek tıkla dönülebilir.
+- Sütun genişlikleri başlıktan, satır yüksekliği Slot hücresinin alt kenarından sürüklenerek ayarlanır (çift tık varsayılana döndürür). Excel görünümü ve eski görünüm kendi ayarlarını ayrı hatırlar.
+- Slot numarasına sağ tıklayıp "Ekle" ile o satırın üstüne boş satır açılır; altındaki satırlar birer aşağı kayar.
+- Gün / Saat sütunu yılsız ve günlü yazılır (ör. "27.10 Salı"). Tarih, Kenan Metal renklerinde yeniden tasarlanan takvimden seçilir.
+- Lot numaraları ortalandı, analizdeki seçme oku kaldırıldı, eski görünümde kutular aynı boyda ve hizalı duruyor.
