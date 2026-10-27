@@ -380,7 +380,7 @@ button{cursor:pointer}
     "delete:qualityPortfolioEntry": "Kalite portföyünden silindi", "delete:planSlot": "Slot ataması kaldırıldı",
     "delete:order": "Sipariş silindi", "delete:completedCasting": "Geçmiş döküm silindi",
     "delete:analysis": "Analiz silindi", "delete:customer": "Müşteri silindi",
-    "add:user": "Kullanıcı eklendi", "delete:user": "Kullanıcı silindi", "kick:session": "Oturum kapatıldı", "update:ovenClosure": "Planlı ocak kapatma", "update:plannedDowntime": "Planlı duruş"
+    "add:user": "Kullanıcı eklendi", "delete:user": "Kullanıcı silindi", "kick:session": "Oturum kapatıldı", "update:ovenClosure": "Planlı ocak kapatma", "update:plannedDowntime": "Planlı duruş", "update:planInsertRow": "Plana satır eklendi"
   };
 
   var token = "";
