@@ -7962,7 +7962,7 @@
             // döküm almadığı için aranmaz; yoksa manuel slotlar o ocağı
             // bulana kadar gereksiz yere uzar.
             const stoppedOvens = isPlannedDowntimeActive() ? (plannedDowntime.closedOvens || []) : [];
-            const requiredOvens = activeOvens.filter(ovenIndex => !stoppedOvens.includes(ovenIndex));
+            const baseRequiredOvens = activeOvens.filter(ovenIndex => !stoppedOvens.includes(ovenIndex));
             const requiredCount = activeOvens.length;
             if (requiredCount <= 1) {
                 return Math.max(1, requiredCount);
@@ -7970,6 +7970,13 @@
             let n = requiredCount;
             while (n < MAX_MANUAL_SLOTS) {
                 const windowStart = n - requiredCount;
+                // Planlı ocak kapatmayla o an kapalı olan ocak da aranmaz; ocak
+                // açılınca otomatik sıra onu kendi açılış saatinde geri katar.
+                const lastWindowSlot = slotPlan[n - 1];
+                const windowTime = lastWindowSlot ? new Date(lastWindowSlot.time) : null;
+                const requiredOvens = windowTime && !isNaN(windowTime.getTime())
+                    ? baseRequiredOvens.filter(ovenIndex => !getOvenClosureResume(ovenIndex, windowTime))
+                    : baseRequiredOvens;
                 let allSet = true;
                 const seen = new Set();
                 for (let i = windowStart; i < n; i++) {
@@ -13394,7 +13401,17 @@
                 if (!first) first = { ovenIndex, scheduledTime: time };
                 // Planlı duruşta kapalı kalacak işaretlenen ocak duruştan sonra hiç döküm almaz.
                 if (isOvenStoppedByDowntime(ovenIndex, time)) continue;
-                const resume = getOvenClosureResume(ovenIndex, time);
+                let resume = getOvenClosureResume(ovenIndex, time);
+                // Kapalıyken ilk slotlarda hiç yer almamış ocak: saati başka
+                // ocağın son dökümünden türetildiği için açılış anını
+                // kaçırabiliyordu. Açılış o aralıktaysa ocak açılışta döner.
+                if (!resume && !ovenLastTime[ovenIndex]) {
+                    const closure = plannedOvenClosures && plannedOvenClosures[ovenIndex];
+                    const closureEnd = closure && closure.enabled !== false ? Date.parse(closure.end) : NaN;
+                    if (Number.isFinite(closureEnd) && closureEnd > baseTime.getTime() && closureEnd < time.getTime()) {
+                        resume = new Date(closureEnd);
+                    }
+                }
                 if (!resume) {
                     const candidate = { ovenIndex, scheduledTime: time };
                     if (time.getTime() !== plainTime.getTime()) anyShifted = true;
@@ -14327,11 +14344,15 @@
         }
 
         function advanceSlotPlanAfterCompletion(completedSlotNumber) {
-            const manualSlotCount = getEditableSlotCount();
+            // Yalnızca ilk (elle düzenlenen) slotlar değil, kayıtlı kuyruğun
+            // tamamı bir kaydırılır. Önceden kuyruk yerinde kalıyordu: manuel
+            // slot sayısı uzadığında (ör. planlı ocak kapatmada) kaydırılmamış
+            // kuyruk kaydı, bir önceki slotla aynı dökümü ikinci kez
+            // gösteriyordu ("Ocak 1, Ocak 3, Ocak 3").
             const nextStartSlots = castings
                 .filter(casting => casting.slotNumber !== completedSlotNumber)
                 .sort((a, b) => a.slotNumber - b.slotNumber)
-                .slice(0, manualSlotCount);
+                .slice(0, Math.max(getEditableSlotCount(), Math.min(slotPlan.length, MAX_MANUAL_SLOTS)));
 
             nextStartSlots.forEach((casting, index) => {
                 slotPlan[index] = {

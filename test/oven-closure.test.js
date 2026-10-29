@@ -110,3 +110,39 @@ test("normalizeOvenClosures: geçersiz kayıtları ayıklar", () => {
     assert.deepEqual(Object.keys(result), ["1"]);
     assert.equal(result[1].enabled, true, "eski kayıtlarda enabled yoksa etkin sayılır");
 });
+
+test("kapalı ocak manuel slot penceresini uzatmaz (O1, O3, O1 yeterli)", () => {
+    const closures = { 1: { start: at(-1).toISOString(), end: at(60).toISOString(), enabled: true } };
+    const slotPlan = [
+        { ovenIndex: 0, time: at(0).toISOString() },
+        { ovenIndex: 2, time: at(6).toISOString() },
+        { ovenIndex: 0, time: at(9).toISOString() },
+        { ovenIndex: 2, time: at(15).toISOString() },
+    ];
+    const fns = loadAppFunctions(["computeEffectiveManualSlotCount", "getOvenClosureResume"], {
+        getActiveOvens: () => [0, 1, 2],
+        isPlannedDowntimeActive: () => false,
+        plannedDowntime: {},
+        plannedOvenClosures: closures,
+        MAX_MANUAL_SLOTS: 9,
+        slotPlan,
+    });
+    assert.equal(fns.computeEffectiveManualSlotCount(), 3);
+});
+
+test("döküm onaylanınca kayıtlı slot kuyruğunun tamamı kayar, aynı döküm iki kez görünmez", () => {
+    const castings = [0, 6, 9, 15, 18, 24].map((h, i) => ({
+        slotNumber: i + 1, ovenIndex: i % 2 === 0 ? 0 : 2, scheduledTime: at(h),
+    }));
+    const slotPlan = castings.map(c => ({ ovenIndex: c.ovenIndex, time: c.scheduledTime.toISOString() }));
+    const fns = loadAppFunctions(["advanceSlotPlanAfterCompletion"], {
+        getEditableSlotCount: () => 3,
+        normalizeSlotPlanForActiveOvens: () => {},
+        MAX_MANUAL_SLOTS: 9,
+        castings,
+        slotPlan,
+    });
+    fns.advanceSlotPlanAfterCompletion(1);
+    const times = slotPlan.slice(0, 5).map(s => (Date.parse(s.time) - T0) / H);
+    assert.deepEqual(times, [6, 9, 15, 18, 24]);
+});
