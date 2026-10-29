@@ -1,3 +1,3 @@
-- Planlı Ocak Kapatma'da bir ocak kapalıyken döküm onaylandıkça aynı dökümün iki kez görünmesi (ör. "Ocak 1, Ocak 3, Ocak 3") düzeltildi. Sıra açık ocaklarla düzenli devam eder.
-- Kapalı ocak artık elle düzenlenen ilk slotları gereksiz yere uzatmaz.
-- Kapatılan ocak, açılış anında ilk dökümüyle sıraya geri döner.
+- Planlı duruşta bir ocak durdurulmuşken yalnızca çalışan ocakların ilk slotları elle seçilir (ör. Ocak 3, Ocak 1 seçilince 3. slottan itibaren sıra otomatik devam eder).
+- Müşteriler penceresi açıkken plandaki KM satırlarının kaybolması düzeltildi.
+- Müşteri siparişi yazılmış slotlarda kalan eski KM işaretleri temizlenir; sipariş silindiğinde satır artık eski KM olarak geri gelmez.
