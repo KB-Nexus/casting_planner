@@ -8,18 +8,19 @@ const { loadAppFunctions } = require("./lib/extract-app-functions");
 // ötesinde kalan HER sipariş slotundan koparılıyordu; kullanıcı elle yazdığı
 // müşteri satırının anında boşalmasına ve bir daha doldurulamamasına yol
 // açıyordu (sipariş görünmeyen bir havuza düşüyordu).
-function setup({ maxSlots, orders }) {
+function setup({ maxSlots, orders, kmSlots = [] }) {
     const castings = Array.from({ length: 35 }, (_, i) => ({
         slotNumber: i + 1,
         type: "customer",
         diameter: "Boş",
     }));
     const saveCalls = [];
+    const kmSaveCalls = [];
     const fns = loadAppFunctions(["applyAssignedOrdersToGeneratedPlan"], {
         MAX_SLOTS: maxSlots,
         pendingOrders: orders,
         castings,
-        manualKmSlots: [],
+        manualKmSlots: kmSlots,
         diameters: { 127: {}, 152: {}, 178: {}, 203: {}, 254: {} },
         isKmOrder: order => order.customer === "KM",
         upperText: value => String(value || "").toUpperCase(),
@@ -28,12 +29,17 @@ function setup({ maxSlots, orders }) {
         getCustomerPlanCode: () => "",
         getKmDefaultQuality: () => "",
         getKmAnalysis: () => "",
-        saveManualKmSlots: () => {},
+        saveManualKmSlots: () => kmSaveCalls.push(true),
+        planShadowDepth: 0,
+        document: { body: { classList: { contains: () => false } } },
+        runWithoutUndoRecording: callback => callback(),
+        lastUndoSnapshot: null,
+        serializeUndoState: () => "",
         savePendingOrders: () => saveCalls.push(true),
         KM_LENGTH: "6400",
     });
     fns.applyAssignedOrdersToGeneratedPlan();
-    return { castings, saveCalls };
+    return { castings, saveCalls, kmSaveCalls };
 }
 
 function customerOrder(slot, customer, isUserTyped) {
@@ -76,4 +82,19 @@ test("gorunur aralikta normal atama etkilenmez", () => {
     const { castings } = setup({ maxSlots: 18, orders });
     assert.equal(orders[0].assignedSlot, 5);
     assert.equal(castings[4].customer, "DEMSAN");
+});
+
+test("musteri siparisi olan slottaki eski KM isareti temizlenir", () => {
+    const orders = [customerOrder(1, "ONAT", true)];
+    const kmSlots = [{ slotKey: "slot:1", slotNumber: 1, source: "user", diameter: "203" }];
+    const { castings, kmSaveCalls } = setup({ maxSlots: 18, orders, kmSlots });
+    assert.equal(kmSaveCalls.length, 1, "artik isaret bir kez kaydedilerek silinmeli");
+    assert.equal(castings[0].customer, "ONAT");
+});
+
+test("gercek KM satirinin isareti korunur", () => {
+    const orders = [customerOrder(2, "KM", true)];
+    const kmSlots = [{ slotKey: "slot:2", slotNumber: 2, source: "user", diameter: "178" }];
+    setup({ maxSlots: 18, orders, kmSlots });
+    assert.equal(kmSlots.length, 1);
 });

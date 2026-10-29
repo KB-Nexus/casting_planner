@@ -111,7 +111,7 @@ test("normalizeOvenClosures: geçersiz kayıtları ayıklar", () => {
     assert.equal(result[1].enabled, true, "eski kayıtlarda enabled yoksa etkin sayılır");
 });
 
-test("kapalı ocak manuel slot penceresini uzatmaz (O1, O3, O1 yeterli)", () => {
+test("kapalı ocak manuel slot penceresini uzatmaz (O1, O3 elle, sonrası otomatik)", () => {
     const closures = { 1: { start: at(-1).toISOString(), end: at(60).toISOString(), enabled: true } };
     const slotPlan = [
         { ovenIndex: 0, time: at(0).toISOString() },
@@ -127,7 +127,7 @@ test("kapalı ocak manuel slot penceresini uzatmaz (O1, O3, O1 yeterli)", () => 
         MAX_MANUAL_SLOTS: 9,
         slotPlan,
     });
-    assert.equal(fns.computeEffectiveManualSlotCount(), 3);
+    assert.equal(fns.computeEffectiveManualSlotCount(), 2);
 });
 
 test("döküm onaylanınca kayıtlı slot kuyruğunun tamamı kayar, aynı döküm iki kez görünmez", () => {
@@ -145,4 +145,30 @@ test("döküm onaylanınca kayıtlı slot kuyruğunun tamamı kayar, aynı dök�
     fns.advanceSlotPlanAfterCompletion(1);
     const times = slotPlan.slice(0, 5).map(s => (Date.parse(s.time) - T0) / H);
     assert.deepEqual(times, [6, 9, 15, 18, 24]);
+});
+
+function manualCount({ slotPlanOvens, stopped = [], downtimeActive = true }) {
+    const slotPlan = slotPlanOvens.map((ovenIndex, i) => ({ ovenIndex, time: at(i * 3).toISOString() }));
+    const fns = loadAppFunctions(["computeEffectiveManualSlotCount", "getOvenClosureResume"], {
+        getActiveOvens: () => [0, 1, 2],
+        isPlannedDowntimeActive: () => downtimeActive,
+        plannedDowntime: { closedOvens: stopped },
+        plannedOvenClosures: {},
+        MAX_MANUAL_SLOTS: 9,
+        slotPlan,
+    });
+    return fns.computeEffectiveManualSlotCount();
+}
+
+test("planlı duruşta O2 kapalı kalacaksa O3, O1 seçilince 3. slottan itibaren otomatik", () => {
+    assert.equal(manualCount({ slotPlanOvens: [2, 0, 2, 0, 2], stopped: [1] }), 2);
+});
+
+test("kapalı ocak yokken elle seçilen slot sayısı eskisi gibi 3", () => {
+    assert.equal(manualCount({ slotPlanOvens: [0, 1, 2, 0, 1], downtimeActive: false }), 3);
+    assert.equal(manualCount({ slotPlanOvens: [1, 2, 1, 0, 1], downtimeActive: false }), 4);
+});
+
+test("duruştan önce O2 hâlâ çalışıyorsa ilk slotlarda yer alabilir", () => {
+    assert.equal(manualCount({ slotPlanOvens: [0, 1, 2, 0, 2], stopped: [1] }), 3);
 });

@@ -7958,36 +7958,34 @@
 
         function computeEffectiveManualSlotCount() {
             const activeOvens = getActiveOvens();
+            if (activeOvens.length <= 1) {
+                return 1;
+            }
             // Planlı duruşta "kapalı kalacak" işaretlenen ocak duruştan sonra hiç
             // döküm almadığı için aranmaz; yoksa manuel slotlar o ocağı
-            // bulana kadar gereksiz yere uzar.
+            // bulana kadar gereksiz yere uzar. Elle seçilen slot sayısı da
+            // çalışacak ocak sayısı kadardır: O2 kapalıyken "O3, O1" seçilince
+            // 3. slottan itibaren ocaklar otomatik sıralanır.
             const stoppedOvens = isPlannedDowntimeActive() ? (plannedDowntime.closedOvens || []) : [];
             const baseRequiredOvens = activeOvens.filter(ovenIndex => !stoppedOvens.includes(ovenIndex));
-            const requiredCount = activeOvens.length;
-            if (requiredCount <= 1) {
-                return Math.max(1, requiredCount);
-            }
-            let n = requiredCount;
+            const windowSize = activeOvens.length;
+            let n = 1;
             while (n < MAX_MANUAL_SLOTS) {
-                const windowStart = n - requiredCount;
+                const sp = slotPlan[n - 1];
+                if (!sp || !activeOvens.includes(sp.ovenIndex)) break;
                 // Planlı ocak kapatmayla o an kapalı olan ocak da aranmaz; ocak
                 // açılınca otomatik sıra onu kendi açılış saatinde geri katar.
-                const lastWindowSlot = slotPlan[n - 1];
-                const windowTime = lastWindowSlot ? new Date(lastWindowSlot.time) : null;
-                const requiredOvens = windowTime && !isNaN(windowTime.getTime())
+                const windowTime = new Date(sp.time);
+                const requiredOvens = !isNaN(windowTime.getTime())
                     ? baseRequiredOvens.filter(ovenIndex => !getOvenClosureResume(ovenIndex, windowTime))
                     : baseRequiredOvens;
-                let allSet = true;
-                const seen = new Set();
-                for (let i = windowStart; i < n; i++) {
-                    const sp = slotPlan[i];
-                    if (!sp || !activeOvens.includes(sp.ovenIndex)) {
-                        allSet = false;
-                        break;
+                if (n >= Math.max(1, requiredOvens.length)) {
+                    const seen = new Set();
+                    for (let i = Math.max(0, n - windowSize); i < n; i++) {
+                        if (slotPlan[i] && requiredOvens.includes(slotPlan[i].ovenIndex)) seen.add(slotPlan[i].ovenIndex);
                     }
-                    if (requiredOvens.includes(sp.ovenIndex)) seen.add(sp.ovenIndex);
+                    if (seen.size >= requiredOvens.length) break;
                 }
-                if (!allSet || seen.size >= requiredOvens.length) break;
                 n++;
             }
             return n;
@@ -9977,6 +9975,9 @@
 
         function saveManualKmSlots() {
             if (planShadowDepth > 0) return;
+            // Müşteriler penceresi planı yalnızca gösterir; KM satırlarını
+            // ana pencereye bırakır (eski bir kopyayı geri yazmasın).
+            if (document.body.classList.contains("customer-window-mode")) return;
             localStorage.setItem(MANUAL_SLOT_STORAGE_KEY, JSON.stringify(manualKmSlots));
             recordUndoCheckpoint();
         }
@@ -12742,6 +12743,22 @@
             // manualKmSlots döngüsü onu yeni çapın değerine "düzeltiyordu" —
             // kullanıcı bunu kalitenin önce yanlış yazılıp hemen ardından
             // doğruya değişmesi olarak görüyordu.
+            // Müşteri siparişi atanmış bir slottaki KM işareti artıktır (tablo
+            // zaten müşteriyi gösterir); kalırsa sipariş silinince satır eski
+            // KM olarak geri gelir. Yalnızca ana pencere temizler ve bu
+            // temizlik geri al geçmişine adım olarak yazılmaz.
+            if (planShadowDepth === 0 && !document.body.classList.contains("customer-window-mode")) {
+                const customerSlots = new Set(pendingOrders
+                    .filter(order => Number.isInteger(order.assignedSlot) && !isKmOrder(order) && String(order.customer || "").trim())
+                    .map(order => order.assignedSlot));
+                const keptKmSlots = manualKmSlots.filter(pref => !customerSlots.has(pref.slotNumber));
+                if (keptKmSlots.length !== manualKmSlots.length) {
+                    manualKmSlots = keptKmSlots;
+                    runWithoutUndoRecording(saveManualKmSlots);
+                    if (lastUndoSnapshot) lastUndoSnapshot = serializeUndoState();
+                }
+            }
+
             const pendingKmDiameterBySlot = {};
             manualKmSlots.forEach(pref => {
                 if (Number.isInteger(pref.slotNumber) && diameters[pref.diameter]) {
@@ -18243,7 +18260,19 @@
                 !document.body.classList.contains('customer-window-mode')) {
                 safeRegeneratePlanDisplay();
             }
-            if (event.key === KM_ANALYSIS_STORAGE_KEY || event.key === ORDER_STORAGE_KEY) {
+            // Planın parçaları (siparişler, KM satırları, ilk slotlar, eklenen
+            // satırlar) birlikte değişir; biri değişince hepsi yeniden okunur.
+            // Önceden yalnızca siparişler okunuyordu: ör. Müşteriler penceresi
+            // açıkken ana pencerede döküm onaylanınca o pencere kaymış
+            // siparişlerle ESKİ KM satır listesini birleştirip kaydediyor,
+            // kayan KM satırı plandan siliniyordu (2. slot boş kalıyordu).
+            const planStateKeys = [ORDER_STORAGE_KEY, MANUAL_SLOT_STORAGE_KEY, SLOT_PLAN_STORAGE_KEY, MANUAL_INSERTED_SLOTS_KEY];
+            if (planStateKeys.includes(event.key)) {
+                loadManualKmSlots();
+                loadSlotPlan();
+                loadManualInsertedSlots();
+            }
+            if (event.key === KM_ANALYSIS_STORAGE_KEY || planStateKeys.includes(event.key)) {
                 // generatePlan() DEĞİL, regeneratePlanDisplay(): generatePlan()
                 // içindeki savePlannerSettings() buluta ayrı bir kayıt daha
                 // tetikliyor (scheduleSyncToNetwork). İki pencere neredeyse

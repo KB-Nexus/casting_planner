@@ -43,6 +43,11 @@ function run(orders) {
         getKmDefaultQuality: () => "6063-A",
         getKmAnalysis: () => "",
         saveManualKmSlots: () => {},
+        planShadowDepth: 0,
+        document: { body: { classList: { contains: () => false } } },
+        runWithoutUndoRecording: callback => callback(),
+        lastUndoSnapshot: null,
+        serializeUndoState: () => "",
         savePendingOrders: () => {},
         KM_LENGTH: "6400",
     });
