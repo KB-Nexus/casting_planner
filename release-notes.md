@@ -1,5 +1,3 @@
-- Üretim planı için "Excel görünümü" geldi: tablo hücre ızgarası gibi görünür, oklarla hücreden hücreye gezilir; Enter kaydedip aşağı geçer, F2 düzenler, Esc vazgeçer, Alt+Enter hücrede alt satır açar. "▦ Excel görünümü" düğmesiyle eski görünüme tek tıkla dönülebilir.
-- Sütun genişlikleri başlıktan, satır yüksekliği Slot hücresinin alt kenarından sürüklenerek ayarlanır (çift tık varsayılana döndürür). Excel görünümü ve eski görünüm kendi ayarlarını ayrı hatırlar.
-- Slot numarasına sağ tıklayıp "Ekle" ile o satırın üstüne boş satır açılır; altındaki satırlar birer aşağı kayar.
-- Gün / Saat sütunu yılsız ve günlü yazılır (ör. "27.10 Salı"). Tarih, Kenan Metal renklerinde yeniden tasarlanan takvimden seçilir.
-- Lot numaraları ortalandı, analizdeki seçme oku kaldırıldı, eski görünümde kutular aynı boyda ve hizalı duruyor.
+- Planlı Ocak Kapatma'da bir ocak kapalıyken döküm onaylandıkça aynı dökümün iki kez görünmesi (ör. "Ocak 1, Ocak 3, Ocak 3") düzeltildi. Sıra açık ocaklarla düzenli devam eder.
+- Kapalı ocak artık elle düzenlenen ilk slotları gereksiz yere uzatmaz.
+- Kapatılan ocak, açılış anında ilk dökümüyle sıraya geri döner.
