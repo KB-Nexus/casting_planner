@@ -1,3 +1,3 @@
-- Planlı duruşta bir ocak durdurulmuşken yalnızca çalışan ocakların ilk slotları elle seçilir (ör. Ocak 3, Ocak 1 seçilince 3. slottan itibaren sıra otomatik devam eder).
-- Müşteriler penceresi açıkken plandaki KM satırlarının kaybolması düzeltildi.
-- Müşteri siparişi yazılmış slotlarda kalan eski KM işaretleri temizlenir; sipariş silindiğinde satır artık eski KM olarak geri gelmez.
+- Planlı duruşta kapalı ocak açıldığında slotlar artık zaman sırasında kalır (ör. Ocak 1 16:00'da açılınca sıra 2-3-1 olarak doğru devam eder).
+- Excel görünümü düğmesinin üzerine gelince oluşan titreme giderildi.
+- Uygulamada genel temizlik ve iyileştirme yapıldı; yerel güvenlik yedekleri artık kullanıcının kendi uygulama klasörüne kaydedilir.
