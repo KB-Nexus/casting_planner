@@ -13,21 +13,6 @@ const DIAMETERS = {
     "254": { daily_usage: 36, prep_hours: 24, critical_threshold: 36 }
 };
 
-test("getStockAfterUsage: sabit günlük tüketim oranıyla stoktan düşer", () => {
-    const { getStockAfterUsage } = loadAppFunctions(["getStockAfterUsage"]);
-    const from = new Date("2026-08-27T08:00:00");
-    const to = new Date("2026-08-28T08:00:00"); // 24 saat sonra
-    // 24 saatte tam bir günlük kullanım kadar düşmeli
-    assert.equal(getStockAfterUsage(100, 13, from, to), 87);
-});
-
-test("getStockAfterUsage: stok negatife düşmez", () => {
-    const { getStockAfterUsage } = loadAppFunctions(["getStockAfterUsage"]);
-    const from = new Date("2026-08-27T08:00:00");
-    const to = new Date("2026-09-10T08:00:00"); // çok uzun süre
-    assert.equal(getStockAfterUsage(5, 13, from, to), 0);
-});
-
 test("getStockNeedRowsData: kayıt saatinden şu ana kadar geçen tüketim düşülmeden hesap yapılmamalı (regresyon)", () => {
     // Bu senaryo, daha önce "1 KM gerekli" görünürken "0,0 ton" gösteren hatayı temsil eder:
     // stok, kayıt saatinden (baseTime) bu yana geçen tüketim düşülmeden kullanılırsa

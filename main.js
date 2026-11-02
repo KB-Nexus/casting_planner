@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, screen, safeStorage, shell, clipboard, nativeImage } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, screen, safeStorage, clipboard, nativeImage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -6,8 +6,11 @@ const fsp = require('fs').promises;
 const os = require('os');
 
 // Yerel güvenlik ağı: bulut ulaşılamaz olduğunda elle kurtarma için son bilinen
-// iyi durumun pasif bir kopyası. Otomatik okunmaz, sadece yazılır.
-const LOCAL_BACKUP_DIR = 'C:\\apps\\casting-planner\\planner\\PlanlamaData2\\backups';
+// iyi durumun pasif bir kopyası. Otomatik okunmaz, sadece yazılır. Her
+// bilgisayarda kullanıcının uygulama klasörüne (%APPDATA%\casting-planner\backups)
+// yazılır; sabit bir geliştirme klasörü yolu başka makinelerde de o klasörü
+// oluşturuyordu.
+const LOCAL_BACKUP_DIR = path.join(app.getPath('userData'), 'backups');
 const LOCAL_SAFETY_NET_MAX_DAILY_FILES = 7;
 
 const SESSION_CHECK_MS = 30 * 1000;
@@ -31,44 +34,13 @@ if (!gotSingleInstanceLock) app.quit();
 // Bu bilinen davranış devre dışı bırakılır.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
-function getSessionFilePath() { return path.join(app.getPath('userData'), 'user-session.json'); }
-
-// Oturum token'ı diskte düz metin durmasın diye OS kullanıcı hesabına bağlı
-// safeStorage ile şifrelenir (Windows'ta DPAPI). Şifreleme kullanılamıyorsa
-// (ör. bazı Linux ortamları) düz metne geri düşülür — oturum yine çalışır,
-// sadece diskteki dosya korumasız kalır.
-function loadStoredSession() {
+// Oturum token'ı hiçbir zaman diske yazılmaz: her açılışta kullanıcı giriş
+// ekranından kendisi giriş yapar. Eski sürümlerin bıraktığı oturum dosyası
+// açılışta bir kez silinir.
+function removeLegacySessionFile() {
     try {
-        const raw = fs.readFileSync(getSessionFilePath());
-        let jsonText;
-        if (safeStorage.isEncryptionAvailable()) {
-            try {
-                jsonText = safeStorage.decryptString(raw);
-            } catch {
-                // Eski (düz metin) formattan geçiş: şifresiz JSON olarak dene.
-                jsonText = raw.toString('utf8');
-            }
-        } else {
-            jsonText = raw.toString('utf8');
-        }
-        const parsed = JSON.parse(jsonText);
-        if (parsed && parsed.token && parsed.expiresAt && new Date(parsed.expiresAt) > new Date()) return parsed;
-    } catch { /* oturum dosyası yok veya bozuk */ }
-    return null;
-}
-
-function saveStoredSession(session) {
-    try {
-        if (session) {
-            const jsonText = JSON.stringify(session);
-            const toWrite = safeStorage.isEncryptionAvailable()
-                ? safeStorage.encryptString(jsonText)
-                : Buffer.from(jsonText, 'utf8');
-            fs.writeFileSync(getSessionFilePath(), toWrite);
-        } else if (fs.existsSync(getSessionFilePath())) {
-            fs.unlinkSync(getSessionFilePath());
-        }
-    } catch { /* diske yazılamazsa oturum sadece bellekte kalır */ }
+        fs.unlinkSync(path.join(app.getPath('userData'), 'user-session.json'));
+    } catch { /* dosya yok */ }
 }
 
 // "Beni hatırla" artık oturumu otomatik açmaz — sadece kullanıcı adı/şifreyi
@@ -99,8 +71,7 @@ function saveRememberedLogin(creds) {
     } catch { /* diske yazılamazsa sadece hatırlatma çalışmaz */ }
 }
 
-// safeStorage yalnızca app hazır olduktan sonra kullanılabilir; bu yüzden
-// gerçek yükleme app.whenReady() içinde yapılır (bkz. aşağıda).
+// Giriş yapan kullanıcının oturumu yalnızca bu process'in belleğinde tutulur.
 let currentSession = null;
 
 function getUsername() { return (currentSession && currentSession.username) || os.userInfo().username || 'bilinmeyen'; }
@@ -171,7 +142,6 @@ async function checkSessionOnce() {
         if (response.status === 401) {
             const data = await response.json().catch(() => null);
             currentSession = null;
-            saveStoredSession(null);
             stopSessionCheck();
             if (mainWindow && !mainWindow.isDestroyed()) {
                 mainWindow.webContents.send('auth-forced-logout', (data && data.reasonText) || 'Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.');
@@ -182,9 +152,8 @@ async function checkSessionOnce() {
 
 function startSessionCheck() {
     stopSessionCheck();
-    // Diskten yüklenmiş ama sunucuda artık geçersiz olabilecek bir oturumu
-    // (ör. başka bir cihazda düzgünce çıkış yapılmışsa) döngünün ilk
-    // periyodunu (30sn) beklemeden hemen doğrula.
+    // İlk kontrol döngünün ilk periyodunu (30sn) beklemeden hemen yapılır;
+    // sunucu oturumu /admin listesinde de hemen "açık" gösterir.
     checkSessionOnce();
     sessionCheckTimer = setInterval(checkSessionOnce, SESSION_CHECK_MS);
 }
@@ -242,56 +211,6 @@ function formatReleaseNotes(releaseNotes) {
         .replace(/\*\*(.*?)\*\*/g, '$1')
         .replace(/`([^`]+)`/g, '$1')
         .trim();
-}
-
-function createUpdatePromptWindow(version, notes) {
-    const win = new BrowserWindow({
-        width: 460, height: 340,
-        resizable: false, minimizable: false, maximizable: false,
-        frame: false, show: false,
-        title: 'Güncelleme',
-        icon: path.join(__dirname, 'icon.ico'),
-        backgroundColor: '#0f172a',
-        webPreferences: { nodeIntegration: false, contextIsolation: true },
-    });
-    win.__noEscClose = true;
-    const safeVersion = String(version).replace(/[<>&"']/g, '');
-    const safeNotes = String(notes).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[c]))
-        .replace(/•/g, '<span class="bullet">•</span>');
-    const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"Segoe UI",sans-serif;background:#0f172a;color:#e2e8f0;height:340px;display:flex;flex-direction:column;overflow:hidden}
-.header{background:linear-gradient(135deg,#0f766e,#0d9488);padding:20px 24px 18px;flex-shrink:0;-webkit-app-region:drag}
-.badge{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#99f6e4;margin-bottom:6px}
-.title{font-size:19px;font-weight:800;color:#fff;line-height:1.2}
-.version{font-size:12px;color:#ccfbf1;margin-top:4px;font-weight:500}
-.body{flex:1;padding:18px 24px;overflow-y:scroll}
-.notes-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-bottom:8px}
-.notes{font-size:12.5px;color:#94a3b8;line-height:1.65;white-space:pre-wrap}
-.bullet{color:#14b8a6;margin-right:4px}
-.footer{padding:14px 24px;display:flex;gap:10px;justify-content:flex-end;background:#0f172a;border-top:1px solid #1e293b;flex-shrink:0}
-button{border:none;border-radius:8px;font-size:13px;font-weight:700;padding:9px 22px;cursor:pointer;transition:opacity .15s}
-.btn-update{background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff}
-.btn-update:hover{opacity:.88}
-.btn-skip{background:#1e293b;color:#94a3b8}
-.btn-skip:hover{background:#273549}
-</style></head><body>
-<div class="header">
-  <div class="badge">Kenan Metal Döküm Planlayıcı</div>
-  <div class="title">Yeni sürüm hazır</div>
-  <div class="version">v${safeVersion} — mevcut: v${app.getVersion()}</div>
-</div>
-<div class="body">
-  <div class="notes-label">Bu sürümde neler değişti</div>
-  <div class="notes">${safeNotes}</div>
-</div>
-<div class="footer">
-  <button class="btn-skip" onclick="location.href='app://update-skip'">Şimdi değil</button>
-  <button class="btn-update" onclick="location.href='app://update-accept'">Güncelle ve yeniden başlat</button>
-</div></body></html>`;
-    win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-    win.once('ready-to-show', () => win.show());
-    return win;
 }
 
 function createUpdateProgressWindow(version, notes) {
@@ -422,8 +341,8 @@ ipcMain.handle('network-load', async () => {
 });
 
 // IPC: save data to cloud backend
-// Not: sunucu tek seferde tek gerçek kullanıcı oturumuna izin veriyor (girişte
-// önceki oturum düşürülüyor) — yani bir "version_conflict" ASLA gerçekten
+// Not: sunucu tek seferde tek yazma yetkili (yönetici/editör) oturuma izin
+// veriyor (girişte öncekiler düşürülüyor) — yani bir "version_conflict" ASLA gerçekten
 // "başka biri kaydetti" anlamına gelmiyor, sadece AYNI kullanıcının birden
 // fazla penceresinin (ana pencere + Müşteriler) neredeyse aynı anda
 // kaydetmeye çalışıp kendi kendine yarışması demek. Bu yüzden kullanıcıyı
@@ -456,7 +375,6 @@ ipcMain.handle('network-save', async (event, data) => {
         }
         if (result.status === 401 && result.data && result.data.error === 'session_expired') {
             currentSession = null;
-            saveStoredSession(null);
             return { ok: false, reason: 'session_expired' };
         }
         if (result.status === 409) {
@@ -472,12 +390,6 @@ ipcMain.handle('network-save', async (event, data) => {
     return { ok: true };
 });
 
-// IPC: bulut bağlantısı erişilebilir mi
-ipcMain.handle('network-status', async () => {
-    const result = await cloudRequest('/api/state', { method: 'GET', withSessionHeader: true });
-    return { available: !result.reason, myUsername: getUsername(), myHostname: getHostname() };
-});
-
 // IPC: giriş yapan kullanıcının oturumunu döner (varsa)
 ipcMain.handle('auth-get-session', () => currentSession);
 
@@ -485,7 +397,7 @@ ipcMain.handle('auth-get-session', () => currentSession);
 // giriş ekranını otomatik atlamaz, sadece alanları hazır doldurur.
 ipcMain.handle('auth-get-remembered', () => loadRememberedLogin());
 
-// IPC: kullanıcı adı/şifre ile buluta giriş yapar, oturumu diske kaydeder
+// IPC: kullanıcı adı/şifre ile buluta giriş yapar (oturum yalnızca bellekte tutulur)
 ipcMain.handle('auth-login', async (event, username, password, remember) => {
     const config = readCloudConfig();
     if (!config) return { ok: false, reason: 'not_configured' };
@@ -498,11 +410,8 @@ ipcMain.handle('auth-login', async (event, username, password, remember) => {
         const data = await response.json().catch(() => null);
         if (!response.ok) return { ok: false, reason: (data && data.error) || 'login_failed' };
         currentSession = { token: data.token, username: data.username, role: data.role, expiresAt: data.expiresAt };
-        // Oturum token'ı hiçbir zaman diske yazılmaz: her açılışta kullanıcı
-        // giriş ekranını görüp kendi tıklamasıyla giriş yapar (otomatik/sessiz
-        // giriş yok). "Beni hatırla" yalnızca kullanıcı adı/şifreyi giriş
-        // ekranında hazır doldurmak için saklanır.
-        saveStoredSession(null);
+        // "Beni hatırla" yalnızca kullanıcı adı/şifreyi giriş ekranında hazır
+        // doldurmak için saklar; oturum token'ı diske yazılmaz.
         if (remember) saveRememberedLogin({ username, password });
         else saveRememberedLogin(null);
         startSessionCheck();
@@ -524,7 +433,6 @@ ipcMain.handle('auth-logout', async () => {
     // Yerel oturumu hemen temizle; sunucudaki oturum kaydını arka planda,
     // renderer'ı bekletmeden sil (yavaş/ölü ağda çıkış anında olsun).
     currentSession = null;
-    saveStoredSession(null);
     stopSessionCheck();
     const config = readCloudConfig();
     if (config && outgoingSession) {
@@ -552,7 +460,6 @@ async function authenticatedUsersRequest(pathName, extraBody) {
             const reason = (data && data.error) || 'error';
             if (response.status === 401) {
                 currentSession = null;
-                saveStoredSession(null);
                 stopSessionCheck();
                 if (mainWindow && !mainWindow.isDestroyed()) {
                     mainWindow.webContents.send('auth-forced-logout', (data && data.reasonText) || 'Oturumunuzun süresi doldu, lütfen tekrar giriş yapın.');
@@ -575,27 +482,6 @@ ipcMain.handle('auth-delete-user', (event, username) =>
 // IPC: buluttaki denetim (audit) kayıtlarını listeler
 ipcMain.handle('cloud-audit-list', async (event, limit) => {
     return cloudRequest(`/api/audit?limit=${encodeURIComponent(limit || 300)}`, { method: 'GET', withSessionHeader: true });
-});
-
-// IPC: list backups
-ipcMain.handle('network-list-backups', async () => {
-    const result = await cloudRequest('/api/state/backups', { method: 'GET', withSessionHeader: true });
-    if (result.reason === 'not_configured') return { ok: false, reason: 'not_configured' };
-    if (result.reason === 'connection_error') return { ok: false, reason: 'network_unavailable' };
-    if (!result.ok) return { ok: false, reason: 'read_error', message: result.data && result.data.error };
-    const backups = (result.data.backups || []).map(b => b.stamp);
-    return { ok: true, backups };
-});
-
-// IPC: load specific backup
-ipcMain.handle('network-load-backup', async (event, filename) => {
-    const stamp = path.basename(filename);
-    const result = await cloudRequest(`/api/state/backups/${encodeURIComponent(stamp)}`, { method: 'GET', withSessionHeader: true });
-    if (result.reason === 'not_configured') return { ok: false, reason: 'not_configured' };
-    if (result.reason === 'connection_error') return { ok: false, reason: 'network_unavailable' };
-    if (result.status === 404) return { ok: false, reason: 'not_found' };
-    if (!result.ok) return { ok: false, reason: 'read_error', message: result.data && result.data.error };
-    return { ok: true, data: result.data.payload };
 });
 
 // IPC: salt-okunur mobil planı Cloudflare'a gönder
@@ -1000,7 +886,7 @@ function createWindow() {
 
 app.whenReady().then(async () => {
     if (!gotSingleInstanceLock) return;
-    currentSession = loadStoredSession();
+    removeLegacySessionFile();
     // Pencereyi (gizli) HEMEN oluştur — asıl gösterimi zaten renderer'ın
     // hazır sinyaline kadar erteliyoruz, ama pencerenin kendisi bu kadar
     // erken var olmazsa Windows, uygulama açılış güncelleme kontrolünü
@@ -1019,12 +905,6 @@ app.whenReady().then(async () => {
         }
     }
     if (updateApplied) return;
-    if (currentSession) {
-        // Sayfa (ve renderer'daki 'auth-forced-logout' dinleyicisi) tam
-        // yüklenmeden ilk anlık kontrolü tetiklersek olay kaybolabilir —
-        // bu yüzden yükleme bitene kadar bekleniyor.
-        mainWindow.webContents.once('did-finish-load', () => startSessionCheck());
-    }
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
@@ -1055,9 +935,9 @@ app.on('window-all-closed', () => {
 
 // Uygulama düzgün kapatıldığında sunucudaki oturum kaydını hemen sil — aksi
 // halde "son görülme" penceresi dolana kadar (bkz. SESSION_ACTIVE_WINDOW_MS)
-// başka bir cihazdan bakan biri hâlâ "açık" görür. Diskteki oturum dosyasına
-// dokunulmuyor: "beni hatırla" işaretliyse bir sonraki açılışta otomatik
-// giriş için token orada kalmaya devam eder, sadece sunucu tarafı kapatılır.
+// başka bir cihazdan bakan biri hâlâ "açık" görür. Token diske yazılmadığı
+// için bir sonraki açılışta kullanıcı yeniden giriş yapar ("beni hatırla"
+// yalnızca kullanıcı adı/şifreyi giriş ekranına doldurur).
 let sessionEndedBeforeQuit = false;
 app.on('before-quit', (event) => {
     if (sessionEndedBeforeQuit || !currentSession) return;

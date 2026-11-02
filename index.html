@@ -65,47 +65,6 @@
             letter-spacing: 0.5px;
         }
 
-        .form-group {
-            margin-bottom: 14px;
-        }
-
-        .form-group label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            color: #4b5563;
-            margin-bottom: 7px;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-        }
-
-        .form-group input,
-        .form-group select {
-            width: 100%;
-            min-height: 42px;
-            padding: 10px 12px;
-            border: 1.5px solid #d1d5db;
-            border-radius: 10px;
-            font-size: 14px;
-            background: #ffffff;
-            color: #1f2937;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            font-weight: 500;
-        }
-
-        .form-group input:hover,
-        .form-group select:hover {
-            border-color: #9ca3af;
-        }
-
-        .form-group input:focus,
-        .form-group select:focus {
-            outline: none;
-            border-color: #0f766e;
-            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.08);
-            background: #f8fdfc;
-        }
-
         .stock-item {
             background: #ffffff;
             border: 1.5px solid #e2e8f0;
@@ -195,15 +154,12 @@
             outline: none;
         }
 
-        .stock-kg-inputs input[type="number"]::-webkit-outer-spin-button,
-        .stock-kg-inputs input[type="number"]::-webkit-inner-spin-button,
         .stock-kg-field input[type="number"]::-webkit-outer-spin-button,
         .stock-kg-field input[type="number"]::-webkit-inner-spin-button {
             -webkit-appearance: none;
             margin: 0;
         }
 
-        .stock-kg-inputs input[type="number"],
         .stock-kg-field input[type="number"] {
             appearance: textfield;
         }
@@ -226,12 +182,6 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-        }
-
-        .compact-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
         }
 
         .compact-field label {
@@ -267,25 +217,6 @@
             border-color: #10b981;
             box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
             background: #111827;
-        }
-
-        .info-box {
-            background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
-            border-left: 5px solid #10b981;
-            border: 1.5px solid #d1fae5;
-            padding: 13px;
-            margin: 14px 0;
-            border-radius: 10px;
-            font-size: 12px;
-            line-height: 1.7;
-            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
-        }
-
-        .info-box strong {
-            color: #047857;
-            font-weight: 700;
-            display: block;
-            margin-bottom: 8px;
         }
 
         button {
@@ -383,54 +314,8 @@
             display: none;
         }
 
-        .planner-page-tabs {
-            background: #f8fafc;
-            border: 1px solid #d9e2ea;
-            border-radius: 10px;
-            display: grid;
-            gap: 8px;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            margin: 0 0 12px;
-            padding: 6px;
-        }
-
-        .planner-page-tabs button {
-            background: transparent;
-            border: 1px solid transparent;
-            box-shadow: none;
-            color: #334155;
-            margin: 0;
-            min-height: 38px;
-            padding: 8px 10px;
-            text-transform: none;
-            width: 100%;
-        }
-
-        .planner-page-tabs button.active {
-            background: #101820;
-            border-color: #101820;
-            color: #ffffff;
-        }
-
-        .planner-page-tabs button:hover {
-            box-shadow: none;
-            transform: none;
-        }
-
         .planner-page-panel[hidden] {
             display: none !important;
-        }
-
-        .page-summary {
-            background: #eef6f5;
-            border: 1px solid #cfe2df;
-            border-radius: 10px;
-            color: #0b3b36;
-            font-size: 12px;
-            font-weight: 750;
-            line-height: 1.45;
-            margin-bottom: 10px;
-            padding: 10px 12px;
         }
 
         .stock-dashboard-title {
@@ -740,14 +625,6 @@
             overflow: hidden;
         }
 
-        .stock-need-title {
-            color: #39534f;
-            font-size: 11px;
-            font-weight: 850;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
-        }
-
         .stock-need-row {
             align-items: center;
             background: #ffffff;
@@ -809,62 +686,12 @@
             font-weight: 800;
         }
 
-        .forecast-reset-button {
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            box-shadow: none;
-            color: #334155;
-            font-size: 11px;
-            margin: 0;
-            min-height: 28px;
-            padding: 5px 8px;
-            text-transform: none;
-            width: auto;
-        }
-
-        .forecast-reset-button:hover {
-            background: #f1f5f9;
-            box-shadow: none;
-            transform: none;
-        }
-
         .export-actions {
             display: grid;
             gap: 8px;
             grid-template-columns: minmax(180px, 240px) repeat(4, minmax(0, 1fr));
             margin-bottom: 12px;
             order: 1;
-        }
-
-        .export-range-control {
-            align-items: center;
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            display: grid;
-            gap: 6px;
-            grid-template-columns: auto minmax(0, 1fr);
-            min-height: 38px;
-            padding: 6px 8px;
-        }
-
-        .export-range-control label {
-            color: #334155;
-            font-size: 11px;
-            font-weight: 800;
-            white-space: nowrap;
-        }
-
-        .export-range-control select {
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            color: #0f172a;
-            font-size: 12px;
-            font-weight: 700;
-            min-height: 26px;
-            padding: 3px 6px;
-            width: 100%;
         }
 
         .export-actions button {
@@ -909,53 +736,6 @@
             background: #f1f5f9;
             box-shadow: none;
             transform: none;
-        }
-
-        .complete-casting-button {
-            align-items: center;
-            background: #ffffff;
-            border: 1px solid #86efac;
-            border-radius: 999px;
-            box-shadow: none;
-            color: #047857;
-            display: inline-flex;
-            font-size: 15px;
-            font-weight: 900;
-            height: 30px;
-            justify-content: center;
-            margin: 0;
-            min-height: 30px;
-            padding: 0;
-            text-transform: none;
-            width: 30px;
-        }
-
-        .complete-casting-button:hover {
-            background: #dcfce7;
-            box-shadow: none;
-            transform: none;
-        }
-
-        .order-board {
-            display: grid;
-            align-items: start;
-            gap: 16px;
-            grid-template-columns: minmax(0, 1fr) 300px;
-            overflow: visible;
-        }
-
-        .pending-order-header {
-            align-items: center;
-            display: flex;
-            gap: 8px;
-            justify-content: space-between;
-            margin-bottom: 10px;
-        }
-
-        .pending-order-header h3 {
-            color: #333;
-            font-size: 12px;
-            margin: 0;
         }
 
         .customer-tabs {
@@ -1012,264 +792,6 @@
             padding: 16px;
         }
 
-        .left-tools-panel {
-            box-sizing: border-box;
-            height: 500px;
-            margin: 12px 0;
-            overflow: hidden;
-            overflow-anchor: none;
-            padding: 0;
-        }
-
-        .left-tools-panel .customer-tab-panel {
-            max-height: 438px;
-            overflow-y: auto;
-            overflow-anchor: none;
-        }
-
-        .left-tools-panel .customer-tabs {
-            padding: 0 8px;
-        }
-
-        .left-tools-panel .customer-tab {
-            font-size: 11px;
-            min-width: 0;
-            padding: 9px 8px 8px;
-        }
-
-        .left-tools-panel .km-analysis-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .left-tools-panel .analysis-search-row {
-            flex-wrap: wrap;
-        }
-
-        .left-tools-panel .analysis-search-row input,
-        .left-tools-panel .analysis-search-row button {
-            width: 100%;
-        }
-
-        .left-tools-panel .customer-delete-button {
-            min-width: 0;
-        }
-
-        .bulk-delete-orders {
-            background: #ffffff;
-            border: 1px solid #fecaca;
-            border-radius: 7px;
-            box-shadow: none;
-            color: #b91c1c;
-            font-size: 11px;
-            font-weight: 800;
-            margin: 0;
-            min-height: 28px;
-            padding: 5px 9px;
-            text-transform: none;
-            width: auto;
-        }
-
-        .bulk-delete-orders:hover {
-            background: #fff5f5;
-            box-shadow: none;
-            transform: none;
-        }
-
-        .bulk-delete-orders:disabled {
-            cursor: not-allowed;
-            opacity: 0.45;
-        }
-
-        .order-form {
-            display: grid;
-            gap: 10px;
-            grid-template-columns: minmax(180px, 1fr) 86px 105px minmax(160px, 1fr);
-            min-width: 0;
-        }
-
-        .order-form > div {
-            min-width: 0;
-        }
-
-        .order-form input,
-        .order-form select,
-        .order-form textarea {
-            width: 100%;
-        }
-
-        .order-form button {
-            grid-column: 1 / -1;
-        }
-
-        .order-form button,
-        .slot-assigner button {
-            margin: 0;
-        }
-
-        .order-analysis-field {
-            display: grid;
-            gap: 6px;
-            grid-column: 1 / -1;
-        }
-
-        .order-analysis-pair {
-            display: grid;
-            gap: 8px;
-            grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
-        }
-
-        .length-suggestions {
-            display: flex;
-            gap: 5px;
-            margin-top: 5px;
-        }
-
-        .length-suggestions button {
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-radius: 7px;
-            box-shadow: none;
-            color: #334155;
-            font-size: 11px;
-            margin: 0;
-            min-height: 26px;
-            padding: 4px 7px;
-            text-transform: none;
-            width: auto;
-        }
-
-        .length-suggestions button:hover {
-            background: #e2e8f0;
-            box-shadow: none;
-            transform: none;
-        }
-
-        .order-form textarea {
-            background: #ffffff;
-            border: 1.5px solid #d1d5db;
-            border-radius: 10px;
-            color: #1f2937;
-            font-size: 13px;
-            font-weight: 600;
-            min-height: 62px;
-            padding: 8px 10px;
-            resize: vertical;
-        }
-
-        .pending-orders {
-            align-content: start;
-            display: grid;
-            gap: 8px;
-            max-height: min(52vh, 560px);
-            min-height: 86px;
-            overflow-y: auto;
-            padding-right: 4px;
-            scrollbar-gutter: stable;
-        }
-
-        .pending-orders::-webkit-scrollbar {
-            width: 9px;
-        }
-
-        .pending-orders::-webkit-scrollbar-thumb {
-            background: #b9cbc7;
-            border: 2px solid #f8fbfb;
-            border-radius: 999px;
-        }
-
-        .pending-orders::-webkit-scrollbar-track {
-            background: #edf4f2;
-            border-radius: 999px;
-        }
-
-        .pending-order-card {
-            background: #ffffff;
-            border: 1px solid #c9d6d4;
-            border-left: 5px solid #0f766e;
-            border-radius: 8px;
-            cursor: grab;
-            display: grid;
-            gap: 4px;
-            padding: 10px;
-        }
-
-        .pending-order-card:active {
-            cursor: grabbing;
-        }
-
-        .pending-order-card strong {
-            color: #0f172a;
-            font-size: 13px;
-        }
-
-        .pending-order-card span {
-            color: #475569;
-            font-size: 12px;
-            font-weight: 650;
-        }
-
-        .pending-order-analysis {
-            background: #f8fafc;
-            border: 1px solid #d9e4e2;
-            border-radius: 7px;
-            color: #334155;
-            font-size: 11px;
-            font-weight: 700;
-            line-height: 1.45;
-            padding: 6px 8px;
-            white-space: pre-line;
-        }
-
-        .pending-order-analysis-editor {
-            background: #f8fafc;
-            border: 1px solid #d9e4e2;
-            border-radius: 7px;
-            display: grid;
-            gap: 6px;
-            padding: 7px;
-        }
-
-        .pending-order-analysis-editor select,
-        .pending-order-analysis-editor textarea {
-            background: #ffffff;
-            border: 1px solid #c9d6d4;
-            border-radius: 7px;
-            color: #12201e;
-            font-size: 12px;
-            font-weight: 650;
-            min-height: 32px;
-            padding: 6px 7px;
-            width: 100%;
-        }
-
-        .pending-order-analysis-editor textarea {
-            min-height: 58px;
-            resize: vertical;
-            white-space: pre-wrap;
-        }
-
-        .pending-order-main {
-            align-items: center;
-            display: grid;
-            gap: 8px;
-            grid-template-columns: auto minmax(0, 1fr);
-        }
-
-        .pending-order-index {
-            align-items: center;
-            background: #e5f3f0;
-            border: 1px solid #c6ded9;
-            border-radius: 999px;
-            color: #0f5f56;
-            display: inline-flex;
-            font-size: 11px;
-            font-weight: 900;
-            height: 24px;
-            justify-content: center;
-            width: 24px;
-        }
-
-        .pending-order-actions,
         .assigned-order-actions {
             display: flex;
             gap: 6px;
@@ -1277,7 +799,6 @@
             width: 100%;
         }
 
-        .pending-order-actions button,
         .assigned-order-actions button {
             background: #ffffff;
             border: 1px solid #cbd5e1;
@@ -1295,35 +816,18 @@
             min-width: 34px;
         }
 
-        .pending-order-actions button:hover,
         .assigned-order-actions button:hover {
             background: #f1f5f9;
             box-shadow: none;
             transform: none;
         }
 
-        .pending-order-actions .danger,
         .assigned-order-actions .danger {
             border-color: #fecaca;
             color: #b91c1c;
         }
 
-        .pending-order-card.assigned {
-            border-left-color: #94a3b8;
-            opacity: 0.72;
-        }
-
-        .analysis-form {
-            display: grid;
-            gap: 10px;
-            grid-template-columns: minmax(160px, 1fr) minmax(140px, 180px);
-            margin-bottom: 10px;
-        }
-
-        .analysis-form textarea,
-        .analysis-form input,
         .analysis-search input,
-        .analysis-select,
         .plan-inline-input,
         .plan-inline-select {
             background: #ffffff;
@@ -1339,9 +843,7 @@
 
         #planTable .plan-inline-input,
         #planTable .plan-inline-select,
-        #planTable .analysis-select,
         #planTable .slot-editor select,
-        #planTable .slot-date-input,
         #planTable .slot-time-input,
         #planTable .lot-input {
             font-family: inherit;
@@ -1471,138 +973,8 @@
             width: 100%;
         }
 
-        .analysis-select-control {
-            height: 36px;
-            position: relative;
-            width: 30px;
-        }
-
-        .analysis-select-control::after {
-            color: #334155;
-            content: "⌄";
-            font-size: 18px;
-            font-weight: 900;
-            left: 50%;
-            line-height: 1;
-            pointer-events: none;
-            position: absolute;
-            top: 45%;
-            transform: translate(-50%, -50%);
-        }
-
-        .analysis-select-icon {
-            appearance: none;
-            -webkit-appearance: none;
-            color: transparent;
-            cursor: pointer;
-            height: 36px;
-            max-width: 30px;
-            min-width: 30px;
-            overflow: hidden;
-            padding: 0;
-            text-indent: 999px;
-            white-space: nowrap;
-        }
-
-        .analysis-select-icon option {
-            color: #12201e;
-        }
-
         .plan-analysis-editor textarea {
             min-width: 0;
-        }
-
-        .analysis-form textarea {
-            grid-column: 1 / -1;
-            min-height: 76px;
-            resize: vertical;
-        }
-
-        .analysis-form button {
-            grid-column: 1 / -1;
-            margin: 0;
-        }
-
-        .km-analysis-card {
-            background: #ffffff;
-            border: 1px solid #e2eaf0;
-            border-radius: 12px;
-            border-top: 3px solid #f59e0b;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            display: grid;
-            gap: 12px;
-            margin-bottom: 12px;
-            padding: 12px;
-        }
-
-        .km-analysis-card-title {
-            align-items: center;
-            display: flex;
-            gap: 8px;
-            font-size: 13px;
-            font-weight: 800;
-            color: #92400e;
-        }
-
-        details.compact-panel {
-            background: #ffffff;
-            border: 1px solid #e2eaf0;
-            border-radius: 10px;
-            margin-bottom: 8px;
-            overflow: hidden;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-        }
-
-        details.compact-panel > summary {
-            align-items: center;
-            background: linear-gradient(135deg, #fffbeb 0%, #fef9f0 100%);
-            color: #78350f;
-            cursor: pointer;
-            display: flex;
-            font-size: 12px;
-            font-weight: 800;
-            justify-content: space-between;
-            list-style: none;
-            padding: 11px 14px;
-            transition: background 0.15s;
-        }
-        details.compact-panel > summary:hover {
-            background: linear-gradient(135deg, #fef3c7 0%, #fef9f0 100%);
-        }
-
-        details.compact-panel > summary::-webkit-details-marker {
-            display: none;
-        }
-
-        details.compact-panel > summary::after {
-            background: rgba(245,158,11,0.15);
-            border-radius: 50%;
-            color: #f59e0b;
-            content: "+";
-            font-size: 16px;
-            font-weight: 900;
-            height: 22px;
-            line-height: 22px;
-            text-align: center;
-            width: 22px;
-            flex-shrink: 0;
-        }
-
-        details.compact-panel[open] > summary::after {
-            content: "−";
-        }
-
-        .compact-panel-body {
-            border-top: 1px solid #fde68a;
-            display: grid;
-            gap: 10px;
-            padding: 12px;
-        }
-
-        .km-analysis-card strong {
-            color: #78350f;
-            font-size: 12px;
-            font-weight: 850;
         }
 
         .km-analysis-grid {
@@ -1650,66 +1022,6 @@
         .km-analysis-field textarea {
             min-height: 74px;
             resize: vertical;
-        }
-
-        .km-analysis-card button {
-            margin: 0;
-        }
-
-        .quality-portfolio-grid {
-            display: grid;
-            gap: 8px;
-            grid-template-columns: minmax(0, 1fr) auto;
-        }
-
-        .quality-chip-list,
-        .analysis-quality-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-
-        .quality-chip,
-        .analysis-quality-chip {
-            align-items: center;
-            background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
-            border: 1px solid #93c5fd;
-            border-radius: 8px;
-            color: #1e40af;
-            display: inline-flex;
-            font-size: 11px;
-            font-weight: 800;
-            gap: 5px;
-            letter-spacing: 0.3px;
-            padding: 5px 10px;
-            transition: background 0.15s, border-color 0.15s;
-        }
-        .quality-chip:hover,
-        .analysis-quality-chip:hover {
-            background: linear-gradient(135deg, #bfdbfe 0%, #dbeafe 100%);
-            border-color: #60a5fa;
-        }
-
-        .quality-chip button {
-            background: transparent;
-            border: 0;
-            box-shadow: none;
-            color: #1d4ed8;
-            font-size: 13px;
-            margin: 0;
-            min-height: 0;
-            opacity: 0.5;
-            padding: 0;
-            text-transform: none;
-            width: auto;
-            transition: opacity 0.15s;
-        }
-        .quality-chip button:hover {
-            opacity: 1;
-            color: #b91c1c;
-            background: transparent;
-            box-shadow: none;
-            transform: none;
         }
 
         .analysis-search {
@@ -2103,38 +1415,6 @@
             white-space: pre-wrap;
         }
 
-        .analysis-card-avatar {
-            align-items: center;
-            border-radius: 8px;
-            color: #ffffff;
-            display: inline-flex;
-            flex-shrink: 0;
-            font-size: 11px;
-            font-weight: 900;
-            height: 28px;
-            justify-content: center;
-            letter-spacing: 0.5px;
-            width: 28px;
-        }
-
-        .analysis-variant {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            display: grid;
-            gap: 5px;
-            min-width: 150px;
-            padding: 8px;
-            width: max-content;
-        }
-
-        .analysis-variant-list {
-            align-items: stretch;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
         .diam-quality-row {
             background: #ffffff;
             border-bottom: 1px solid #eef2f6;
@@ -2227,8 +1507,6 @@
         .portfolio-section-add-btn { align-items: center; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; color: #1d4ed8; cursor: pointer; display: flex; font-size: 15px; font-weight: 700; height: 26px; justify-content: center; line-height: 1; margin: 0; min-height: 0; padding: 0; width: 26px; }
         .portfolio-section-add-btn:hover { background: #dbeafe; }
         .analysis-inline-fields { display: flex; flex-direction: column; gap: 6px; }
-        .quality-chip-del { background: none; border: none; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; margin-left: 3px; opacity: 0.5; padding: 0; vertical-align: middle; }
-        .quality-chip-del:hover { opacity: 1; }
 
         .analysis-card-actions {
             display: flex;
@@ -2258,40 +1536,8 @@
         }
         .analysis-card-actions .danger:hover { background: #fef2f2; }
 
-        .analysis-inline-input,
-        .analysis-inline-textarea {
-            background: #ffffff;
-            border: 1px solid #c9d6d4;
-            border-radius: 7px;
-            color: #12201e;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 650;
-            min-height: 32px;
-            padding: 6px 7px;
-            width: 100%;
-        }
-
-        .analysis-inline-textarea {
-            min-height: 86px;
-            resize: vertical;
-        }
-
         .analysis-inline-note {
             min-height: 56px;
-        }
-
-        .analysis-note-preview {
-            background: #f8fafc;
-            border: 1px solid #d8e3e0;
-            border-radius: 7px;
-            color: #334155;
-            font-size: 12px;
-            font-weight: 650;
-            line-height: 1.45;
-            margin: 6px 0 0;
-            padding: 7px 8px;
-            white-space: pre-wrap;
         }
 
         .new-customer-panel {
@@ -2335,122 +1581,7 @@
             width: min(520px, 100%);
         }
 
-        .analysis-value {
-            color: inherit;
-            opacity: 0.85;
-            display: block;
-            font-size: 11.5px;
-            line-height: 1.35;
-            margin-top: 5px;
-            white-space: pre-wrap;
-        }
-
-        .pdf-import-box {
-            background: #eef6f5;
-            border: 1px solid #d9e4e2;
-            border-radius: 8px;
-            display: grid;
-            gap: 8px;
-            grid-template-columns: minmax(180px, 1fr) auto;
-            margin-bottom: 10px;
-            padding: 10px;
-        }
-
-        .pdf-import-box label {
-            color: #39534f;
-            display: block;
-            font-size: 11px;
-            font-weight: 800;
-            margin-bottom: 5px;
-        }
-
-        .pdf-import-box input {
-            background: #ffffff;
-            border: 1px solid #c9d6d4;
-            border-radius: 8px;
-            min-height: 38px;
-            padding: 7px;
-            width: 100%;
-        }
-
-        .pdf-import-box button {
-            align-self: end;
-            font-size: 12px;
-            margin: 0;
-            min-height: 38px;
-            padding: 8px 12px;
-            width: auto;
-        }
-
-        .slot-assigner {
-            background: #eef6f5;
-            border: 1px solid #d9e4e2;
-            border-radius: 8px;
-            display: grid;
-            gap: 9px;
-            padding: 10px;
-            position: sticky;
-            top: 10px;
-            width: 300px;
-        }
-
-        .slot-assigner label {
-            color: #39534f;
-            display: block;
-            font-size: 11px;
-            font-weight: 800;
-            margin-bottom: 5px;
-        }
-
-        .slot-assigner select {
-            background: #ffffff;
-            border: 1px solid #c9d6d4;
-            border-radius: 8px;
-            min-height: 38px;
-            padding: 8px;
-            width: 100%;
-        }
-
-        .stock-simulation {
-            border-top: 1px solid #d9e4e2;
-            display: grid;
-            gap: 7px;
-            margin-top: 4px;
-            padding-top: 9px;
-        }
-
-        .stock-simulation-title {
-            color: #0b3b36;
-            font-size: 11px;
-            font-weight: 850;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
-        }
-
-        .stock-simulation-row {
-            align-items: center;
-            background: #ffffff;
-            border: 1px solid #dce7e5;
-            border-radius: 8px;
-            display: grid;
-            font-size: 12px;
-            gap: 8px;
-            grid-template-columns: 54px minmax(0, 1fr);
-            padding: 7px 8px;
-        }
-
-        .stock-simulation-row strong {
-            color: #0b3b36;
-        }
-
-        .stock-simulation-row span {
-            color: #334155;
-            font-weight: 800;
-            text-align: right;
-        }
-
-        .forecast-dashboard > .stock-need-list,
-        .forecast-dashboard > .stock-simulation {
+        .forecast-dashboard > .stock-need-list {
             border-top: 0;
             margin-top: 0;
             padding-top: 0;
@@ -2564,13 +1695,6 @@
             gap: 10px;
             align-items: center;
             margin-bottom: 16px;
-        }
-
-        .export-range-control {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex: 1 1 220px;
         }
 
         .export-actions button {
@@ -2768,44 +1892,6 @@
             box-shadow: 0 0 0 2px rgba(15,118,110,0.15);
         }
 
-        .slot-datetime-picker {
-            position: absolute;
-            opacity: 0;
-            pointer-events: none;
-            width: 0;
-            height: 0;
-        }
-
-        .slot-clock-btn {
-            background: none;
-            border: none;
-            cursor: pointer;
-            font-size: 15px;
-            padding: 2px 3px;
-            opacity: 0.65;
-            vertical-align: middle;
-            line-height: 1;
-        }
-
-        .slot-clock-btn:hover {
-            opacity: 1;
-        }
-
-        .slot-time-wrapper {
-            display: flex;
-            align-items: center;
-            gap: 2px;
-            position: relative;
-        }
-
-        .slot-date-label {
-            color: currentColor;
-            font-size: 10px;
-            font-weight: 700;
-            margin-bottom: 3px;
-            opacity: 0.65;
-        }
-
         .row-delete-btn {
             align-items: center;
             background: #fff1f2;
@@ -2844,7 +1930,6 @@
             justify-content: start;
             max-width: 220px;
         }
-        .slot-date-input,
         .slot-time-input {
             box-sizing: border-box;
             height: 30px;
@@ -2855,64 +1940,8 @@
             border: 1px solid #94a3b8;
             border-radius: 4px; vertical-align: middle;
         }
-        .slot-date-input {
-            color-scheme: light;
-            width: 118px;
-        }
         .slot-time-input {
             width: 92px;
-        }
-        .slot-clock-btn {
-            align-items: center;
-            background: rgba(255,255,255,0.72);
-            border: 1px solid rgba(71,85,105,0.35);
-            border-radius: 4px;
-            color: #0f172a;
-            cursor: pointer;
-            display: inline-flex;
-            font-size: 13px;
-            height: 28px;
-            justify-content: center;
-            line-height: 1;
-            padding: 0;
-            vertical-align: middle;
-            width: 28px;
-        }
-        .slot-datetime-picker {
-            appearance: none;
-            background: rgba(255,255,255,0.86);
-            border: 1px solid rgba(71,85,105,0.32);
-            border-radius: 5px;
-            box-sizing: border-box;
-            color: transparent;
-            cursor: pointer;
-            height: 30px;
-            padding: 0;
-            position: static;
-            width: 30px;
-        }
-        .slot-datetime-picker::-webkit-datetime-edit {
-            display: none;
-        }
-        .slot-datetime-picker::-webkit-calendar-picker-indicator {
-            cursor: pointer;
-            margin: 0;
-            opacity: 0.9;
-            padding: 5px;
-        }
-        .slot-date-label {
-            color: #0f172a;
-            display: inline-block;
-            font-size: 11px;
-            font-weight: 900;
-            margin: 0;
-            opacity: 1;
-            overflow: hidden;
-            text-align: left;
-            text-overflow: ellipsis;
-            vertical-align: middle;
-            white-space: nowrap;
-            width: 74px;
         }
         .slot-oven-select {
             box-sizing: border-box;
@@ -2926,7 +1955,6 @@
             max-width: 104px;
             width: 100%;
         }
-        .slot-date-input:disabled,
         .slot-time-input:disabled,
         .slot-oven-select:disabled {
             background: #f8fafc !important;
@@ -2969,12 +1997,6 @@
             color: #082830 !important;
         }
 
-        /* Aynı ocaktan üst üste döküm — geçici durum, kırmızı vurgu */
-        .duplicate-oven-row td {
-            outline: 2px solid #ef4444 !important;
-            outline-offset: -2px;
-        }
-
         /* Boş müşteri slotu */
         tr[data-row-type="empty"] td {
             background: #f1f5f9 !important;
@@ -3006,236 +2028,6 @@
         tr[data-cust-idx] td textarea {
             background: rgba(255,255,255,0.75) !important;
             border-color: rgba(0,0,0,0.15) !important;
-        }
-
-        .customer-input-group {
-            background: linear-gradient(135deg, #f0f9f7 0%, #ecfdf5 100%);
-            padding: 13px;
-            border: 1.5px solid #d1e8e5;
-            border-radius: 12px;
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr 2fr 1fr;
-            gap: 12px;
-            align-items: end;
-            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
-        }
-
-        .customer-input-group label {
-            font-size: 11px;
-            margin-bottom: 6px;
-            font-weight: 700;
-            color: #047857;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
-
-        .customer-input-group input,
-        .customer-input-group select {
-            min-height: 40px;
-            padding: 9px 11px;
-            font-size: 13px;
-            border: 1.5px solid #d1e8e5;
-            border-radius: 9px;
-            background: white;
-            color: #1f2937;
-            font-weight: 600;
-            transition: all 0.2s;
-        }
-
-        .customer-input-group input:focus,
-        .customer-input-group select:focus {
-            border-color: #10b981;
-            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
-            background: #f8fdfc;
-        }
-
-        .customer-input-group button {
-            margin: 0;
-            min-height: 40px;
-            padding: 9px;
-            font-size: 12px;
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        }
-
-        .customer-input-group button:hover {
-            background: linear-gradient(135deg, #059669 0%, #047857 100%);
-        }
-
-        .customer-box {
-            background: #ffffff;
-            padding: 12px;
-            border: 1px solid #e4e8ee;
-            border-radius: 12px;
-            margin-bottom: 12px;
-            order: 1;
-            background: linear-gradient(180deg, #ffffff 0%, #f8fbfb 100%);
-            border-color: #dce7e5;
-            box-shadow: 0 8px 22px rgba(16, 24, 32, 0.07);
-            overflow: visible;
-        }
-
-        .customer-box h3 {
-            align-items: center;
-            color: #0b3b36 !important;
-            display: flex;
-            font-size: 15px !important;
-            font-weight: 800;
-            gap: 8px;
-            margin-bottom: 12px !important;
-        }
-
-        .customer-input-group.order-form {
-            grid-template-columns: minmax(180px, 1fr) 86px 105px minmax(160px, 1fr);
-        }
-
-        .customer-input-group.order-form button {
-            grid-column: 1 / -1;
-        }
-
-        .customer-input-group {
-            background: #f3f7f7;
-            border-color: #d9e4e2;
-            border-radius: 12px;
-            gap: 12px;
-            padding: 12px;
-        }
-
-        .customer-input-group label {
-            color: #39534f;
-            display: block;
-            font-size: 11px;
-            font-weight: 800;
-            margin-bottom: 6px;
-        }
-
-        .customer-input-group input,
-        .customer-input-group select {
-            background: #ffffff;
-            border-color: #c9d6d4;
-            border-radius: 10px;
-            box-shadow: 0 1px 2px rgba(16, 24, 32, 0.04);
-            color: #12201e;
-            font-size: 15px;
-            font-weight: 650;
-            min-height: 48px;
-        }
-
-        .customer-input-group input:focus,
-        .customer-input-group select:focus,
-        .oven-card input:focus,
-        .oven-card select:focus {
-            border-color: #0f766e !important;
-            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
-            outline: none;
-        }
-
-        .customer-input-group button {
-            align-items: center;
-            border-radius: 10px;
-            box-shadow: 0 8px 18px rgba(15, 118, 110, 0.18);
-            display: flex;
-            font-size: 15px;
-            justify-content: center;
-            min-height: 48px;
-        }
-
-        .oven-box {
-            background: #f2faf8;
-            border-color: #cfe7e2;
-            border-left-color: #0f766e;
-        }
-
-        .oven-box strong {
-            color: #064e45;
-            display: block;
-            font-size: 13px;
-            margin-bottom: 4px;
-        }
-
-        .oven-grid {
-            display: grid;
-            gap: 10px;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            margin-top: 10px;
-        }
-
-        .oven-card {
-            background: #ffffff;
-            border: 1px solid #d9e8e5;
-            border-radius: 12px;
-            box-shadow: 0 4px 14px rgba(16, 24, 32, 0.05);
-            padding: 10px;
-        }
-
-        .oven-card.wide {
-            grid-column: span 2;
-        }
-
-        .oven-card label {
-            color: #0b3b36;
-            display: block;
-            font-size: 12px !important;
-            font-weight: 850;
-            margin-bottom: 6px;
-        }
-
-        .oven-card input,
-        .oven-card select {
-            background: #ffffff;
-            border: 1px solid #c9d6d4;
-            border-radius: 9px;
-            color: #12201e;
-            font-size: 14px !important;
-            font-weight: 650;
-            min-height: 40px;
-            padding: 8px 9px !important;
-            width: 100%;
-        }
-
-        .oven-card select {
-            margin-top: 6px !important;
-        }
-
-        .quick-time {
-            display: none;
-            gap: 6px;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            margin-top: 8px;
-        }
-
-        .quick-time button {
-            background: #e5f3f0;
-            border: 1px solid #c6ded9;
-            border-radius: 8px;
-            box-shadow: none;
-            color: #0f5f56;
-            font-size: 11px;
-            font-weight: 850;
-            margin: 0;
-            min-height: 34px;
-            padding: 6px;
-        }
-
-        .quick-time button:hover {
-            background: #d7ebe7;
-        }
-
-        .time-pair {
-            align-items: center;
-            display: grid;
-            gap: 6px;
-            grid-template-columns: 1fr auto 1fr;
-        }
-
-        .time-pair input {
-            text-align: center;
-        }
-
-        .time-separator {
-            color: #0f5f56;
-            font-size: 18px;
-            font-weight: 900;
-            line-height: 1;
         }
 
         .confirm-overlay {
@@ -3413,20 +2205,6 @@
             }
         }
 
-        @media (max-width: 1050px) {
-            .order-board {
-                grid-template-columns: 1fr;
-            }
-
-            .customer-input-group.order-form {
-                grid-template-columns: 1fr 90px 120px minmax(160px, 1fr);
-            }
-
-            .slot-assigner {
-                width: 100%;
-            }
-        }
-
         @media (max-width: 700px) {
             .container {
                 display: block;
@@ -3453,36 +2231,9 @@
                 padding: 4px 2px;
             }
 
-            .compact-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 6px;
-            }
-
             .settings-card {
                 margin: 8px 0;
                 padding: 10px;
-            }
-
-            .info-box input,
-            .info-box select {
-                min-height: 40px !important;
-                font-size: 15px !important;
-                border: 1px solid #cfd7df;
-                border-radius: 8px;
-            }
-
-            .oven-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .oven-card.wide {
-                grid-column: auto;
-            }
-
-            .quick-time button {
-                font-size: 10px;
-                min-height: 32px;
-                padding: 5px 3px;
             }
 
             .table-container {
@@ -3543,43 +2294,6 @@
                 color: #082830 !important;
             }
 
-            .customer-input-group {
-                display: grid;
-                grid-template-columns: 1fr;
-                gap: 8px;
-                background: #f7f9fb;
-                padding: 12px;
-                border: 1px solid #edf0f4;
-                border-radius: 8px;
-            }
-
-            .customer-input-group > div {
-                display: flex;
-                flex-direction: column;
-            }
-
-            .customer-input-group label {
-                font-size: 12px;
-                margin-bottom: 5px;
-                font-weight: 600;
-            }
-
-            .customer-input-group input,
-            .customer-input-group select {
-                min-height: 44px;
-                padding: 9px 10px;
-                font-size: 16px;
-                border: 1px solid #cfd7df;
-                border-radius: 8px;
-            }
-
-            .customer-input-group button {
-                margin: 0;
-                min-height: 44px;
-                padding: 10px;
-                font-size: 14px;
-            }
-
             .right-panel .panel > h2 {
                 padding-right: 0;
             }
@@ -3596,17 +2310,10 @@
                 grid-template-columns: 1fr;
             }
 
-            .export-actions,
-            .order-board,
-            .order-form,
-            .pdf-import-box,
-            .customer-input-group.order-form {
+            .export-actions {
                 grid-template-columns: 1fr;
             }
 
-            .slot-assigner {
-                position: static;
-            }
         }
 
         @media print {
@@ -3624,12 +2331,8 @@
             .export-actions,
             .alert,
             .stock-item,
-            .info-box,
-            .customer-box,
-            .customer-input-group,
             .forecast-dashboard,
-            .stock-dashboard,
-            .time-inputs {
+            .stock-dashboard {
                 display: none !important;
             }
 
@@ -3638,21 +2341,6 @@
                 box-shadow: none;
             }
         }
-    </style>
-    <style>
-        #backupSelectModal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:9999; align-items:center; justify-content:center; }
-        #backupSelectModal.open { display:flex; }
-        #backupSelectBox { background:#fff; border-radius:12px; padding:24px; min-width:360px; max-width:520px; width:100%; box-shadow:0 8px 32px rgba(0,0,0,0.22); display:flex; flex-direction:column; gap:14px; }
-        #backupSelectBox h3 { margin:0; font-size:15px; font-weight:700; color:#0f172a; }
-        #backupList { list-style:none; margin:0; padding:0; max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; }
-        #backupList li { padding:9px 12px; border-radius:7px; cursor:pointer; font-size:13px; color:#1e293b; background:#f1f5f9; border:1px solid transparent; transition:background 0.1s; }
-        #backupList li:hover { background:#e0e7ef; border-color:#94a3b8; }
-        #backupList li.selected { background:#dbeafe; border-color:#3b82f6; font-weight:600; }
-        #backupModalActions { display:flex; gap:8px; justify-content:flex-end; }
-        #backupModalActions button { padding:7px 18px; border-radius:7px; border:none; font-size:13px; font-weight:600; cursor:pointer; }
-        #backupModalLoad { background:#2563eb; color:#fff; }
-        #backupModalLoad:disabled { background:#94a3b8; cursor:default; }
-        #backupModalCancel { background:#e2e8f0; color:#334155; }
     </style>
     <style>
         /* ── Customer Drawer ─────────────────────────────────── */
@@ -4485,22 +3173,6 @@
         background: #14b8a6 !important;
         color: #ffffff !important;
     }
-    .forecast-reset-button {
-        background: #f8fafc !important;
-        border: 1px solid #e2e8f0 !important;
-        color: #475569 !important;
-        border-radius: 7px !important;
-        font-size: 11px !important;
-        box-shadow: none !important;
-        transform: none !important;
-    }
-    .forecast-reset-button:hover {
-        background: #f0fdf9 !important;
-        border-color: #14b8a6 !important;
-        color: #0a4840 !important;
-        box-shadow: none !important;
-        transform: none !important;
-    }
 
     /* Stock need list */
     .stock-need-list {
@@ -4712,7 +3384,6 @@
         border-radius: 7px !important;
         font-weight: 800 !important;
     }
-    .slot-date-input,
     .slot-time-input {
         background: #ffffff !important;
         border: 1px solid #e2e8f0 !important;
@@ -4748,19 +3419,6 @@
         box-shadow: none !important;
         transform: none !important;
     }
-    .complete-casting-button {
-        background: #f0fdf4 !important;
-        border: 1px solid #86efac !important;
-        border-radius: 8px !important;
-        color: #16a34a !important;
-        box-shadow: none !important;
-        transition: all 0.15s !important;
-    }
-    .complete-casting-button:hover {
-        background: #dcfce7 !important;
-        box-shadow: none !important;
-        transform: none !important;
-    }
     .row-copy-button {
         background: #f8fafc !important;
         border: 1px solid #d9e0e5 !important;
@@ -4783,51 +3441,6 @@
     tr.drop-ready td { outline: 2px dashed #14b8a6 !important; outline-offset: -2px !important; }
     .row-drop-target td { outline: 2px solid #3b82f6 !important; background: rgba(59,130,246,0.06) !important; }
     tr.copy-source-row td, tr.copy-target-row td { box-shadow: inset 0 0 0 2px rgba(20,184,166,0.45) !important; }
-    .duplicate-oven-row td { outline: 2px solid #ef4444 !important; outline-offset: -2px !important; }
-
-    /* ════════════════════════════════════════════════════════════
-       5. SEKMELER & ÖZET
-    ════════════════════════════════════════════════════════════ */
-    .planner-page-tabs {
-        background: #f1f5f9 !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 10px !important;
-        padding: 5px !important;
-        gap: 6px !important;
-    }
-    .planner-page-tabs button {
-        color: #64748b !important;
-        border-radius: 7px !important;
-        font-weight: 600 !important;
-        font-size: 12px !important;
-        transition: all 0.15s !important;
-        margin: 0 !important;
-        box-shadow: none !important;
-        min-height: 34px !important;
-        background: transparent !important;
-        border: 1px solid transparent !important;
-    }
-    .planner-page-tabs button.active {
-        background: #0f1f30 !important;
-        border-color: transparent !important;
-        color: #5eead4 !important;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.2) !important;
-        transform: none !important;
-    }
-    .planner-page-tabs button:hover:not(.active) {
-        background: #e8eef4 !important;
-        color: #334155 !important;
-        box-shadow: none !important;
-        transform: none !important;
-    }
-    .page-summary {
-        background: linear-gradient(135deg, #f0fdf9, #e6f5f2) !important;
-        border: 1px solid #b6d9d3 !important;
-        border-radius: 10px !important;
-        color: #0a3d38 !important;
-        font-size: 12px !important;
-        font-weight: 700 !important;
-    }
 
     /* ════════════════════════════════════════════════════════════
        6. MODALler & OVERLAY'LAR
@@ -5229,8 +3842,6 @@
     }
     .pd-day:empty { background: #f3f6f8; color: #9aaab5; }
     .pd-day:empty::after { content: "—"; }
-    .pd-field-accent .pd-day { background: #0d4f73; color: #ffffff; }
-    .pd-field-accent .pd-day:empty { background: #f3f6f8; color: #9aaab5; }
     .pd-ovens {
         border-top: 1px dashed #dde6ec;
         display: flex;
@@ -5534,71 +4145,6 @@
         text-align: center;
     }
 
-    /* Backup modal */
-    #backupSelectModal {
-        background: rgba(0,0,0,0.6) !important;
-        backdrop-filter: blur(8px) !important;
-    }
-    #backupSelectBox {
-        background: #ffffff !important;
-        border-radius: 20px !important;
-        box-shadow: 0 28px 80px rgba(0,0,0,0.4) !important;
-    }
-    #backupSelectBox h3 { color: #0f172a !important; font-size: 15px !important; font-weight: 800 !important; }
-    #backupList li {
-        background: #f8fafc !important;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 8px !important;
-        color: #475569 !important;
-        font-size: 13px !important;
-        transition: all 0.12s !important;
-    }
-    #backupList li:hover {
-        background: #f0fdf9 !important;
-        border-color: #14b8a6 !important;
-        color: #0a4840 !important;
-    }
-    #backupList li.selected {
-        background: #f0fdf9 !important;
-        border-color: #14b8a6 !important;
-        font-weight: 700 !important;
-        color: #0a4840 !important;
-    }
-    #backupModalLoad {
-        background: linear-gradient(135deg, #0f766e, #0a5652) !important;
-        border-radius: 9px !important;
-        box-shadow: 0 3px 10px rgba(15,118,110,0.3) !important;
-        font-weight: 700 !important;
-        color: #ffffff !important;
-        min-height: unset !important;
-        padding: 7px 18px !important;
-        width: auto !important;
-        margin: 0 !important;
-        transition: all 0.15s !important;
-    }
-    #backupModalLoad:hover:not(:disabled) {
-        background: linear-gradient(135deg, #14b8a6, #0f766e) !important;
-        box-shadow: 0 4px 14px rgba(20,184,166,0.3) !important;
-        transform: none !important;
-    }
-    #backupModalLoad:disabled { background: #94a3b8 !important; box-shadow: none !important; }
-    #backupModalCancel {
-        background: #f1f5f9 !important;
-        border-radius: 9px !important;
-        color: #475569 !important;
-        font-weight: 600 !important;
-        min-height: unset !important;
-        padding: 7px 18px !important;
-        width: auto !important;
-        margin: 0 !important;
-        transition: all 0.15s !important;
-    }
-    #backupModalCancel:hover {
-        background: #e2e8f0 !important;
-        transform: none !important;
-        box-shadow: none !important;
-    }
-
     /* Customer drawer */
     .customer-drawer {
         background: #f1f5fa !important;
@@ -5639,27 +4185,6 @@
     /* ════════════════════════════════════════════════════════════
        7. SİPARİŞ & ANALİZ KARTLARI
     ════════════════════════════════════════════════════════════ */
-    .pending-order-card {
-        background: #ffffff !important;
-        border: 1px solid #e8edf2 !important;
-        border-left: 4px solid #14b8a6 !important;
-        border-radius: 10px !important;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.05) !important;
-        transition: box-shadow 0.18s, border-left-color 0.18s !important;
-    }
-    .pending-order-card:hover {
-        box-shadow: 0 4px 16px rgba(20,184,166,0.14) !important;
-        border-left-color: #0f766e !important;
-    }
-    .pending-order-card.assigned {
-        border-left-color: #94a3b8 !important;
-        opacity: 0.68 !important;
-    }
-    .pending-order-index {
-        background: rgba(20,184,166,0.1) !important;
-        border: 1px solid rgba(20,184,166,0.2) !important;
-        color: #0a4840 !important;
-    }
     .analysis-card {
         background: #ffffff !important;
         border: 1px solid #e0eaf2 !important;
@@ -5677,27 +4202,6 @@
         border-color: #0f766e !important;
         border-left-color: #0f766e !important;
         box-shadow: 0 0 0 2px rgba(15,118,110,0.18), 0 4px 14px rgba(15,118,110,0.09) !important;
-    }
-    .quality-chip, .analysis-quality-chip {
-        background: linear-gradient(135deg, #dbeafe, #eff6ff) !important;
-        border: 1px solid #93c5fd !important;
-        color: #1e40af !important;
-        font-size: 11px !important;
-        font-weight: 800 !important;
-        border-radius: 8px !important;
-    }
-    .km-analysis-card {
-        background: #ffffff !important;
-        border: 1px solid #fde68a !important;
-        border-top: 3px solid #f59e0b !important;
-        border-radius: 12px !important;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.05) !important;
-    }
-    details.compact-panel {
-        background: #ffffff !important;
-        border: 1px solid #e2eaf0 !important;
-        border-radius: 10px !important;
-        box-shadow: 0 1px 5px rgba(0,0,0,0.04) !important;
     }
     .selected-customer-panel {
         background: linear-gradient(135deg, #f0fdf9, #ecfdf5) !important;
@@ -5717,63 +4221,6 @@
         border-left: 4px solid #10b981 !important;
         border-radius: 12px !important;
         box-shadow: 0 2px 10px rgba(16,185,129,0.08) !important;
-    }
-    .customer-box {
-        background: linear-gradient(180deg, #ffffff, #f8fbfb) !important;
-        border: 1px solid #dce7e5 !important;
-        border-radius: 14px !important;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.05) !important;
-    }
-    .customer-box h3 {
-        color: #0a3d38 !important;
-        font-size: 14px !important;
-        font-weight: 800 !important;
-    }
-    .slot-assigner {
-        background: linear-gradient(145deg, #f0fdf9, #e6f7f3) !important;
-        border: 1px solid #b6d9d3 !important;
-        border-radius: 14px !important;
-        box-shadow: 0 4px 16px rgba(20,184,166,0.08) !important;
-    }
-    .slot-assigner label {
-        color: #174f49 !important;
-        font-size: 11px !important;
-        font-weight: 800 !important;
-    }
-    .slot-assigner select {
-        background: #ffffff !important;
-        border: 1px solid #b6d9d3 !important;
-        border-radius: 9px !important;
-        color: #0a2420 !important;
-        font-weight: 600 !important;
-    }
-    .slot-assigner button {
-        background: linear-gradient(135deg, #14b8a6, #0f766e) !important;
-        box-shadow: 0 3px 12px rgba(20,184,166,0.28) !important;
-        border-radius: 10px !important;
-        font-size: 13px !important;
-        font-weight: 700 !important;
-        transition: all 0.18s !important;
-    }
-    .slot-assigner button:hover {
-        background: linear-gradient(135deg, #0d9488, #0a5652) !important;
-        box-shadow: 0 5px 16px rgba(20,184,166,0.35) !important;
-        transform: translateY(-1px) !important;
-    }
-
-    /* Info box */
-    .info-box {
-        background: linear-gradient(135deg, #f0fdf9, #e6f5f2) !important;
-        border: 1.5px solid #b6d9d3 !important;
-        border-left: 4px solid #14b8a6 !important;
-        border-radius: 12px !important;
-        box-shadow: 0 2px 8px rgba(20,184,166,0.07) !important;
-    }
-    .info-box strong {
-        color: #0a4840 !important;
-        font-size: 11px !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.4px !important;
     }
 
     /* Ana teal buton (genel) */
@@ -5926,6 +4373,9 @@
     }
     #planGridToggleBtn:not(.active) { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; color: #334155 !important; }
     #planGridToggleBtn.active { background: #217346 !important; border: 1px solid #217346 !important; color: #ffffff !important; }
+    /* Genel button:hover 2px yukarı kaldırıyordu; fare alt kenardayken düğme
+       fareden kaçıp geri geldiği için sürekli yanıp sönüyordu. */
+    #planGridToggleBtn:hover, #planGridToggleBtn:active { transform: none !important; }
     #planGridHint { display: none; }
     body.plan-excel #planGridHint {
         color: #64748b;
@@ -6007,7 +4457,6 @@
     body.plan-excel #planTable .plan-inline-input,
     body.plan-excel #planTable .plan-inline-select,
     body.plan-excel #planTable .lot-input,
-    body.plan-excel #planTable .slot-date-input,
     body.plan-excel #planTable .slot-time-input,
     body.plan-excel #planTable .slot-oven-select {
         background: transparent !important;
@@ -6304,16 +4753,6 @@
             <button id="loginSubmitBtn" type="submit">Giriş Yap</button>
             <div class="login-foot">Kenan Metal · Döküm Planlama Sistemi</div>
         </form>
-    </div>
-    <div id="backupSelectModal">
-        <div id="backupSelectBox">
-            <h3>Yüklenecek kaydı seç</h3>
-            <ul id="backupList"></ul>
-            <div id="backupModalActions">
-                <button id="backupModalCancel" type="button" onclick="closeBackupModal()">İptal</button>
-                <button id="backupModalLoad" type="button" disabled onclick="loadSelectedBackup()">Yükle</button>
-            </div>
-        </div>
     </div>
     <div class="container">
         <div class="panel">
@@ -6763,11 +5202,9 @@
 
     <script>
         let CASTING_INTERVAL = 11;
-        const MIN_INTERVAL_BETWEEN_OVENS = 3;
         const WEEK_HOURS = 168;
         const NUM_OVENS = 3;
         const OUR_CASTING_AMOUNT = 27;
-        const BRAND_LOGO_SRC = "kenan-metal-logo.png";
         const REPORT_LOGO_SRC = "report-logo.png";
         const CUSTOMER_DIAMETERS = ["127", "152", "178", "203", "229", "254"];
 
@@ -6783,8 +5220,6 @@
         let CRITICAL_SLOT_GRACE_HOURS = CASTING_INTERVAL;
         let ovenSchedules = [[], [], []];
         let lastCastingTimes = [null, null, null];
-        let ovenModes = ["auto", "auto", "auto"];
-        let firstSlotOvenOverrides = {};
         let slotPlan = []; // İlk aktif ocak sayısı kadar slot manuel başlangıç kuyruğudur.
         let SLOT_PLAN_STORAGE_KEY = "castingPlannerSlotPlan";
         let closedOvens = []; // kapalı ocak indeksleri [0,1,2]
@@ -6871,90 +5306,6 @@
             "203": "Fe:0,22-0,28\nSi:0,40-0,42\nMg:0,48-0,50",
             "254": "Fe:0,18\nSi:0,40-0,42\nMg:0,48-0,50"
         };
-        const DEFAULT_ANALYSIS_TEXTS = {
-            "6063 A": "Fe: 0,35 max\nSi: 0,20-0,60\nMg: 0,45-0,90\nCu: 0,10 max\nMn: 0,10 max\nZn: 0,10 max\nCr: 0,10 max\nTi: 0,10 max",
-            "6063-A": "Fe: 0,35 max\nSi: 0,20-0,60\nMg: 0,45-0,90\nCu: 0,10 max\nMn: 0,10 max\nZn: 0,10 max\nCr: 0,10 max\nTi: 0,10 max",
-            "6063 A ÖZEL": "Fe: 0,15 max\nSi: 0,42\nMg: 0,50\nCu: 0,05 max\nZn: 0,10 max\nCr: 0,05 max\nTi: 0,05 max",
-            "6060": "Fe: 0,10-0,30\nSi: 0,30-0,60\nMg: 0,35-0,60\nCu: 0,10 max\nMn: 0,10 max\nZn: 0,15 max\nCr: 0,05 max\nTi: 0,10 max",
-            "6060-90": "Fe: 0,20 max\nSi: 0,35-0,60\nMg: 0,45-0,65\nCu: 0,10 max\nMn: 0,10 max\nZn: 0,15 max\nCr: 0,05 max",
-            "6063 B": "Fe: 0,35 max\nSi: 0,20-0,60\nMg: 0,45-0,90\nCu: 0,10 max\nMn: 0,10 max\nZn: 0,10 max\nCr: 0,10 max"
-        };
-        const DEFAULT_ANALYSIS_PORTFOLIO = [
-            ["AKMAN", "6063 A"],
-            ["JEFF", "6063 A"],
-            ["EMAX", "6060-90"],
-            ["EMAX", "6063 A"],
-            ["STOK", "6060"],
-            ["ITT", "6063 A ÖZEL"],
-            ["GÜNEŞ", "6063 B"],
-            ["ARMEPA", "6063 A"],
-            ["GÜNGÖR", "6060"],
-            ["HİDRA", "6063 A"],
-            ["ÜÇLER METAL", "6063 A"],
-            ["DELTA", "6063 B"],
-            ["JET DÖKÜM", "6063 A"],
-            ["TRAL", "6063 A"],
-            ["DEMSA", "6063 A"],
-            ["KUT", "6063 B"],
-            ["AKİ", "6063 A"],
-            ["ALEX ALÜTUR 04", "6063 A"],
-            ["AYDIN PLASTİK", "6063 A"],
-            ["PESA", "6063 A"],
-            ["ELİT", "6060-90"],
-            ["ALKİN", "6063 B"],
-            ["DORUK", "6063 B"],
-            ["BİL DÖKÜM", "6063 A"],
-            ["FORSA", "6060"],
-            ["ORMAN", "6063 A"],
-            ["ŞAHRA", "6063 A"],
-            ["AYDER", "6063 B"],
-            ["SİEN", "6063 B"],
-            ["TUNÇ", "6063 B"],
-            ["LAMİNA", "6063 A"],
-            ["ŞAHİN", "6063 A"],
-            ["DİZAYN", "6063 A"],
-            ["AKYOSAN", "6063 B"],
-            ["KÖRFEZ", "6063 B"],
-            ["BARS", "6063 A"],
-            ["MPT", "6063 A"],
-            ["SAKA", "6063 A"],
-            ["PREFİL", "6063 A"],
-            ["NİSERKA", "6063 A"],
-            ["KAYSAN", "6063 A"],
-            ["ŞEKMAN", "6063 A"],
-            ["TİGMAD", "6063 A"],
-            ["MİRODÖKÜM", "6063 A"],
-            ["UME", "6063 A"],
-            ["S NOVETEL", "6063 A"],
-            ["LYKİN", "6063 A"],
-            ["AT", "6063 A"],
-            ["SEMA", "6063 B"],
-            ["TEKNİK BAKIR", "6063 A"],
-            ["ROKSAN", "6063 A"],
-            ["SİN-KAR", "6063 B"],
-            ["VİVA", "6063 A"],
-            ["BİLGES TEKNO", "6063 A"],
-            ["ŞEKME", "6063 A"],
-            ["ESAL", "6063 B"],
-            ["UNAL", "6063 A"],
-            ["AODON ALÜMİNYUM", "6063 A"],
-            ["AKPRES", "6063 A"],
-            ["ÜÇGEN METAL", "6060-90"],
-            ["GLOBAL STATİK", "6063 A"],
-            ["MOYAL", "6063 B"],
-            ["KARDEŞLER", "6063 B"],
-            ["KATLAR", "6063 A"],
-            ["AL TEKNİK", "6063 A"],
-            ["AKVA", "6063 B"],
-            ["HASANLAR", "6063 B"],
-            ["AKKAN", "6063 B"]
-        ].map(([customer, quality]) => ({
-            id: `default-${customer.toLocaleLowerCase("tr-TR").replace(/[^a-z0-9ğüşıöç]+/g, "-")}-${quality.toLocaleLowerCase("tr-TR").replace(/[^a-z0-9ğüşıöç]+/g, "-")}`,
-            customer,
-            quality,
-            analysis: DEFAULT_ANALYSIS_TEXTS[quality] || DEFAULT_ANALYSIS_TEXTS["6063 A"],
-            note: ""
-        }));
         const ACTIVE_DEFAULT_ANALYSIS_PORTFOLIO = [
             ["ALUFLAM (UAB ABC NORDIC)", "6060-B", "Fe:0,32-0,34\nSi:0,40-0,42\nMg:0,46-0,48"],
             ["HEZZ ALUMİNUM", "6063-A", "Fe:0,19-0,22\nSi:0,40-0,42\nMg:0,46-0,48"],
@@ -7104,79 +5455,6 @@
             return extra * usage;
         }
 
-        function getStockAfterUsage(stock, dailyUsage, fromTime, toTime) {
-            const hours = Math.max(0, (toTime - fromTime) / 3600000);
-            return Math.max(0, stock - (dailyUsage * hours / 24));
-        }
-
-        function calculateCriticalTimes(manualKmCastings = []) {
-            const now = new Date();
-            const weekEnd = new Date(now.getTime() + WEEK_HOURS * 3600000);
-            const criticals = [];
-
-            for (const [diameter, info] of Object.entries(diameters)) {
-                const dailyUsage = Math.max(0, info.daily_usage || 0);
-                if (dailyUsage === 0) continue;
-                const prepHours = info.prep_hours || 24;
-                let currentStock = Math.max(0, stocks[diameter] || 0);
-                let stockTime = new Date(now);
-                let castingNumber = 1;
-
-                const manualEvents = manualKmCastings
-                    .filter(c => c.diameter === diameter)
-                    .sort((a, b) => a.scheduledTime - b.scheduledTime);
-
-                let eventIndex = 0;
-                while (stockTime < weekEnd) {
-                    // Apply any manual KM castings before critical point
-                    while (eventIndex < manualEvents.length) {
-                        const ev = manualEvents[eventIndex];
-                        if (ev.scheduledTime > stockTime) break;
-                        currentStock = getStockAfterUsage(currentStock, dailyUsage, stockTime, ev.scheduledTime);
-                        currentStock += OUR_CASTING_AMOUNT;
-                        stockTime = new Date(ev.scheduledTime);
-                        eventIndex++;
-                    }
-                    const hoursLeft = dailyUsage > 0 ? (currentStock / dailyUsage) * 24 : Number.POSITIVE_INFINITY;
-                    const emptyTime = new Date(stockTime.getTime() + hoursLeft * 3600000);
-                    if (emptyTime >= weekEnd) break;
-                    const criticalTime = new Date(emptyTime.getTime() - prepHours * 3600000);
-                    criticals.push({
-                        diameter,
-                        criticalTime,
-                        emptyTime,
-                        dailyUsage,
-                        sourceStock: currentStock,
-                        stockTime: new Date(stockTime),
-                        castingNumber: castingNumber++
-                    });
-                    // Advance: assume a casting happens at criticalTime
-                    const stockBeforeCasting = getStockAfterUsage(currentStock, dailyUsage, stockTime, criticalTime);
-                    currentStock = stockBeforeCasting + OUR_CASTING_AMOUNT;
-                    stockTime = new Date(criticalTime);
-                    if (castingNumber > 20) break;
-                }
-            }
-            return criticals.sort((a, b) => a.criticalTime - b.criticalTime);
-        }
-
-        function calculateKmNeedUntil(diameter, targetTime) {
-            const usage = Math.max(0, diameters[diameter].daily_usage || 0);
-            if (usage <= 0 || Number.isNaN(targetTime.getTime()) || targetTime <= new Date()) {
-                return { requiredKmCastings: 0, missingStock: 0 };
-            }
-
-            const hours = Math.max(0, (targetTime - new Date()) / 3600000);
-            const stock = Math.max(0, stocks[diameter] || 0);
-            const requiredStock = usage * hours / 24;
-            const missingStock = Math.max(0, requiredStock - stock);
-            const requiredKmCastings = missingStock > 0
-                ? Math.ceil(missingStock / OUR_CASTING_AMOUNT)
-                : 0;
-
-            return { requiredKmCastings, missingStock };
-        }
-
         function getStockNeedRowsData(until) {
             const now = new Date();
             const baseTime = getStockBaseTime();
@@ -7294,12 +5572,6 @@
             return baseLot === null ? "" : String(baseLot + slotNumber - 1);
         }
 
-        function assignSelectedOrder() {
-            const orderSelect = document.getElementById("orderSelect");
-            const slotSelect = document.getElementById("slotSelect");
-            assignOrderToSlot(orderSelect.value, parseInt(slotSelect.value, 10));
-        }
-
         function assignOrderToSlot(orderId, slotNumber) {
             const order = pendingOrders.find(item => item.id === orderId);
             const casting = castings.find(item => item.slotNumber === slotNumber);
@@ -7325,11 +5597,8 @@
         function refreshOrderAssignmentViews() {
             applyAssignedOrdersToGeneratedPlan();
             updatePlanTable();
-            updateSlotCombo();
-            updateReportSlotCombo();
             updateCastingForecast();
             updateStockPreviewSlotCombo();
-            updateOrderBoard();
             scheduleCloudPlanSync();
         }
 
@@ -7354,27 +5623,6 @@
             savePendingOrders();
             refreshOrderAssignmentViews();
             showAlert("Sipariş slot ataması kaldırıldı.", "success");
-        }
-
-        async function deleteOrder(orderId, event) {
-            if (event) {
-                event.stopPropagation();
-                event.preventDefault();
-            }
-
-            if (!await showConfirm("Bu sipariş silinsin mi?")) return;
-
-            const beforeCount = pendingOrders.length;
-            const removedOrder = pendingOrders.find(item => item.id === orderId);
-            pendingOrders = pendingOrders.filter(item => item.id !== orderId);
-            if (pendingOrders.length === beforeCount) {
-                return;
-            }
-            logAuditEvent("delete:order", removedOrder ? `${removedOrder.customer || ""} ${removedOrder.diameter || ""}mm` : orderId);
-
-            savePendingOrders();
-            refreshOrderAssignmentViews();
-            showAlert("Sipariş silindi.", "success");
         }
 
         function updateAssignedOrderField(orderId, field, value) {
@@ -7945,10 +6193,6 @@
             return [0,1,2].filter(i => !closedOvens.includes(i));
         }
 
-        function getManualStartSlotCount() {
-            return Math.max(1, getActiveOvens().length);
-        }
-
         // Manuel başlangıç slotları (ocak + saat elle girilebilen slotlar) normalde
         // aktif ocak sayısı kadardır. Ancak son N (N=aktif ocak sayısı) manuel slotta
         // her ocak en az bir kez görünmüyorsa (ör. 2-3-2 gibi), bir sonraki slot da
@@ -8041,6 +6285,15 @@
 
             if (uniqueSeed.length === active.length) {
                 return seed.slice(0, active.length);
+            }
+
+            // Kapalı ocak yüzünden elle seçilen slotlar tüm ocakları içermiyorsa
+            // (ör. O1 kapalı, "O2, O3"), eksik ocak döngüde seçilenlerin
+            // ardından gelir: O2 → O3 → O1. Aşağıdaki kural eksiği başa
+            // koyduğundan döngü O1 → O3 → O2 oluyor, O1 açıldıktan sonra O3,
+            // saati daha erken olan O2'nin önüne geçiyordu.
+            if (seed.length === uniqueSeed.length && seed.length < active.length) {
+                return uniqueSeed.concat(active.filter(ovenIndex => !uniqueSeed.includes(ovenIndex)));
             }
 
             if (uniqueSeed.length === active.length - 1) {
@@ -8952,13 +7205,6 @@
             });
         }
 
-        function setFirstSlotOven(slotNumber, ovenIndex) {
-            if (slotNumber < 1 || slotNumber > getManualStartSlotCount()) return;
-            slotPlan[slotNumber - 1].ovenIndex = ovenIndex;
-            saveSlotPlan();
-            generatePlan();
-        }
-
         function setFirstSlotTime(slotNumber, timeValue) {
             if (slotNumber < 1 || slotNumber > getEditableSlotCount()) return;
             const slot = slotPlan[slotNumber - 1];
@@ -8975,52 +7221,7 @@
             generatePlan();
         }
 
-        function commitFirstSlotTime() {
-            saveSlotPlan();
-            generatePlan();
-        }
-
-        function setFirstSlotDateTime(slotNumber, datetimeValue) {
-            if (slotNumber < 1 || slotNumber > getManualStartSlotCount() || !datetimeValue) return;
-            const d = new Date(datetimeValue);
-            if (isNaN(d.getTime())) return;
-            slotPlan[slotNumber - 1].time = d.toISOString();
-            saveSlotPlan();
-            generatePlan();
-        }
-
-        function openSlotDatePicker(slotNumber) {
-            const picker = document.getElementById(`slotDatePicker_${slotNumber}`);
-            if (!picker) return;
-            const slot = slotPlan[slotNumber - 1];
-            if (slot) {
-                const d = new Date(slot.time);
-                const pad = n => String(n).padStart(2,'0');
-                picker.value = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-            }
-            if (picker.showPicker) picker.showPicker(); else picker.click();
-        }
-
-        function isAutoStockPlanningEnabled() {
-            return true;
-        }
-
         function updateAutoStockPlanningUi() {}
-        function toggleAutoStockPlanning() {}
-        function switchPlannerPage(page) {}
-
-        function updatePlannerPageUi() {
-            const kmButton = document.getElementById("kmPageButton");
-            const manualButton = document.getElementById("manualPageButton");
-            if (kmButton) {
-                kmButton.classList.toggle("active", false);
-            }
-            if (manualButton) {
-                manualButton.classList.toggle("active", true);
-            }
-            updateAutoStockPlanningUi();
-        }
-
         function initializeOrderBoardHtml() {
             const box = document.getElementById("customerPortfolioBox");
             if (!box) {
@@ -9430,49 +7631,6 @@
             }
         }
 
-        function renderQualityPortfolioList() {
-            const list = document.getElementById("qualityPortfolioList");
-            if (!list) {
-                return;
-            }
-
-            const defaultQualitySet = new Set(DEFAULT_QUALITY_PORTFOLIO.map(normalizeQualityValue));
-            list.innerHTML = qualityPortfolio.map(quality => `
-                <span class="quality-chip">${escapeHtml(quality)}
-                    ${defaultQualitySet.has(quality) ? "" : `<button type="button" title="Sil" onclick='deleteQualityPortfolioEntry(${escapeHtml(JSON.stringify(quality))})'>x</button>`}
-                </span>
-            `).join("");
-        }
-
-        function addQualityPortfolioEntry() {
-            const input = document.getElementById("qualityPortfolioInput");
-            const quality = normalizeQualityValue(input && input.value);
-            if (!quality) {
-                showAlert("Kalite girin.", "error");
-                return;
-            }
-            if (!qualityPortfolio.includes(quality)) {
-                qualityPortfolio.push(quality);
-                qualityPortfolio.sort((a, b) => a.localeCompare(b, "tr"));
-                saveQualityPortfolio();
-            }
-            if (input) input.value = "";
-            updatePortfolioDatalists();
-            renderQualityPortfolioList();
-            showAlert("Kalite portföyü güncellendi.", "success");
-        }
-
-        async function deleteQualityPortfolioEntry(quality) {
-            if (!await showConfirm(`"${quality}" kalitesi portföyden silinsin mi?`)) return;
-            logAuditEvent("delete:qualityPortfolioEntry", quality);
-            const normalized = normalizeQualityValue(quality);
-            qualityPortfolio = qualityPortfolio.filter(item => item !== normalized);
-            saveQualityPortfolio();
-            updatePortfolioDatalists();
-            renderQualityPortfolioList();
-            showAlert("Kalite portföyünden silindi.", "success");
-        }
-
         function captureUndoState() {
             const settings = {};
             UNDO_TRACKED_INPUTS.forEach(id => {
@@ -9665,7 +7823,6 @@
                 syncAllTimePartsFromHidden();
                 updateOvenToggleBar();
                 updatePortfolioDatalists();
-                renderQualityPortfolioList();
                 renderAnalysisPortfolioList();
                 renderKmAnalysisSettings();
                 generatePlan();
@@ -9794,7 +7951,6 @@
                 savePendingOrders();
                 recordUndoCheckpoint();
                 generatePlan();
-                updateOrderBoard();
             } else {
                 // Diğer listenin siparişleri ekranda değil; doğrudan kayıtta güncellenir.
                 const otherOrders = readStoredJson(keys.orders, []);
@@ -9865,7 +8021,6 @@
             localStorage.setItem(CUSTOMER_MAX_LENGTH_STORAGE_KEY, JSON.stringify(customerMaxLengths));
             recordUndoCheckpoint();
             generatePlan();
-            updateOrderBoard();
             showAlert("Müşteri boyları kaydedildi.", "success");
             flashSavedButton("customerMaxLengthsSaveBtn");
         }
@@ -10099,18 +8254,6 @@
             }
 
             generatePlan();
-        }
-
-        function resetManualKmChanges() {
-            if (manualKmSlots.length === 0) {
-                showAlert("Sıfırlanacak KM değişikliği yok.", "info");
-                return;
-            }
-
-            manualKmSlots = [];
-            saveManualKmSlots();
-            generatePlan();
-            showAlert("KM değişiklikleri sıfırlandı.", "success");
         }
 
         function getCurrentPlanListSnapshot() {
@@ -10356,257 +8499,6 @@
             return upperText(order && order.customer).replace(/\s+/g, "") === "KM";
         }
 
-        function getOrderPourCount(weightKg) {
-            if (!Number.isFinite(weightKg) || weightKg <= 0) {
-                return null;
-            }
-            const maxPourKg = OUR_CASTING_AMOUNT * 1000;
-            return Math.max(1, Math.ceil(weightKg / maxPourKg));
-        }
-
-        function sanitizeOrderCodePart(value) {
-            return String(value || "")
-                .toLocaleLowerCase("tr-TR")
-                .replace(/[^a-z0-9]+/g, "-")
-                .replace(/^-+|-+$/g, "")
-                .slice(0, 30);
-        }
-
-        function parseWeightFromPdfTokens(tokens, diameterIndex) {
-            const meterIndex = tokens.findIndex((token, index) =>
-                index > diameterIndex && token.toLocaleUpperCase("tr-TR").includes("METRE")
-            );
-            const searchEnd = meterIndex === -1 ? tokens.length : meterIndex;
-
-            const candidates = tokens
-                .map((token, index) => ({ token, index }))
-                .filter(item => item.index > diameterIndex && item.index < searchEnd)
-                .filter(item => /^[\d.,]+$/.test(item.token))
-                .map(item => ({
-                    ...item,
-                    numeric: parseInt(item.token.replace(/[.,]/g, ""), 10)
-                }))
-                .filter(item => Number.isFinite(item.numeric));
-
-            const validWeights = candidates.filter(item => item.numeric >= 1000);
-            const chosen = validWeights.length > 0 ? validWeights[validWeights.length - 1] : null;
-
-            if (!chosen) {
-                return { weightKg: null, weightIndex: -1 };
-            }
-
-            return {
-                weightKg: chosen.numeric,
-                weightIndex: chosen.index
-            };
-        }
-
-        function parseLengthFromPdfTokens(tokens, diameterIndex, weightIndex) {
-            let lengthIndex = -1;
-            let lengthMm = null;
-
-            for (let i = diameterIndex + 1; i < tokens.length; i++) {
-                if (i >= weightIndex && weightIndex !== -1) {
-                    break;
-                }
-                if (tokens[i].toLocaleUpperCase("tr-TR").includes("METRE")) {
-                    const raw = (tokens[i - 1] || "").replace(/,/g, ".").replace(/[^0-9.]/g, "");
-                    const parsed = parseFloat(raw);
-                    if (Number.isFinite(parsed) && parsed > 0) {
-                        lengthMm = parsed >= 1000 ? parsed : parsed * 1000;
-                        lengthIndex = i - 1;
-                        break;
-                    }
-                }
-            }
-
-            if (lengthMm === null) {
-                for (let i = diameterIndex + 1; i < tokens.length; i++) {
-                    if (i >= weightIndex && weightIndex !== -1) {
-                        break;
-                    }
-                    const cleaned = tokens[i].replace(/,/g, ".").replace(/[^0-9.]/g, "");
-                    if (/^\d+$/.test(cleaned) || /^\d+\.\d+$/.test(cleaned)) {
-                        const parsed = parseFloat(cleaned);
-                        if (Number.isFinite(parsed) && parsed >= 1000 && parsed <= 12000) {
-                            lengthMm = parsed;
-                            lengthIndex = i;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (!Number.isFinite(lengthMm) || lengthMm <= 0) {
-                lengthMm = 6000;
-            }
-
-            return { lengthMm, lengthIndex };
-        }
-
-        function buildOrderCode(customer, diameter, length, quality, splitIndex, splitCount) {
-            const customerCode = sanitizeOrderCodePart(customer.split(/\s+/)[0] || customer);
-            const parts = [customerCode, diameter, `${length}mm`, quality]
-                .map(sanitizeOrderCodePart)
-                .filter(Boolean);
-            const base = parts.join("-");
-            if (splitCount > 1) {
-                return `${base}-${splitIndex}`;
-            }
-            return base;
-        }
-
-        function parsePdfOrderTokens(tokens) {
-            const dateIndex = tokens.findIndex(token => /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(token));
-            if (dateIndex === -1 || tokens.length < dateIndex + 9) {
-                return [];
-            }
-            const sourceDate = tokens[dateIndex];
-
-            const allowedDiameters = ["127", "152", "178", "203", "229", "254"];
-            const diameterIndex = tokens.findIndex((token, index) =>
-                index > dateIndex + 2 && allowedDiameters.includes(token)
-            );
-            if (diameterIndex < dateIndex + 4) {
-                return [];
-            }
-
-            const kgIndex = tokens.findIndex((token, index) =>
-                index > diameterIndex && /^\d{1,3}([.,]\d{3})+$/.test(token)
-            );
-            if (kgIndex === -1) {
-                return [];
-            }
-
-            const customer = tokens
-                .slice(dateIndex + 2, Math.max(dateIndex + 2, diameterIndex - 1))
-                .join(" ")
-                .toLocaleUpperCase("tr-TR");
-            const quality = tokens.slice(diameterIndex + 1, kgIndex).join(" ").toLocaleUpperCase("tr-TR");
-            const tirToken = tokens.slice(kgIndex + 1).find(token => /^\d+$/.test(token));
-            const tirCount = Math.max(1, parseInt(tirToken || "1", 10) || 1);
-            const meterIndex = tokens.findIndex((token, index) =>
-                index > kgIndex && token.toLocaleUpperCase("tr-TR").includes("METRE")
-            );
-            let meterValue = 6;
-            if (meterIndex > 0) {
-                const meterToken = tokens[meterIndex].replace(",", ".");
-                const embeddedMeter = meterToken.match(/(\d+(?:\.\d+)?)\s*METRE/i);
-                if (embeddedMeter) {
-                    meterValue = parseFloat(embeddedMeter[1]);
-                } else {
-                    meterValue = parseFloat(tokens[meterIndex - 1].replace(",", ".").replace(/[^0-9.]/g, ""));
-                }
-            }
-            const length = String(Math.round((Number.isFinite(meterValue) && meterValue > 0 ? meterValue : 6) * 1000));
-
-            if (!customer || !quality) {
-                return [];
-            }
-
-            return Array.from({ length: tirCount }, () => ({
-                id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-                sourceDate,
-                customer,
-                diameter: tokens[diameterIndex],
-                length,
-                quality,
-                assignedSlot: null
-            }));
-        }
-
-        function addPendingOrder() {
-            const customerName = document.getElementById("customerName").value.trim().toLocaleUpperCase("tr-TR");
-            const diameter = document.getElementById("diameterSelect").value;
-            const isKmCustomer = customerName.replace(/\s+/g, "") === "KM";
-            let customerLength = document.getElementById("customerLength").value.trim();
-            let customerQuality = document.getElementById("customerQuality").value.trim().toLocaleUpperCase("tr-TR");
-            const customerAnalysisId = document.getElementById("customerAnalysisSelect")?.value || "";
-            const selectedAnalysis = analysisPortfolio.find(entry => entry.id === customerAnalysisId)
-                || findAnalysisEntry(customerName, customerQuality);
-            if (isKmCustomer) {
-                customerLength = customerLength || KM_LENGTH;
-                customerQuality = customerQuality || getKmDefaultQuality();
-            }
-            const customerAnalysis = document.getElementById("customerAnalysisText")?.value.trim()
-                || selectedAnalysis?.analysis
-                || (isKmCustomer ? getKmAnalysis(diameter) : "");
-
-            if (!customerName) {
-                showAlert("Müşteri adı girin!", "error");
-                return;
-            }
-
-            if (!customerLength || parseFloat(customerLength) <= 0) {
-                showAlert("Boy bilgisini mm cinsinden girin!", "error");
-                return;
-            }
-
-            pendingOrders.push({
-                id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-                customer: customerName,
-                diameter,
-                length: customerLength,
-                quality: customerQuality,
-                analysisId: selectedAnalysis && customerAnalysis === selectedAnalysis.analysis ? customerAnalysisId : "",
-                analysis: customerAnalysis,
-                customAnalysis: selectedAnalysis && customerAnalysis === selectedAnalysis.analysis ? "" : customerAnalysis,
-                note: selectedAnalysis?.note || "",
-                weightKg: null,
-                pourCount: null,
-                assignedSlot: null
-            });
-
-            document.getElementById("customerName").value = "";
-            document.getElementById("customerLength").value = "";
-            document.getElementById("customerQuality").value = "";
-            if (document.getElementById("customerAnalysisSelect")) {
-                document.getElementById("customerAnalysisSelect").value = "";
-            }
-            if (document.getElementById("customerAnalysisText")) {
-                document.getElementById("customerAnalysisText").value = "";
-            }
-            updateNewOrderAnalysisOptions();
-            logAuditEvent("add:order", `${customerName} ${diameter}mm`);
-            savePendingOrders();
-            updatePlanTable();
-            updateOrderBoard();
-            showAlert("Sipariş bekleyen listeye eklendi.", "success");
-        }
-
-        function getAnalysisSummary(entry) {
-            const code = entry.customerCode ? entry.customerCode + " | " : "";
-            return `${code}${upperText(entry.customer)} | ${upperText(entry.quality)}`;
-        }
-
-        function getAnalysisDisplay(entryOrText) {
-            if (!entryOrText) {
-                return "";
-            }
-            if (typeof entryOrText === "string") {
-                return entryOrText;
-            }
-            return entryOrText.analysis || "";
-        }
-
-        function getSortedAnalysisEntries(customer, quality) {
-            const preferredCustomer = upperText(customer || "");
-            const preferredQuality = upperText(quality || "");
-            return analysisPortfolio.slice().sort((a, b) => {
-                const aCustomer = upperText(a.customer);
-                const bCustomer = upperText(b.customer);
-                const aQuality = upperText(a.quality);
-                const bQuality = upperText(b.quality);
-                const aScore = (preferredCustomer && aCustomer === preferredCustomer ? 0 : preferredCustomer && aCustomer.includes(preferredCustomer) ? 1 : 2)
-                    + (preferredQuality && aQuality === preferredQuality ? 0 : preferredQuality && aQuality.includes(preferredQuality) ? 1 : 2);
-                const bScore = (preferredCustomer && bCustomer === preferredCustomer ? 0 : preferredCustomer && bCustomer.includes(preferredCustomer) ? 1 : 2)
-                    + (preferredQuality && bQuality === preferredQuality ? 0 : preferredQuality && bQuality.includes(preferredQuality) ? 1 : 2);
-                return aScore - bScore
-                    || aCustomer.localeCompare(bCustomer, "tr")
-                    || aQuality.localeCompare(bQuality, "tr");
-            });
-        }
-
         function findAnalysisEntry(customer, quality) {
             const customerKey = normalizeCustomerValue(customer);
             const qualityKey = normalizeQualityValue(quality);
@@ -10626,173 +8518,6 @@
             return entries[0] || null;
         }
 
-        function applyPortfolioAnalysisToNewOrder() {
-            const customer = document.getElementById("customerName")?.value || "";
-            const quality = document.getElementById("customerQuality")?.value || "";
-            const lengthInput = document.getElementById("customerLength");
-            const qualityInput = document.getElementById("customerQuality");
-            const analysisInput = document.getElementById("customerAnalysisText");
-            const select = document.getElementById("customerAnalysisSelect");
-            const diameter = document.getElementById("diameterSelect")?.value || "";
-            const defaultLength = resolveCustomerLengthForDiameter(customer, quality, diameter);
-            if (lengthInput && defaultLength && !lengthInput.value.trim()) {
-                lengthInput.value = defaultLength;
-            }
-            const entry = findAnalysisEntry(customer, quality)
-                || (!quality ? getDefaultAnalysisEntryForCustomer(customer) : null);
-            if (qualityInput && entry && !qualityInput.value.trim()) {
-                qualityInput.value = entry.quality || "";
-            }
-            if (select && entry) {
-                select.value = entry.id;
-            }
-            if (analysisInput && entry) {
-                analysisInput.value = getAnalysisForDiameter(entry, diameter);
-            }
-        }
-
-        function applyKmDefaultsToNewOrder() {
-            const customerInput = document.getElementById("customerName");
-            if (!customerInput || upperText(customerInput.value).replace(/\s+/g, "") !== "KM") {
-                return false;
-            }
-
-            const diameter = document.getElementById("diameterSelect")?.value || getPriorityDiameter();
-            const lengthInput = document.getElementById("customerLength");
-            const qualityInput = document.getElementById("customerQuality");
-            const analysisInput = document.getElementById("customerAnalysisText");
-            if (lengthInput && !lengthInput.value.trim()) {
-                lengthInput.value = KM_LENGTH;
-            }
-            if (qualityInput && !qualityInput.value.trim()) {
-                qualityInput.value = getKmDefaultQuality(diameter);
-            }
-            if (analysisInput && !analysisInput.value.trim()) {
-                analysisInput.value = getKmAnalysis(diameter);
-            }
-            return true;
-        }
-
-        function handleNewOrderCustomerOrQualityChange() {
-            updateNewOrderAnalysisOptions();
-            if (applyKmDefaultsToNewOrder()) {
-                return;
-            }
-            applyPortfolioAnalysisToNewOrder();
-        }
-
-        function setNewOrderLength(value) {
-            const input = document.getElementById("customerLength");
-            if (input) {
-                input.value = value;
-                input.focus();
-            }
-        }
-
-        function updateNewOrderAnalysisOptions() {
-            const select = document.getElementById("customerAnalysisSelect");
-            if (!select) {
-                return;
-            }
-
-            const currentValue = select.value;
-            const customer = document.getElementById("customerName")?.value || "";
-            const quality = document.getElementById("customerQuality")?.value || "";
-            const options = getSortedAnalysisEntries(customer, quality)
-                .map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === currentValue ? " selected" : ""}>${escapeHtml(getAnalysisSummary(entry))}</option>`)
-                .join("");
-            select.innerHTML = `<option value="">Analiz seç</option>${options}`;
-        }
-
-        function applyNewOrderAnalysisSelection(value) {
-            const analysisInput = document.getElementById("customerAnalysisText");
-            if (!analysisInput) {
-                return;
-            }
-
-            const entry = analysisPortfolio.find(item => item.id === value);
-            analysisInput.value = entry ? entry.analysis : "";
-        }
-
-        function saveAnalysisPortfolioEntry() {
-            const idInput = document.getElementById("analysisPortfolioId");
-            const customerInput = document.getElementById("analysisCustomerName");
-            const codeInput = document.getElementById("analysisCustomerCode");
-            const qualityInput = document.getElementById("analysisQuality");
-            const analysisInput = document.getElementById("analysisText");
-            const noteInput = document.getElementById("analysisNote");
-            const customer = upperText(customerInput && customerInput.value.trim());
-            const customerCode = normalizeCustomerCode(codeInput && codeInput.value.trim());
-            const quality = upperText(qualityInput && qualityInput.value.trim());
-            const analysis = analysisInput ? analysisInput.value.trim() : "";
-            const note = noteInput ? noteInput.value.trim() : "";
-
-            if (!customer || !quality || !analysis) {
-                showAlert("Müşteri, kalite ve analiz bilgisini girin.", "error");
-                return;
-            }
-            if (isCustomerCodeUsedByAnotherCustomer(customer, customerCode)) {
-                showAlert(`${customerCode} kodu başka müşteride kayıtlı.`, "error");
-                return;
-            }
-
-            const existingId = idInput ? idInput.value : "";
-            const existing = analysisPortfolio.find(entry => entry.id === existingId);
-            const isNewEntry = !existing && !findAnalysisEntry(customer, quality);
-            if (existing) {
-                existing.customer = customer;
-                existing.customerCode = customerCode || getCustomerCode(customer);
-                existing.customerLength = getCustomerDefaultLength(customer);
-                existing.quality = quality;
-                existing.analysis = analysis;
-                existing.note = note;
-            } else {
-                const sameCustomerQuality = findAnalysisEntry(customer, quality);
-                if (sameCustomerQuality) {
-                    sameCustomerQuality.customerCode = customerCode || getCustomerCode(customer);
-                    sameCustomerQuality.customerLength = getCustomerDefaultLength(customer);
-                    sameCustomerQuality.analysis = analysis;
-                    sameCustomerQuality.note = note;
-                } else {
-                    analysisPortfolio.push({
-                        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-                        customer,
-                        customerCode: customerCode || getCustomerCode(customer),
-                        customerLength: getCustomerDefaultLength(customer),
-                        quality,
-                        analysis,
-                        note
-                    });
-                }
-            }
-            if (customerCode) {
-                syncCustomerCode(customer, customerCode);
-            }
-
-            if (!qualityPortfolio.includes(quality)) {
-                qualityPortfolio.push(quality);
-                qualityPortfolio.sort((a, b) => a.localeCompare(b, "tr"));
-                saveQualityPortfolio();
-            }
-
-            if (idInput) idInput.value = "";
-            if (customerInput) customerInput.value = customer;
-            if (codeInput) codeInput.value = customerCode || getCustomerCode(customer);
-            if (qualityInput) qualityInput.value = "";
-            if (analysisInput) analysisInput.value = "";
-            if (noteInput) noteInput.value = "";
-            selectedAnalysisCustomer = customer;
-            logAuditEvent(isNewEntry ? "add:analysis" : "update:analysis", `${customer} | ${quality}`);
-            saveAnalysisPortfolio();
-            renderAnalysisPortfolioList();
-            renderQualityPortfolioList();
-            updatePortfolioDatalists();
-            updateNewOrderAnalysisOptions();
-            applyAssignedOrdersToGeneratedPlan();
-            updatePlanTable();
-            showAlert("Analiz portföyü kaydedildi.", "success");
-        }
-
         function editAnalysisPortfolioEntry(entryId) {
             const entry = analysisPortfolio.find(item => item.id === entryId);
             if (!entry) {
@@ -10806,12 +8531,6 @@
         }
 
         function cancelInlineAnalysisEdit() {
-            editingCustomerAnalysisId = "";
-            renderAnalysisPortfolioList();
-        }
-
-        function selectCustomerDiameter(diameter) {
-            selectedCustomerDiameter = selectedCustomerDiameter === diameter ? "" : diameter;
             editingCustomerAnalysisId = "";
             renderAnalysisPortfolioList();
         }
@@ -10974,10 +8693,8 @@
                 pruneUnusedQualityPortfolioEntry(oldQuality);
             }
             saveAnalysisPortfolio();
-            renderQualityPortfolioList();
             renderAnalysisPortfolioList();
             updatePortfolioDatalists();
-            updateNewOrderAnalysisOptions();
             refreshOrderAssignmentViews();
             showAlert("Müşteri analizi güncellendi.", "success");
         }
@@ -11005,7 +8722,6 @@
             savePendingOrders();
             renderAnalysisPortfolioList();
             updatePortfolioDatalists();
-            updateNewOrderAnalysisOptions();
             refreshOrderAssignmentViews();
             showAlert("Analiz portföy kaydı silindi.", "success");
         }
@@ -11026,16 +8742,6 @@
 
         function selectAnalysisCustomer(customer) {
             selectedAnalysisCustomer = normalizeCustomerValue(customer);
-            const customerInput = document.getElementById("analysisCustomerName");
-            const codeInput = document.getElementById("analysisCustomerCode");
-            const qualityInput = document.getElementById("analysisQuality");
-            const analysisInput = document.getElementById("analysisText");
-            const idInput = document.getElementById("analysisPortfolioId");
-            if (customerInput) customerInput.value = selectedAnalysisCustomer;
-            if (codeInput) codeInput.value = getCustomerCode(selectedAnalysisCustomer);
-            if (qualityInput) qualityInput.value = "";
-            if (analysisInput) analysisInput.value = "";
-            if (idInput) idInput.value = "";
             editingCustomerAnalysisId = "";
             selectedCustomerDiameter = "";
             selectedCustomerDetailTab = "defaults";
@@ -11121,10 +8827,8 @@
             selectedAnalysisCustomer = customer;
             editingCustomerAnalysisId = "";
             saveAnalysisPortfolio();
-            renderQualityPortfolioList();
             renderAnalysisPortfolioList();
             updatePortfolioDatalists();
-            updateNewOrderAnalysisOptions();
             refreshOrderAssignmentViews();
             showAlert("Yeni müşteri kaydedildi.", "success");
         }
@@ -11152,7 +8856,6 @@
             logAuditEvent("update:customer", `${customerName} kodu: "${currentCode || "-"}" → "${customerCode || "-"}"`);
             saveAnalysisPortfolio();
             renderAnalysisPortfolioList();
-            updateNewOrderAnalysisOptions();
             refreshOrderAssignmentViews();
         }
 
@@ -11206,7 +8909,6 @@
             savePendingOrders();
             renderAnalysisPortfolioList();
             updatePortfolioDatalists();
-            updateNewOrderAnalysisOptions();
             refreshOrderAssignmentViews();
             showAlert(`${customerName} portföyden silindi.`, "success");
         }
@@ -11260,10 +8962,8 @@
             addingDefaultAnalysis = false;
             selectedAnalysisCustomer = customerName;
             saveAnalysisPortfolio();
-            renderQualityPortfolioList();
             renderAnalysisPortfolioList();
             updatePortfolioDatalists();
-            updateNewOrderAnalysisOptions();
             refreshOrderAssignmentViews();
             showAlert("Müşteri analizi kaydedildi.", "success");
         }
@@ -11680,29 +9380,6 @@
             return order.customAnalysis || order.analysis || "";
         }
 
-        function rememberOrderCustomAnalysis(order) {
-            if (!order || order.customAnalysis || order.analysisId || !order.analysis) {
-                return;
-            }
-            order.customAnalysis = order.analysis;
-        }
-
-        function buildPendingOrderAnalysisEditor(order) {
-            const sortedEntries = getSortedAnalysisEntries(order.customer, order.quality);
-            const options = sortedEntries
-                .map(entry => `<option value="${escapeHtml(entry.id)}"${entry.id === order.analysisId ? " selected" : ""}>${escapeHtml(getAnalysisSummary(entry))}</option>`)
-                .join("");
-            return `
-                <div class="pending-order-analysis-editor" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">
-                    <select onchange="selectPendingOrderAnalysis('${order.id}', this.value)">
-                        <option value="">Analiz seç</option>
-                        ${options}
-                    </select>
-                    <textarea placeholder="Analiz yaz" onchange="savePendingOrderAnalysisText('${order.id}', this.value)">${escapeHtml(getOrderAnalysisValue(order))}</textarea>
-                </div>
-            `;
-        }
-
         function buildAnalysisPicker(order) {
             if (!order) {
                 return "";
@@ -11713,28 +9390,6 @@
                     <textarea class="plan-inline-input" placeholder="Analiz yaz" onchange="savePendingOrderAnalysisText('${order.id}', this.value)">${escapeHtml(getOrderAnalysisValue(order))}</textarea>
                 </div>
             `;
-        }
-
-        function selectOrderAnalysis(orderId, value) {
-            const order = pendingOrders.find(item => item.id === orderId);
-            if (!order) {
-                return;
-            }
-
-            rememberOrderCustomAnalysis(order);
-            const entry = analysisPortfolio.find(item => item.id === value);
-            order.analysisId = entry ? entry.id : "";
-            order.analysis = entry ? entry.analysis : (order.customAnalysis || "");
-            if (entry) {
-                order.note = entry.note || "";
-            }
-            savePendingOrders();
-            refreshOrderAssignmentViews();
-            showAlert("Analiz siparişe bağlandı.", "success");
-        }
-
-        function selectPendingOrderAnalysis(orderId, value) {
-            selectOrderAnalysis(orderId, value);
         }
 
         function savePendingOrderAnalysisText(orderId, value) {
@@ -11751,240 +9406,6 @@
             savePendingOrders();
             refreshOrderAssignmentViews();
             showAlert("Sipariş analizi güncellendi.", "success");
-        }
-
-        function normalizePdfToken(value) {
-            return String(value || "")
-                .replace(/\s+/g, " ")
-                .trim();
-        }
-
-        function extractPdfOrdersFromRows(rows) {
-            const importedOrders = [];
-
-            rows.forEach(row => {
-                importedOrders.push(
-                    ...parsePdfOrderTokens(row.map(item => normalizePdfToken(item.str)).filter(Boolean))
-                );
-            });
-
-            return importedOrders;
-        }
-
-        function seedPdfOrderCodeCounters() {
-            const counters = {};
-            pendingOrders.forEach(order => {
-                const match = String(order.orderCode || "").match(/^(\d{1,2}\.\d{1,2}\.\d{4})-(\d+)$/);
-                if (!match) {
-                    return;
-                }
-                const sourceDate = match[1];
-                const sequence = parseInt(match[2], 10) || 0;
-                counters[sourceDate] = Math.max(counters[sourceDate] || 0, sequence);
-            });
-            return counters;
-        }
-
-        function assignPdfOrderCodes(importedOrders) {
-            const counters = seedPdfOrderCodeCounters();
-            importedOrders.forEach(order => {
-                if (!order.sourceDate || order.orderCode) {
-                    return;
-                }
-                counters[order.sourceDate] = (counters[order.sourceDate] || 0) + 1;
-                order.orderCode = `${order.sourceDate}-${counters[order.sourceDate]}`;
-            });
-        }
-
-        function loadPdfJsLibrary() {
-            return new Promise((resolve, reject) => {
-                if (window.pdfjsLib) {
-                    resolve(window.pdfjsLib);
-                    return;
-                }
-
-                const existingScript = document.getElementById("pdfjsScript");
-                if (existingScript) {
-                    existingScript.addEventListener("load", () => resolve(window.pdfjsLib));
-                    existingScript.addEventListener("error", reject);
-                    return;
-                }
-
-                const script = document.createElement("script");
-                script.id = "pdfjsScript";
-                script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-                script.onload = () => resolve(window.pdfjsLib);
-                script.onerror = reject;
-                document.head.appendChild(script);
-            });
-        }
-
-        async function importOrdersFromPdf() {
-            const input = document.getElementById("pdfOrderFile");
-            const file = input && input.files ? input.files[0] : null;
-            if (!file) {
-                showAlert("PDF dosyası seçin.", "error");
-                return;
-            }
-
-            try {
-                const pdfjsLib = await loadPdfJsLibrary();
-                if (!pdfjsLib) {
-                    showAlert("PDF okuyucu yüklenemedi. İnternet bağlantısını kontrol edin.", "error");
-                    return;
-                }
-
-                pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-                const data = await file.arrayBuffer();
-                const pdf = await pdfjsLib.getDocument({ data }).promise;
-                const rows = [];
-
-                for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-                    const page = await pdf.getPage(pageNumber);
-                    const textContent = await page.getTextContent();
-                    const groupedRows = [];
-
-                    textContent.items
-                        .map(item => ({
-                            str: item.str,
-                            x: item.transform[4],
-                            y: item.transform[5]
-                        }))
-                        .filter(item => normalizePdfToken(item.str))
-                        .sort((a, b) => b.y - a.y || a.x - b.x)
-                        .forEach(item => {
-                            let row = groupedRows.find(candidate => Math.abs(candidate.y - item.y) < 8);
-                            if (!row) {
-                                row = { y: item.y, items: [] };
-                                groupedRows.push(row);
-                            }
-                            row.items.push(item);
-                        });
-
-                    groupedRows.forEach(row => {
-                        rows.push(row.items.sort((a, b) => a.x - b.x));
-                    });
-                }
-
-                const importedOrders = extractPdfOrdersFromRows(rows);
-                if (importedOrders.length === 0) {
-                    showAlert("PDF içinde uygun sipariş satırı bulunamadı.", "error");
-                    return;
-                }
-                assignPdfOrderCodes(importedOrders);
-
-                pendingOrders.push(...importedOrders);
-                savePendingOrders();
-                updatePlanTable();
-                updateOrderBoard();
-                input.value = "";
-                showAlert(`${importedOrders.length} sipariş PDF'den eklendi.`, "success");
-            } catch (error) {
-                console.error(error);
-                showAlert("PDF okunamadı. Dosya metin seçilebilir tablo formatında olmalı.", "error");
-            }
-        }
-
-        function getUnassignedPendingOrders() {
-            return pendingOrders.filter(order => !order.assignedSlot);
-        }
-
-        function updateOrderBoard() {
-            const list = document.getElementById("pendingOrders");
-            const orderSelect = document.getElementById("orderSelect");
-            const countLabel = document.getElementById("pendingOrderCount");
-            const bulkDeleteButton = document.getElementById("bulkDeleteOrdersButton");
-            if (!list || !orderSelect) {
-                return;
-            }
-
-            list.innerHTML = "";
-            orderSelect.innerHTML = "";
-            const unassignedOrders = getUnassignedPendingOrders();
-            if (countLabel) {
-                countLabel.textContent = `(${unassignedOrders.length} sipariş)`;
-            }
-            if (bulkDeleteButton) {
-                bulkDeleteButton.disabled = unassignedOrders.length === 0;
-            }
-
-            if (unassignedOrders.length === 0) {
-                list.innerHTML = '<div class="status-cell">Bekleyen sipariş yok.</div>';
-                orderSelect.innerHTML = '<option value="">Sipariş yok</option>';
-                return;
-            }
-
-            unassignedOrders.forEach((order, index) => {
-                const card = document.createElement("div");
-                card.className = "pending-order-card";
-                card.draggable = true;
-                card.dataset.orderId = order.id;
-                card.innerHTML = `
-                    <div class="pending-order-main">
-                        <span class="pending-order-index">${index + 1}</span>
-                        <strong>${escapeHtml(getOrderLabel(order))}</strong>
-                    </div>
-                    ${buildPendingOrderAnalysisEditor(order)}
-                    <span>Sürükle veya slot seçerek ata</span>
-                    <div class="pending-order-actions">
-                        <button type="button" class="danger" onclick="deleteOrder('${order.id}', event)">Sil</button>
-                    </div>
-                `;
-                card.addEventListener("dragstart", event => {
-                    draggingOrderId = order.id;
-                    event.dataTransfer.setData("text/plain", order.id);
-                });
-                card.addEventListener("dragend", () => {
-                    draggingOrderId = null;
-                });
-                list.appendChild(card);
-
-                const option = document.createElement("option");
-                option.value = order.id;
-                option.textContent = getOrderLabel(order);
-                orderSelect.appendChild(option);
-            });
-        }
-
-        async function deleteAllOrders() {
-            const unassignedOrders = getUnassignedPendingOrders();
-            if (unassignedOrders.length === 0) {
-                return;
-            }
-
-            if (!await showConfirm(`${unassignedOrders.length} bekleyen sipariş silinsin mi?`)) {
-                return;
-            }
-
-            const deleteIds = new Set(unassignedOrders.map(order => order.id));
-            pendingOrders = pendingOrders.filter(order => !deleteIds.has(order.id));
-            savePendingOrders();
-            refreshOrderAssignmentViews();
-            showAlert("Bekleyen siparişler toplu silindi.", "success");
-        }
-
-        function updatePendingOrderLength(orderId, value) {
-            const order = pendingOrders.find(item => item.id === orderId);
-            if (!order) {
-                return;
-            }
-
-            const length = Math.max(1, parseInt(value, 10) || 0);
-            const customerKey = upperText(order.customer);
-            let updatedCount = 0;
-            pendingOrders.forEach(item => {
-                if (upperText(item.customer) !== customerKey) {
-                    return;
-                }
-                item.length = String(length);
-                updatedCount += 1;
-            });
-            savePendingOrders();
-            applyAssignedOrdersToGeneratedPlan();
-            updatePlanTable();
-            updateSlotCombo();
-            updateOrderBoard();
-            showAlert(`${upperText(order.customer)} için ${updatedCount} siparişin boyu güncellendi.`, "success");
         }
 
         function applyCustomerPortfolioDefaultsToOrder(order, options = {}) {
@@ -12424,20 +9845,6 @@
             }).filter(item => Number.isInteger(item.slotNumber));
         }
 
-        function getPlanRowTargetFromPointer(clientY) {
-            if (!planRowDragRects.length) {
-                return planRowDragTargetSlot;
-            }
-            let target = planRowDragRects[planRowDragRects.length - 1].slotNumber;
-            for (const item of planRowDragRects) {
-                if (clientY <= item.centerY) {
-                    target = item.slotNumber;
-                    break;
-                }
-            }
-            return target;
-        }
-
         function autoScrollPlanRowDrag(clientY) {
             const edgeSize = 90;
             const maxStep = 28;
@@ -12564,37 +9971,6 @@
                     control.tabIndex !== -1 &&
                     !control.readOnly
                 );
-        }
-
-        function focusPlanControlByOffset(currentControl, offset) {
-            const row = currentControl.closest("tr");
-            if (!row) {
-                return false;
-            }
-            const rows = Array.from(document.querySelectorAll("#planTable tr"));
-            const rowIndex = rows.indexOf(row);
-            let controls = getPlanRowEditableControls(row);
-            let controlIndex = controls.indexOf(currentControl);
-            if (controlIndex < 0) {
-                return false;
-            }
-
-            let nextIndex = controlIndex + offset;
-            let nextRowIndex = rowIndex;
-            while (nextRowIndex >= 0 && nextRowIndex < rows.length) {
-                controls = getPlanRowEditableControls(rows[nextRowIndex]);
-                if (nextIndex >= 0 && nextIndex < controls.length) {
-                    focusEditableControl(controls[nextIndex]);
-                    return true;
-                }
-                nextRowIndex += offset > 0 ? 1 : -1;
-                if (nextRowIndex < 0 || nextRowIndex >= rows.length) {
-                    return false;
-                }
-                controls = getPlanRowEditableControls(rows[nextRowIndex]);
-                nextIndex = offset > 0 ? 0 : controls.length - 1;
-            }
-            return false;
         }
 
         function focusPlanControlFromPosition(rowIndex, controlIndex, offset) {
@@ -13041,20 +10417,6 @@
             });
         }
 
-        function formatForecastDay(date) {
-            if (Number.isNaN(date.getTime())) {
-                return "";
-            }
-
-            return date.toLocaleString("tr-TR", {
-                weekday: "long",
-                day: "2-digit",
-                month: "long",
-                hour: "2-digit",
-                minute: "2-digit"
-            });
-        }
-
         function updatePlanningSettings() {
             CASTING_INTERVAL = Math.max(1, readNumber("castingInterval", CASTING_INTERVAL));
             CRITICAL_SLOT_GRACE_HOURS = CASTING_INTERVAL;
@@ -13062,10 +10424,6 @@
             for (const diameter of Object.keys(diameters)) {
                 diameters[diameter].daily_usage = Math.max(0, readNumber(`usage${diameter}`, diameters[diameter].daily_usage));
             }
-        }
-
-        function formatTon(value) {
-            return Number.isInteger(value) ? value.toString() : value.toFixed(1);
         }
 
         function formatStockDays(days) {
@@ -13078,14 +10436,6 @@
         function formatSlotStockDays(days) {
             if (!Number.isFinite(days)) return "∞";
             return days.toFixed(2);
-        }
-
-        function formatTimeInput(date) {
-            return date.toTimeString().slice(0, 5);
-        }
-
-        function formatStoredSlotTime(date) {
-            return Number.isFinite(date.getTime()) ? date.toISOString() : "";
         }
 
         function getTimePartsFromStoredValue(value) {
@@ -13105,40 +10455,6 @@
             return [hour, minute];
         }
 
-        function resolveStoredSlotTime(value, now = new Date()) {
-            if (!value) {
-                return null;
-            }
-
-            const parsedDate = new Date(value);
-            if (Number.isFinite(parsedDate.getTime())) {
-                return parsedDate;
-            }
-
-            const [hours, minutes] = String(value).split(":").map(Number);
-            if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
-                return null;
-            }
-
-            const slotTime = new Date(now);
-            slotTime.setHours(hours, minutes, 0, 0);
-            return slotTime;
-        }
-
-        function setOvenTime(ovenNumber, offsetHours) {
-            const input = document.getElementById(`lastCasting${ovenNumber}`);
-            if (!input) {
-                return;
-            }
-
-            const localDate = new Date();
-            localDate.setTime(Date.now() + offsetHours * 3600000);
-            input.value = formatStoredSlotTime(localDate);
-            syncTimePartsFromHidden(ovenNumber);
-            savePlannerSettings();
-            generatePlan();
-        }
-
         function syncTimePartsFromHidden(ovenNumber) {
             const hidden = document.getElementById(`lastCasting${ovenNumber}`);
             const hourInput = document.getElementById(`lastCasting${ovenNumber}Hour`);
@@ -13155,38 +10471,6 @@
         function syncAllTimePartsFromHidden() {
             for (let ovenNumber = 1; ovenNumber <= NUM_OVENS; ovenNumber++) {
                 syncTimePartsFromHidden(ovenNumber);
-            }
-        }
-
-        function handleTimePartInput(ovenNumber, part) {
-            const hourInput = document.getElementById(`lastCasting${ovenNumber}Hour`);
-            const minuteInput = document.getElementById(`lastCasting${ovenNumber}Minute`);
-            const hidden = document.getElementById(`lastCasting${ovenNumber}`);
-            if (!hourInput || !minuteInput || !hidden) {
-                return;
-            }
-
-            const activeInput = part === "hour" ? hourInput : minuteInput;
-            activeInput.value = activeInput.value.replace(/\D/g, "").slice(0, 2);
-
-            if (part === "hour" && activeInput.value.length === 2) {
-                const hour = Math.min(23, parseInt(activeInput.value, 10));
-                hourInput.value = hour.toString().padStart(2, "0");
-                minuteInput.focus();
-                minuteInput.select();
-            }
-
-            if (part === "minute" && activeInput.value.length === 2) {
-                const minute = Math.min(59, parseInt(activeInput.value, 10));
-                minuteInput.value = minute.toString().padStart(2, "0");
-            }
-
-            if (hourInput.value.length === 2 && minuteInput.value.length === 2) {
-                const slotTime = resolveStoredSlotTime(hidden.value) || new Date();
-                slotTime.setHours(parseInt(hourInput.value, 10), parseInt(minuteInput.value, 10), 0, 0);
-                hidden.value = formatStoredSlotTime(slotTime);
-                savePlannerSettings();
-                generatePlan();
             }
         }
 
@@ -13215,153 +10499,6 @@
                 firstSlot = new Date(lastCastingTimes[ovenIndex].getTime());
             }
             return firstSlot;
-        }
-
-        function findPreviousSlotForCritical(ovenIndex, criticalTime, now) {
-            let slotTime = getFirstSlotForOven(ovenIndex, now);
-            let previousSlot = null;
-            let count = 0;
-            while (slotTime <= criticalTime && count < 100) {
-                previousSlot = new Date(slotTime);
-                slotTime = new Date(slotTime.getTime() + CASTING_INTERVAL * 3600000);
-                count++;
-            }
-            return previousSlot;
-        }
-
-        function findBestSlotForCritical(criticalTime, now, minAfterTime = null) {
-            let bestSlot = null;
-
-            for (let ovenIndex = 0; ovenIndex < NUM_OVENS; ovenIndex++) {
-                const slotTime = findPreviousSlotForCritical(ovenIndex, criticalTime, now);
-                if (!slotTime) {
-                    continue;
-                }
-
-                if (minAfterTime && slotTime <= minAfterTime) {
-                    continue;
-                }
-
-                if (!bestSlot || slotTime > bestSlot.scheduledTime) {
-                    bestSlot = {
-                        ovenIndex,
-                        scheduledTime: slotTime
-                    };
-                }
-            }
-
-            return bestSlot;
-        }
-
-        function createAvailableSlots(now, weekEnd) {
-            const slots = [];
-            getActiveOvens().forEach(ovenIndex => {
-                let currentTime = new Date(now);
-                currentTime.setSeconds(0, 0);
-                while (currentTime < weekEnd) {
-                    slots.push({ ovenIndex, scheduledTime: new Date(currentTime), used: false });
-                    currentTime = new Date(currentTime.getTime() + CASTING_INTERVAL * 3600000);
-                }
-            });
-            slots.sort((a, b) => a.scheduledTime - b.scheduledTime || a.ovenIndex - b.ovenIndex);
-            return slots;
-        }
-
-        function createManualKmCastings(now, weekEnd) {
-            const manualCastings = [];
-            const usedKeys = new Set();
-            const addManualCasting = (slot, diameter, status) => {
-                if (!slot || slot.scheduledTime >= weekEnd || !diameters[diameter]) return;
-                const key = `${slot.ovenIndex}-${slot.scheduledTime.getTime()}`;
-                if (usedKeys.has(key)) return;
-                usedKeys.add(key);
-                manualCastings.push({
-                    slotNumber: manualCastings.length + 1,
-                    scheduledTime: new Date(slot.scheduledTime),
-                    diameter,
-                    type: "own",
-                    status,
-                    customer: null,
-                    ovenIndex: slot.ovenIndex,
-                    isManualKm: true
-                });
-            };
-
-            const availableSlots = createAvailableSlots(now, weekEnd);
-
-            manualKmSlots
-                .slice()
-                .sort((a, b) => (a.slotNumber || 0) - (b.slotNumber || 0))
-                .forEach(preference => {
-                    if (Number.isInteger(preference.ovenIndex) && Number.isFinite(new Date(preference.scheduledTime).getTime())) {
-                        addManualCasting(
-                            { ovenIndex: preference.ovenIndex, scheduledTime: new Date(preference.scheduledTime) },
-                            preference.diameter,
-                            "Manuel KM"
-                        );
-                        return;
-                    }
-                    if (Number.isInteger(preference.slotNumber) && preference.slotNumber >= 1) {
-                        addManualCasting(
-                            availableSlots[preference.slotNumber - 1],
-                            preference.diameter,
-                            `Manuel KM (${preference.slotNumber}. sıra)`
-                        );
-                    }
-                });
-
-            pendingOrders
-                .filter(order => order.assignedSlot && isKmOrder(order) && !order.isManualPlanRow)
-                .sort((a, b) => a.assignedSlot - b.assignedSlot)
-                .forEach(order => {
-                    addManualCasting(
-                        availableSlots[order.assignedSlot - 1],
-                        String(order.diameter || getPriorityDiameter()),
-                        `Manuel planda KM (${order.assignedSlot}. sıra)`
-                    );
-                });
-
-            return manualCastings;
-        }
-
-        function markManualKmSlotsUsed(slots, manualKmCastings) {
-            manualKmCastings.forEach(casting => {
-                const slot = slots.find(s =>
-                    s.ovenIndex === casting.ovenIndex &&
-                    Math.abs(s.scheduledTime - casting.scheduledTime) < 1000
-                );
-                if (slot) slot.used = true;
-            });
-        }
-        
-        function enforceMinIntervalBetweenOvens() {
-            if (castings.length <= 1) return;
-            
-            for (let i = 1; i < castings.length; i++) {
-                const prevCasting = castings[i - 1];
-                const currentCasting = castings[i];
-                if (currentCasting.isManualKm) {
-                    continue;
-                }
-                const timeDiffHours = (currentCasting.scheduledTime - prevCasting.scheduledTime) / 3600000;
-                
-                if (timeDiffHours < MIN_INTERVAL_BETWEEN_OVENS) {
-                    currentCasting.scheduledTime = new Date(
-                        prevCasting.scheduledTime.getTime() + MIN_INTERVAL_BETWEEN_OVENS * 3600000
-                    );
-                }
-            }
-        }
-
-        function pickSlotForCritical(crit, slots) {
-            const candidates = slots.filter(s =>
-                !s.used && s.scheduledTime <= crit.criticalTime
-            );
-            if (candidates.length === 0) return null;
-            // Pick the latest available slot before critical time
-            return candidates.reduce((best, s) =>
-                s.scheduledTime > best.scheduledTime ? s : best
-            );
         }
 
         function rescheduleRedundantKmCastings() {
@@ -13403,7 +10540,9 @@
         // aralıktaysa atlanır; kapalı bir ocağın açılış anı, sıradaki açık
         // ocağın saatinden önceyse o ocak araya girer — böylece slotlar zaman
         // sırasını korur.
-        function pickNextAutoSlot(ovenCycle, lastPlannedOven, ovenLastTime, fallbackBaseTime) {
+        function pickNextAutoSlot(ovenCycle, lastPlannedOven, ovenLastTime, fallbackBaseTime, planStartTime) {
+            // Planın ilk slotunun saati: kapanışın plana etki edip etmediği buna göre ölçülür.
+            const planStart = planStartTime ? planStartTime.getTime() : Infinity;
             const lastCycleIndex = ovenCycle.indexOf(lastPlannedOven);
             let open = null;
             let earliestOpen = null;
@@ -13422,11 +10561,15 @@
                 // Kapalıyken ilk slotlarda hiç yer almamış ocak: saati başka
                 // ocağın son dökümünden türetildiği için açılış anını
                 // kaçırabiliyordu. Açılış o aralıktaysa ocak açılışta döner.
+                // Açılış tam bir döküm saatine denk gelse ya da önceki slotun
+                // gerisinde kalsa da ocak, tahmini saatiyle döngüdeki sırasını
+                // alıp kendinden erken ocakların önüne geçmez; açılıştan (en
+                // erken önceki slotun saatinden) itibaren sıraya katılır.
                 if (!resume && !ovenLastTime[ovenIndex]) {
                     const closure = plannedOvenClosures && plannedOvenClosures[ovenIndex];
                     const closureEnd = closure && closure.enabled !== false ? Date.parse(closure.end) : NaN;
-                    if (Number.isFinite(closureEnd) && closureEnd > baseTime.getTime() && closureEnd < time.getTime()) {
-                        resume = new Date(closureEnd);
+                    if (Number.isFinite(closureEnd) && closureEnd > planStart && closureEnd <= time.getTime()) {
+                        resume = new Date(Math.max(closureEnd, baseTime.getTime()));
                     }
                 }
                 if (!resume) {
@@ -13445,7 +10588,15 @@
             // (ör. O1 04:00, O2 08:00, O3 12:00): duruştan etkilenen bir ocak
             // varsa döngü sırası yerine saati en erken olan ocak önce gelir,
             // slotlar zaman sırasında kalır. Duruş yoksa döngü sırası aynen korunur.
-            if (anyShifted) open = earliestOpen;
+            // Ocak kapatması planı etkiliyorsa da saat sırası esastır: araya
+            // giren (açılan) ocaktan sonra döngü sırası saati daha erken olan
+            // ocağı atlayabiliyordu (ör. O2 13:00, O1 15:00, sonra O2 01:00 ve
+            // ancak ardından O3 16:00). Eşit saatte döngü sırası korunur.
+            const closureInPlay = ovenCycle.some(ovenIndex => {
+                const closure = plannedOvenClosures && plannedOvenClosures[ovenIndex];
+                return closure && closure.enabled !== false && Date.parse(closure.end) > planStart;
+            });
+            if (anyShifted || closureInPlay) open = earliestOpen;
             if (open && (!reopened || open.scheduledTime <= reopened.scheduledTime)) return open;
             // Hiçbir ocak uygun değilse (hepsi kapalı) döngü eskisi gibi ilerler.
             return reopened || open || first;
@@ -13471,7 +10622,7 @@
                     casting.isSlotPlan = true;
                     casting.slotPlanIndex = index;
                 } else {
-                    const next = pickNextAutoSlot(ovenCycle, lastPlannedOven, ovenLastTime, castings[index - 1]?.scheduledTime || new Date());
+                    const next = pickNextAutoSlot(ovenCycle, lastPlannedOven, ovenLastTime, castings[index - 1]?.scheduledTime || new Date(), castings[0]?.scheduledTime);
                     ovenIndex = next.ovenIndex;
                     scheduledTime = next.scheduledTime;
                     delete casting.isSlotPlan;
@@ -13646,17 +10797,13 @@
             kenanPlanContextCache = null;
 
             updatePlanTable();
-            updateKmPlanTable();
-            updateSlotCombo();
             updateStockDashboard();
             renderStockSimDashboard();
             updateCastingForecast();
-            updateReportSlotCombo();
             // Fason seçicileri önce dolsun: updateStockPreviewSlotCombo panel
             // durumunu kaydederken boş seçicilerle kayıtlı seçimi ezmesin.
             updateFasonStockSlotCombos();
             updateStockPreviewSlotCombo();
-            updateOrderBoard();
         }
 
         function buildSlotTypeControl(casting) {
@@ -13711,29 +10858,6 @@
             manualInsertedSlots = manualInsertedSlots.filter(s => s.id !== id);
             saveManualInsertedSlots();
             generatePlan();
-        }
-
-        function setManualInsertedTime(id, timeValue) {
-            const slot = manualInsertedSlots.find(s => s.id === id);
-            if (!slot || !timeValue) return;
-            const d = new Date(slot.scheduledTime);
-            const [h, m] = timeValue.split(':').map(Number);
-            d.setHours(h, m, 0, 0);
-            slot.scheduledTime = d.toISOString();
-            saveManualInsertedSlots();
-        }
-
-        function commitManualInsertedTime() {
-            generatePlan();
-        }
-
-        function setManualInsertedOven(id, ovenIndex) {
-            const slot = manualInsertedSlots.find(s => s.id === id);
-            if (!slot) return;
-            slot.ovenIndex = ovenIndex;
-            saveManualInsertedSlots();
-            const casting = castings.find(c => c.insertedSlotId === id);
-            if (casting) { casting.ovenIndex = ovenIndex; updatePlanTable(); }
         }
 
         const CUSTOMER_COLOR_PALETTE = [
@@ -13934,19 +11058,6 @@
             return !castingAnalysis || castingAnalysis === defaultAnalysis;
         }
 
-        function getReportRowClass(casting) {
-            if (!casting) return "";
-            if (casting.type === "own") {
-                if (!isKmAnalysisDefault(casting)) {
-                    const colorIndex = getCustomerColorIndex("KM", casting.quality || "", casting.analysis || "");
-                    return `km km-custom c${colorIndex}`;
-                }
-                return String(getEffectiveCastingDiameter(casting)) === "254" ? "km km-254" : "km";
-            }
-            const colorIndex = getReportCustomerColorIndex(casting);
-            return colorIndex === null ? "customer" : `customer c${colorIndex}`;
-        }
-
         function getReportRowColors(casting) {
             if (casting && casting.type === "own") {
                 if (!isKmAnalysisDefault(casting)) {
@@ -13970,19 +11081,6 @@
                 .join("\n");
         }
 
-        function setFirstSlotTimeFromTable(slotNumber, timeValue) {
-            setFirstSlotTime(slotNumber, timeValue);
-        }
-
-        function setFirstSlotDateTime(slotNumber, datetimeValue) {
-            if (slotNumber < 1 || slotNumber > getEditableSlotCount() || !datetimeValue) return;
-            const date = new Date(datetimeValue);
-            if (isNaN(date.getTime())) return;
-            slotPlan[slotNumber - 1].time = date.toISOString();
-            saveSlotPlan();
-            generatePlan();
-        }
-
         function setFirstSlotDate(slotNumber, dateValue) {
             if (slotNumber < 1 || slotNumber > getEditableSlotCount() || !dateValue) return;
             const slot = slotPlan[slotNumber - 1];
@@ -13994,35 +11092,10 @@
             saveSlotPlan();
         }
 
-        function openSlotDatePicker(slotNumber) {
-            const picker = document.getElementById(`slotDatePicker_${slotNumber}`);
-            if (!picker) return;
-            const slot = slotPlan[slotNumber - 1];
-            if (slot) {
-                const date = new Date(slot.time);
-                const pad = n => String(n).padStart(2, '0');
-                picker.value = `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-            }
-            if (picker.showPicker) {
-                picker.showPicker();
-            } else {
-                picker.click();
-            }
-        }
-
         function changeMaxSlots(delta) {
             MAX_SLOTS = Math.max(3, Math.min(60, MAX_SLOTS + delta));
             document.getElementById("maxSlotsDisplay").textContent = MAX_SLOTS;
             savePlannerSettings();
-            generatePlan();
-        }
-
-        function clearFirstSlotOverridesAfterCompletion() {
-            // Devre dışı
-        }
-
-        function commitFirstSlotTime() {
-            saveSlotPlan();
             generatePlan();
         }
 
@@ -14067,10 +11140,6 @@
         function getKmDefaultQuality(diameter) {
             const q = diameter ? kmDefaultQualityByDiameter[String(diameter)] : null;
             return normalizeQualityValue(q) || KM_QUALITY;
-        }
-
-        function formatAnalysisHtml(value) {
-            return escapeHtml(value).replace(/\n/g, "<br>");
         }
 
         function updatePlanTable() {
@@ -14267,52 +11336,6 @@
             return castings.slice(0, MAX_SLOTS);
         }
 
-        function updateKmPlanTable() {
-            const tbody = document.getElementById("kmPlanTable");
-            if (!tbody) return;
-            const kmCastings = castings.filter(c => c.type === "own");
-            if (kmCastings.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#999;">KM dökümü planlanmadı.</td></tr>`;
-                return;
-            }
-            tbody.innerHTML = kmCastings.map(c => {
-                const dayTime = c.scheduledTime.toLocaleString("tr-TR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-                return `<tr>
-                    <td>${c.slotNumber}</td>
-                    <td></td>
-                    <td>${c.diameter !== "Boş" ? c.diameter + "mm" : ""}</td>
-                    <td></td>
-                    <td></td>
-                    <td>${escapeHtml(c.status || "")}</td>
-                    <td>${dayTime}</td>
-                    <td>Ocak ${c.ovenIndex + 1}</td>
-                </tr>`;
-            }).join("");
-        }
-
-        function updateSlotCombo() {
-            const select = document.getElementById("slotSelect");
-            if (!select) {
-                return;
-            }
-            select.innerHTML = "";
-
-            const customerSlots = getVisibleManualCastings().filter(c => c.type === "customer");
-            if (customerSlots.length === 0) {
-                select.innerHTML = '<option>Uygun slot yok</option>';
-                return;
-            }
-
-            customerSlots.forEach(casting => {
-                const option = document.createElement("option");
-                option.value = casting.slotNumber;
-                option.text = casting.customer
-                    ? `Slot ${casting.slotNumber} - ${casting.customer}`
-                    : `Slot ${casting.slotNumber}`;
-                select.appendChild(option);
-            });
-        }
-
         function advanceBaseLotAfterCompletion() {
             const baseLot = getBaseLotNumber();
             if (baseLot === null) {
@@ -14489,26 +11512,6 @@
             return true;
         }
 
-        function updateReportSlotCombo() {
-            const select = document.getElementById("reportUntilSlot");
-            if (!select) {
-                return;
-            }
-
-            const previousValue = select.value;
-            select.innerHTML = '<option value="">Tüm slotlar</option>';
-            getVisibleManualCastings().forEach(casting => {
-                const option = document.createElement("option");
-                option.value = String(casting.slotNumber);
-                option.textContent = `Slot ${casting.slotNumber}`;
-                select.appendChild(option);
-            });
-
-            if (previousValue && getVisibleManualCastings().some(casting => String(casting.slotNumber) === previousValue)) {
-                select.value = previousValue;
-            }
-        }
-
         function updateStockPreviewSlotCombo() {
             const select = document.getElementById("stockPreviewSlot");
             const simSelect = document.getElementById("stockSimSlot");
@@ -14674,66 +11677,6 @@
             return canvas;
         }
 
-        function applyCustomerStockCredits() {
-            const credits = {};
-            const plannedCastings = castings
-                .slice()
-                .sort((a, b) => a.scheduledTime - b.scheduledTime || a.ovenIndex - b.ovenIndex);
-
-            plannedCastings.forEach(casting => {
-                if (casting.type === "customer" && casting.customer && diameters[casting.diameter]) {
-                    credits[casting.diameter] = (credits[casting.diameter] || 0) + 1;
-                    return;
-                }
-
-                if (casting.type === "own" && credits[casting.diameter] > 0) {
-                    credits[casting.diameter] -= 1;
-                    casting.type = "customer";
-                    casting.diameter = "Boş";
-                    casting.status = "Müşteri dökümü için uygun";
-                    casting.customer = null;
-                    casting.length = null;
-                    casting.castingNumber = null;
-                }
-            });
-        }
-
-        function addCustomerCasting() {
-            const slotNumber = parseInt(document.getElementById("slotSelect").value);
-            const diameter = document.getElementById("castingDiameterSelect").value;
-            const customerLength = document.getElementById("castingLength").value.trim();
-            const customerName = document.getElementById("castingCustomerName").value.trim();
-
-            if (!customerName) {
-                showAlert("Müşteri adı girin!", 'error');
-                return;
-            }
-
-            if (!customerLength || parseFloat(customerLength) <= 0) {
-                showAlert("Boy bilgisini mm cinsinden girin!", 'error');
-                return;
-            }
-
-            const casting = castings.find(c => c.slotNumber === slotNumber);
-            if (casting && casting.type === "customer") {
-                casting.customer = customerName;
-                casting.length = customerLength;
-                casting.diameter = diameter;
-                casting.status = "Müşteri: " + customerName + " - " + customerLength + "mm";
-                document.getElementById("castingCustomerName").value = "";
-                document.getElementById("castingLength").value = "";
-                
-                updatePlanTable();
-                updateSlotCombo();
-                updateCastingForecast();
-                updateReportSlotCombo();
-                updateStockPreviewSlotCombo();
-                showAlert("✓ Müşteri dökümü eklendi!", 'success');
-            } else {
-                showAlert("Geçerli boş slot seçin!", 'error');
-            }
-        }
-
         function getStockDashboardRows() {
             const now = new Date();
             return Object.keys(diameters).map(diameter => {
@@ -14749,25 +11692,6 @@
                 const level = Number.isFinite(days) ? (days <= 2 ? "is-danger" : days <= 3 ? "is-warning" : "is-good") : "is-good";
                 const marker = level === "is-good" ? "✓" : "!";
                 return { diameter, emptyText: label, level, marker };
-            });
-        }
-
-        function renderStockDashboardRows() {
-            const rowsContainer = document.getElementById("stockDashboardRows");
-            if (!rowsContainer) {
-                return;
-            }
-
-            rowsContainer.innerHTML = "";
-            getStockDashboardRows().forEach(item => {
-                const row = document.createElement("div");
-                row.className = `stock-dashboard-row ${item.level}`;
-                row.innerHTML = `
-                    <strong>${item.diameter}mm</strong>
-                    <span>${item.emptyText}</span>
-                    <b>${item.marker}</b>
-                `;
-                rowsContainer.appendChild(row);
             });
         }
 
@@ -15091,15 +12015,6 @@
             return canvas;
         }
 
-        function blobToDataUrl(blob) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-            });
-        }
-
         function dataUrlToBlob(dataUrl) {
             const parts = dataUrl.split(",");
             const mimeMatch = parts[0].match(/data:([^;]+);base64/);
@@ -15218,12 +12133,6 @@
             }
         }
 
-        function getReportSlotLimit() {
-            const select = document.getElementById("reportUntilSlot");
-            const value = parseInt(select && select.value, 10);
-            return Number.isFinite(value) && value > 0 ? value : null;
-        }
-
         function isEmptyReportRow(casting) {
             if (!casting) return true;
             if (casting.diameter === "Boş") return true;
@@ -15232,11 +12141,7 @@
         }
 
         function getReportCastings() {
-            const slotLimit = getReportSlotLimit();
-            const base = slotLimit
-                ? castings.filter(casting => casting.slotNumber <= slotLimit)
-                : getVisibleManualCastings();
-            return base.filter(casting => !isEmptyReportRow(casting));
+            return getVisibleManualCastings().filter(casting => !isEmptyReportRow(casting));
         }
 
         function getReportHeaders(options = {}) {
@@ -15260,38 +12165,6 @@
 
         function hasReportNotes(reportCastings) {
             return (reportCastings || []).some(casting => String(casting.note || "").trim());
-        }
-
-        function getReportColumnWidths(options = {}) {
-            const includeDateTime = options.includeDateTime !== false;
-            const includeOven = options.includeOven === true;
-            const includeNote = options.includeNote !== false;
-            if (!includeNote && includeDateTime && includeOven) {
-                return ["5.2%", "7.6%", "13%", "7.8%", "10.2%", "13.2%", "28%", "9.8%", "5.2%"];
-            }
-            if (!includeNote && includeDateTime) {
-                return ["5.5%", "8%", "13.8%", "8.1%", "10.5%", "13.8%", "29%", "11.3%"];
-            }
-            if (!includeNote && includeOven) {
-                return ["5.8%", "8.4%", "14.8%", "8.5%", "11%", "14.2%", "30.2%", "7.1%"];
-            }
-            if (!includeNote) {
-                return ["6.5%", "7%", "12%", "7%", "10%", "13%", "44.5%"];
-            }
-            if (includeDateTime && includeOven) {
-                return ["4.4%", "6.2%", "8%", "6.4%", "8.2%", "9.8%", "24%", "19.8%", "8.4%", "4.8%"];
-            }
-            if (includeDateTime) {
-                return ["4.7%", "6.6%", "8.6%", "6.6%", "8.6%", "10.2%", "25.2%", "18.3%", "11.2%"];
-            }
-            if (includeOven) {
-                return ["4.9%", "6.9%", "9.2%", "6.8%", "8.8%", "10.4%", "26%", "20.2%", "6.8%"];
-            }
-            return ["6.5%", "7%", "11%", "6.5%", "11%", "12%", "24%", "22%"];
-        }
-
-        function getReportColgroupHtml(options = {}) {
-            return `<colgroup>${getReportColumnWidths(options).map(width => `<col style="width:${width}">`).join("")}</colgroup>`;
         }
 
         function formatLengthMetre(lengthMm) {
@@ -15353,46 +12226,6 @@
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
-        }
-
-        function buildPlanShareText() {
-            const header = getReportHeaders({ includeDateTime: false });
-            return [
-                "ÜRETİM PLANI",
-                new Date().toLocaleString("tr-TR", {
-                    day: "2-digit",
-                    month: "long",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit"
-                }),
-                "",
-                header.join(" | "),
-                ...buildReportRows(undefined, { includeDateTime: false }).map(row => row.join(" | "))
-            ].join("\n");
-        }
-
-        function wrapCanvasText(context, text, maxWidth) {
-            return String(text || "").split("\n").flatMap(line => {
-                const words = line.split(/\s+/).filter(Boolean);
-                if (words.length === 0) {
-                    return [""];
-                }
-
-                const lines = [];
-                let current = "";
-                words.forEach(word => {
-                    const test = current ? `${current} ${word}` : word;
-                    if (context.measureText(test).width <= maxWidth || !current) {
-                        current = test;
-                    } else {
-                        lines.push(current);
-                        current = word;
-                    }
-                });
-                lines.push(current);
-                return lines;
-            });
         }
 
         // ==================== PLAN ÇIKTISI / PLANI KOPYALA: ORTAK DÜZEN ====================
@@ -17354,24 +14187,6 @@
             reportWindow.focus();
         }
 
-        function printPlan() {
-            const missingCasting = findCastingMissingCustomerCode(getVisibleManualCastings().filter(c => !isEmptyReportRow(c)));
-            if (missingCasting) {
-                showCustomerCodeMissingWarning(getLotNumberForSlot(missingCasting.slotNumber));
-                return;
-            }
-            const html = createPlanOnlyReportHtml({ includeDateTime: false });
-            if (window.networkStore && window.networkStore.openReportWindow) {
-                window.networkStore.openReportWindow(html);
-            } else {
-                const reportWindow = openSizedReportWindow();
-                if (!reportWindow) { showAlert("Yazdırma penceresi açılamadı.", "error"); return; }
-                reportWindow.document.write(html);
-                reportWindow.document.close();
-                reportWindow.focus();
-            }
-        }
-
         function showConfirm(message) {
             return new Promise(resolve => {
                 const overlay = document.getElementById("confirmOverlay");
@@ -17675,9 +14490,7 @@
             loadKmAnalysisSettings();
             loadCustomerMaxLengths();
             updatePortfolioDatalists();
-            renderQualityPortfolioList();
             renderAnalysisPortfolioList();
-            updateNewOrderAnalysisOptions();
             syncAllTimePartsFromHidden();
             if (!document.body.classList.contains('customer-window-mode')) {
                 generatePlan();
@@ -17851,121 +14664,6 @@
 
         const _origSaveManualInsertedSlots = saveManualInsertedSlots;
         saveManualInsertedSlots = function() { _origSaveManualInsertedSlots.apply(this, arguments); scheduleSyncToNetwork(); };
-
-        let _selectedBackupFile = null;
-
-        async function manualSyncFromNetwork() {
-            if (!window.networkStore) {
-                alert("Ağ desteği bu sürümde etkin değil.");
-                return;
-            }
-            setNetworkStatus('warn', 'Bağlanıyor...');
-            try {
-                const [mainResult, backupsResult] = await Promise.all([
-                    window.networkStore.load(),
-                    window.networkStore.listBackups(),
-                ]);
-
-                if (!mainResult.ok && mainResult.reason === 'network_unavailable') {
-                    setNetworkStatus('idle', 'Ağ yok – yerel');
-                    alert("Ağ klasörüne ulaşılamıyor.");
-                    return;
-                }
-
-                setNetworkStatus('ok', 'Ağ bağlı');
-
-                const list = document.getElementById('backupList');
-                list.innerHTML = '';
-                _selectedBackupFile = null;
-                document.getElementById('backupModalLoad').disabled = true;
-
-                // En güncel kayıt (data.json) her zaman ilk sırada
-                if (mainResult.ok && mainResult.data) {
-                    const li = document.createElement('li');
-                    li.textContent = 'En güncel kayıt (şu an aktif)';
-                    li.dataset.file = '__current__';
-                    li.addEventListener('click', () => selectBackupItem(li));
-                    list.appendChild(li);
-                }
-
-                if (backupsResult.ok) {
-                    backupsResult.backups.forEach(filename => {
-                        // data_2026-06-09_14-30-00.json → 09.06.2026 14:30:00
-                        const m = filename.match(/data_(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})\.json/);
-                        const label = m
-                            ? `${m[3]}.${m[2]}.${m[1]}  ${m[4]}:${m[5]}:${m[6]}`
-                            : filename;
-                        const li = document.createElement('li');
-                        li.textContent = label;
-                        li.dataset.file = filename;
-                        li.addEventListener('click', () => selectBackupItem(li));
-                        list.appendChild(li);
-                    });
-                }
-
-                if (!list.children.length) {
-                    list.innerHTML = '<li style="color:#94a3b8;cursor:default;">Kayıt bulunamadı</li>';
-                }
-
-                document.getElementById('backupSelectModal').classList.add('open');
-            } catch (e) {
-                setNetworkStatus('error', 'Bağlantı hatası');
-                alert("Ağa bağlanırken hata oluştu.");
-            }
-        }
-
-        function selectBackupItem(li) {
-            document.querySelectorAll('#backupList li').forEach(el => el.classList.remove('selected'));
-            li.classList.add('selected');
-            _selectedBackupFile = li.dataset.file;
-            document.getElementById('backupModalLoad').disabled = false;
-        }
-
-        function closeBackupModal() {
-            document.getElementById('backupSelectModal').classList.remove('open');
-            _selectedBackupFile = null;
-        }
-
-        async function loadSelectedBackup() {
-            if (!_selectedBackupFile) return;
-            let result;
-            try {
-                if (_selectedBackupFile === '__current__') {
-                    result = await window.networkStore.load();
-                } else {
-                    result = await window.networkStore.loadBackup(_selectedBackupFile);
-                }
-            } catch (e) {
-                alert("Yükleme sırasında hata oluştu.");
-                return;
-            }
-            if (!result.ok || !result.data) {
-                alert("Seçilen kayıt yüklenemedi.");
-                return;
-            }
-            closeBackupModal();
-            applyNetworkData(result.data);
-            loadPlannerSettings();
-            loadPlannedDowntime();
-            updatePlannedDowntimeButton();
-            loadOvenClosures();
-            updateOvenClosureButton();
-            loadPendingOrders();
-            loadManualKmSlots();
-            loadManualInsertedSlots();
-            loadCompletedCastings();
-            loadAnalysisPortfolio();
-            loadQualityPortfolio();
-            loadKmAnalysisSettings();
-            loadCustomerMaxLengths();
-            updatePortfolioDatalists();
-            renderQualityPortfolioList();
-            renderAnalysisPortfolioList();
-            updateNewOrderAnalysisOptions();
-            syncAllTimePartsFromHidden();
-            generatePlan();
-            setNetworkStatus('ok', 'Yüklendi');
-        }
 
         // ────────────────────────────────────────────────────────────────────────
 
@@ -18185,9 +14883,7 @@
             loadKmAnalysisSettings();
             loadCustomerMaxLengths();
             updatePortfolioDatalists();
-            renderQualityPortfolioList();
             renderAnalysisPortfolioList();
-            updateNewOrderAnalysisOptions();
             syncAllTimePartsFromHidden();
             bindPersistentInputs();
             bindStockInputNavigation();
@@ -18243,11 +14939,8 @@
             if (event.key === ANALYSIS_PORTFOLIO_STORAGE_KEY || event.key === QUALITY_PORTFOLIO_STORAGE_KEY) {
                 loadAnalysisPortfolio();
                 loadQualityPortfolio();
-                renderQualityPortfolioList();
                 renderAnalysisPortfolioList();
                 updatePortfolioDatalists();
-                updateNewOrderAnalysisOptions();
-                updateOrderBoard();
             }
             // Etkin olmayan listenin KM analizi değiştiyse yalnızca sekmesini tazele.
             if ((event.key === PLAN_MODE_STORAGE_KEYS.kenan.kmAnalysis || event.key === PLAN_MODE_STORAGE_KEYS.fason.kmAnalysis) &&

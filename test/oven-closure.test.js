@@ -12,17 +12,16 @@ const H = 3600000;
 const T0 = Date.parse("2026-10-16T08:00:00.000Z");
 const at = hours => new Date(T0 + hours * H);
 
-function plan({ closures = {}, count = 9, activeOvens = [0, 1, 2], manualSlotCount = 3, slotPlan }) {
+function plan({ closures = {}, count = 9, activeOvens = [0, 1, 2], manualSlotCount = 3, slotPlan, realCycle = false, interval = 9 }) {
     const castings = Array.from({ length: count }, () => ({ scheduledTime: at(0), ovenIndex: 0 }));
-    const fns = loadAppFunctions(
-        ["applySlotPlanTimingToCastings", "pickNextAutoSlot", "getOvenClosureResume"],
-        {
+    const names = ["applySlotPlanTimingToCastings", "pickNextAutoSlot", "getOvenClosureResume"];
+    if (realCycle) names.push("getSlotPlanOvenCycle");
+    const mocks = {
             getActiveOvens: () => activeOvens.slice(),
             getEditableSlotCount: () => manualSlotCount,
-            getSlotPlanOvenCycle: () => activeOvens.slice(),
             applyPlannedDowntimeShift: (ovenIndex, date) => date,
             isOvenStoppedByDowntime: () => false,
-            CASTING_INTERVAL: 9,
+            CASTING_INTERVAL: interval,
             MAX_MANUAL_SLOTS: 9,
             saveSlotPlan: () => {},
             plannedOvenClosures: closures,
@@ -32,8 +31,9 @@ function plan({ closures = {}, count = 9, activeOvens = [0, 1, 2], manualSlotCou
                 { ovenIndex: 2, time: at(6).toISOString() },
             ],
             castings,
-        }
-    );
+    };
+    if (!realCycle) mocks.getSlotPlanOvenCycle = () => activeOvens.slice();
+    const fns = loadAppFunctions(names, mocks);
     fns.applySlotPlanTimingToCastings();
     return castings.map(c => ({ oven: c.ovenIndex + 1, h: (c.scheduledTime.getTime() - T0) / H }));
 }
@@ -171,4 +171,34 @@ test("kapalı ocak yokken elle seçilen slot sayısı eskisi gibi 3", () => {
 
 test("duruştan önce O2 hâlâ çalışıyorsa ilk slotlarda yer alabilir", () => {
     assert.equal(manualCount({ slotPlanOvens: [0, 1, 2, 0, 2], stopped: [1] }), 3);
+});
+
+test("O1 kapalıyken O2, O3 elle seçilince O1 açıldıktan sonra sıra O2-O3-O1 devam eder", () => {
+    // Ekran: 1. slot O2 13:00, 2. slot O3 16:00, O1 ertesi gün 20:00'de açılır.
+    const closures = { 0: { start: at(-10).toISOString(), end: at(31).toISOString(), enabled: true } };
+    const slotPlan = [
+        { ovenIndex: 1, time: at(0).toISOString() },
+        { ovenIndex: 2, time: at(3).toISOString() },
+    ];
+    const result = plan({ closures, slotPlan, manualSlotCount: 2, count: 10, realCycle: true, interval: 12 });
+    assert.deepEqual(result, [
+        { oven: 2, h: 0 }, { oven: 3, h: 3 }, { oven: 2, h: 12 }, { oven: 3, h: 15 },
+        { oven: 2, h: 24 }, { oven: 3, h: 27 }, { oven: 1, h: 31 },
+        { oven: 2, h: 36 }, { oven: 3, h: 39 }, { oven: 1, h: 43 },
+    ]);
+});
+test("O1 açılışı herhangi bir saatte olsa da slotlar zaman sırasında kalır", () => {
+    const slotPlan = [
+        { ovenIndex: 1, time: at(0).toISOString() },
+        { ovenIndex: 2, time: at(3).toISOString() },
+    ];
+    for (const end of [4, 12, 15, 18, 24, 26, 27, 28, 36, 40]) {
+        const closures = { 0: { start: at(-10).toISOString(), end: at(end).toISOString(), enabled: true } };
+        const result = plan({ closures, slotPlan, manualSlotCount: 2, count: 10, realCycle: true, interval: 12 });
+        result.slice(1).forEach((slot, i) => {
+            assert.ok(slot.h >= result[i].h, `açılış ${end}: ${JSON.stringify(result)}`);
+        });
+        const o1 = result.find(slot => slot.oven === 1);
+        assert.equal(o1.h, Math.max(end, 3), `açılış ${end}: O1 açılışta sıraya katılmalı`);
+    }
 });

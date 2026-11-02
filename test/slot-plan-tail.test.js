@@ -17,6 +17,7 @@ function setup({ manualSlotCount, activeOvens, slotPlan, castings }) {
         applyPlannedDowntimeShift: (ovenIndex, date) => date,
         getOvenClosureResume: () => null,
         isOvenStoppedByDowntime: () => false,
+        plannedOvenClosures: {},
         CASTING_INTERVAL: 5,
         MAX_MANUAL_SLOTS: 9,
         saveSlotPlan: () => saveCalls.push(true),
