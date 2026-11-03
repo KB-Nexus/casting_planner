@@ -9597,10 +9597,11 @@
             const isCopyableRow = casting && (casting.type === "customer" || casting.type === "own");
             const activeClass = selectedPlanCopySlot === casting.slotNumber ? " active" : "";
             const disabled = isCopyableRow ? "" : " disabled";
-            const title = isCopyableRow
-                ? "Satırı seç; Ctrl+C ile kopyala, hedef satırı seçip Ctrl+V ile yapıştır"
-                : "Bu satır kopyalanamaz";
-            return `<button type="button" class="row-copy-button${activeClass}" tabindex="-1" title="${title}"${disabled} draggable="true" onclick="selectPlanCopySlot(${casting.slotNumber})" ondragstart="handlePlanRowDragStart(event, ${casting.slotNumber})" ondragend="handlePlanRowDragEnd()">Seç</button>`;
+            // Yerel `title` ipucu yok: Windows'ta ipucu açılınca düğme hover'ı
+            // kaybedip geri alıyor ve düğme titriyordu. Kullanım bilgisi
+            // seçince çıkan mesajda veriliyor.
+            const label = isCopyableRow ? "Satırı seç" : "Bu satır kopyalanamaz";
+            return `<button type="button" class="row-copy-button${activeClass}" tabindex="-1" aria-label="${label}"${disabled} draggable="true" onclick="selectPlanCopySlot(${casting.slotNumber})" ondragstart="handlePlanRowDragStart(event, ${casting.slotNumber})" ondragend="handlePlanRowDragEnd()">Seç</button>`;
         }
 
         function selectPlanCopySlot(slotNumber) {
@@ -9612,7 +9613,7 @@
 
             selectedPlanCopySlot = slotNumber;
             updatePlanCopySelectionState();
-            showAlert(`Slot ${slotNumber} seçildi.`, "success");
+            showAlert(`Slot ${slotNumber} seçildi. Ctrl+C ile kopyalayıp hedef satırı seçerek Ctrl+V ile yapıştırabilirsiniz.`, "success");
         }
 
         function updatePlanCopySelectionState() {
@@ -12374,7 +12375,9 @@
         // birini genişletmek komşusunu daraltır. Bağımsız fonksiyondur (kaynağı
         // Plan Çıktısı penceresine de gömülür); ters tırnak kullanmaz.
         // settings: { slotCount, bold, theme, columns, customerMode, colPercents, colSignature }
-        function renderPlanCopyCanvas(data, settings, logoImage) {
+        // pixelScale: ekranda gösterim için cihaz piksel oranı (birebir net),
+        // panoya kopyalanan görsel için daha yüksek bir çarpan.
+        function renderPlanCopyCanvas(data, settings, logoImage, pixelScale) {
             function roundedRect(ctx, x, y, w, h, r) {
                 ctx.beginPath();
                 ctx.moveTo(x + r, y);
@@ -12418,7 +12421,7 @@
             var palette = palettes[Math.abs((settings && settings.theme) || 0) % palettes.length];
             var isLeft = function (index) { return !!table.columns[index].left; };
 
-            var scale = Math.max(2, window.devicePixelRatio || 1);
+            var scale = pixelScale || 3;
             var showHeader = !settings || settings.showHeader !== false;
             var sheetX = 14, sheetY = 10, padding = 24, logoBoxW = 190, logoBoxH = 70, headerHeight = showHeader ? 110 : 0;
             var tableTop = sheetY + headerHeight;
@@ -12737,8 +12740,10 @@
                         body.copy-view #sheets-container { display: none; }
                         .copy-hint { color: #475569; font-size: 12.5px; font-weight: 700; text-align: center; }
                         /* Planı Kopyala görünümü de Plan Çıktısı gibi kağıt üzerinde durur. */
-                        #copy-stage { background: #ffffff; border: 1px solid #d9e2ea; border-radius: 10px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12); max-width: 100%; padding: 6mm; position: relative; width: 210mm; }
-                        #copy-stage canvas { display: block; height: auto !important; width: 100% !important; }
+                        /* Tuval kendi CSS genişliğinde (ölçeklenmeden) gösterilir; küçültme
+                           yazıları bulanıklaştırıyordu. Yalnızca dar pencerede sığdırılır. */
+                        #copy-stage { background: #ffffff; border: 1px solid #d9e2ea; border-radius: 10px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12); box-sizing: border-box; max-width: 100%; padding: 6mm; position: relative; width: auto; }
+                        #copy-stage canvas { display: block; height: auto !important; max-width: 100%; }
                         .print-preview-toolbar { position: fixed; }
                         .layout-panel { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18); display: flex; flex-direction: column; gap: 10px; min-width: 320px; padding: 12px 14px; position: absolute; right: 18px; top: calc(100% + 6px); z-index: 30; }
                         .layout-panel[hidden] { display: none; }
@@ -13057,7 +13062,7 @@
                         function renderCopyView() {
                             const view = getCopyView();
                             if (!view) return;
-                            const rendered = renderPlanCopyCanvas(DATA.report, view.settings, copyLogo.complete ? copyLogo : null);
+                            const rendered = renderPlanCopyCanvas(DATA.report, view.settings, copyLogo.complete ? copyLogo : null, window.devicePixelRatio || 1);
                             copyCanvas = rendered.canvas;
                             copyLayout = rendered.layout;
                             const stage = document.getElementById('copy-stage');
@@ -13121,7 +13126,8 @@
 
                         function copyCurrentView() {
                             if (!copyCanvas) return;
-                            const dataUrl = copyCanvas.toDataURL('image/png');
+                            // Ekrandaki tuval cihaz çözünürlüğünde; panoya yüksek çözünürlüklü kopya gider.
+                            const dataUrl = renderPlanCopyCanvas(DATA.report, getCopyView().settings, copyLogo.complete ? copyLogo : null).canvas.toDataURL('image/png');
                             const button = document.getElementById('copy-btn-copy');
                             const done = function (ok) {
                                 button.textContent = ok ? '✓ Kopyalandı' : 'Kopyalanamadı';
