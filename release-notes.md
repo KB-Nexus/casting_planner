@@ -1,3 +1,2 @@
-- Planlı duruşta kapalı ocak açıldığında slotlar artık zaman sırasında kalır (ör. Ocak 1 16:00'da açılınca sıra 2-3-1 olarak doğru devam eder).
-- Excel görünümü düğmesinin üzerine gelince oluşan titreme giderildi.
-- Uygulamada genel temizlik ve iyileştirme yapıldı; yerel güvenlik yedekleri artık kullanıcının kendi uygulama klasörüne kaydedilir.
+- "Planı Kopyala" görünümü ve kopyalanan plan görseli artık çok daha net; ekran görüntüsü alındığında da yazılar keskin çıkar.
+- Plan satırlarındaki "Seç" düğmesinin üzerine gelince oluşan titreme giderildi.
