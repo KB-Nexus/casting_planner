@@ -1,2 +1,2 @@
-- "Planı Kopyala" görünümü ve kopyalanan plan görseli artık çok daha net; ekran görüntüsü alındığında da yazılar keskin çıkar.
-- Plan satırlarındaki "Seç" düğmesinin üzerine gelince oluşan titreme giderildi.
+- Planlı ocak kapatma kapatıldıktan sonra 3. ve sonraki slotlarda ocak ve gün/saat değişikliğinin hemen eski haline dönmesi giderildi.
+- Aktif Ocaklar, Planlı Duruş ve Planlı Ocak Kapatma değişiklikleri artık açık olan diğer pencerelere de anında yansır.
