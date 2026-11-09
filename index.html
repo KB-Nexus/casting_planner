@@ -6342,8 +6342,10 @@
             // "yerel yazma" sayıldığı için açılıştaki syncFromNetwork'ün
             // buluttan gelen gerçek planı atmasına ve bu PC'nin bayat
             // slotPlan'ının plana geri dönmesine yol açabiliyordu.
-            // Sadece gerçekten bir ocak ataması değiştiyse kaydet.
-            if (changed) {
+            // Sadece gerçekten bir ocak ataması değiştiyse kaydet. Müşteriler
+            // penceresi slot planını hiç yazmaz (bkz. applySlotPlanTimingToCastings).
+            const isCustomerWindow = typeof document !== "undefined" && document.body.classList.contains("customer-window-mode");
+            if (changed && !isCustomerWindow) {
                 saveSlotPlan();
             }
         }
@@ -10655,7 +10657,13 @@
                     tailChanged = true;
                 }
             }
-            if (tailChanged) {
+            // Yalnızca ana pencere kaydeder. Arka planda gizli hazır bekleyen
+            // Müşteriler penceresi de planı kendi (bayat olabilen) ocak
+            // ayarlarıyla hesaplıyordu: ana pencerede 3. slot değişince o
+            // pencere kuyruğu kendi eski hesabıyla yeniden yazıp kaydediyor,
+            // değişiklik milisaniyeler içinde geri dönüyordu.
+            const isCustomerWindow = typeof document !== "undefined" && document.body.classList.contains("customer-window-mode");
+            if (tailChanged && !isCustomerWindow) {
                 saveSlotPlan();
             }
         }
@@ -14966,6 +14974,16 @@
             // siparişlerle ESKİ KM satır listesini birleştirip kaydediyor,
             // kayan KM satırı plandan siliniyordu (2. slot boş kalıyordu).
             const planStateKeys = [ORDER_STORAGE_KEY, MANUAL_SLOT_STORAGE_KEY, SLOT_PLAN_STORAGE_KEY, MANUAL_INSERTED_SLOTS_KEY];
+            // Ocak ayarları (Aktif Ocaklar, planlı duruş, planlı ocak kapatma)
+            // da diğer pencerede güncel kalmalı; yoksa o pencere eski ayarla
+            // plan hesaplıyordu.
+            const ovenStateKeys = [CLOSED_OVENS_STORAGE_KEY, PLANNED_DOWNTIME_STORAGE_KEY, OVEN_CLOSURES_STORAGE_KEY];
+            if (ovenStateKeys.includes(event.key)) {
+                loadClosedOvens();
+                loadPlannedDowntime();
+                loadOvenClosures();
+                safeRegeneratePlanDisplay();
+            }
             if (planStateKeys.includes(event.key)) {
                 loadManualKmSlots();
                 loadSlotPlan();
