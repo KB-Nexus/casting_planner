@@ -1,2 +1,2 @@
-- Planlı ocak kapatma kapatıldıktan sonra 3. ve sonraki slotlarda ocak ve gün/saat değişikliğinin hemen eski haline dönmesi giderildi.
-- Aktif Ocaklar, Planlı Duruş ve Planlı Ocak Kapatma değişiklikleri artık açık olan diğer pencerelere de anında yansır.
+- "Listeyi Kaydet" artık Geçmiş Dökümler'i de kaydeder; liste yüklenince Geçmiş Dökümler de kaydedildiği andaki haline döner.
+- Liste yüklemesi "Geri al" ile geri alınırsa Geçmiş Dökümler de yükleme öncesine döner.
