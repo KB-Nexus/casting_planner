@@ -8268,7 +8268,9 @@
                 manualKmSlots: JSON.parse(JSON.stringify(manualKmSlots)),
                 manualInsertedSlots: JSON.parse(JSON.stringify(manualInsertedSlots)),
                 slotPlan: JSON.parse(JSON.stringify(slotPlan)),
-                closedOvens: JSON.parse(JSON.stringify(closedOvens))
+                closedOvens: JSON.parse(JSON.stringify(closedOvens)),
+                // Liste yüklenince Geçmiş Dökümler de kayıt anındaki haline döner.
+                completedCastings: JSON.parse(JSON.stringify(completedCastings))
             };
         }
 
@@ -8416,7 +8418,17 @@
                 return false;
             }
 
-            pushUndoSnapshot(serializeUndoState());
+            // Geri al, Geçmiş Dökümler'i de yükleme öncesine döndürebilsin.
+            const undoState = captureUndoState();
+            undoState.completedCastings = JSON.parse(JSON.stringify(completedCastings));
+            pushUndoSnapshot(serializeUndoState(undoState));
+            // Liste kaydedildiği andaki Geçmiş Dökümler geri yüklenir (eski
+            // kayıtlarda bu alan yoksa geçmişe dokunulmaz).
+            if (Array.isArray(snapshot.completedCastings)) {
+                completedCastings = JSON.parse(JSON.stringify(snapshot.completedCastings));
+                saveCompletedCastings();
+                scheduleCloudHistorySync();
+            }
             pendingOrders = Array.isArray(snapshot.pendingOrders) ? JSON.parse(JSON.stringify(snapshot.pendingOrders)) : [];
             manualKmSlots = Array.isArray(snapshot.manualKmSlots) ? JSON.parse(JSON.stringify(snapshot.manualKmSlots)) : [];
             manualInsertedSlots = Array.isArray(snapshot.manualInsertedSlots) ? JSON.parse(JSON.stringify(snapshot.manualInsertedSlots)) : [];
