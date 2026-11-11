@@ -1,2 +1,7 @@
-- "Listeyi Kaydet" artık Geçmiş Dökümler'i de kaydeder; liste yüklenince Geçmiş Dökümler de kaydedildiği andaki haline döner.
-- Liste yüklemesi "Geri al" ile geri alınırsa Geçmiş Dökümler de yükleme öncesine döner.
+- Yeniden açılan ocak (Aktif Ocaklar'dan açılan ya da planlı kapatması kaldırılan) artık 10. slotu beklemeden plana hemen döner ve slotu elle düzenlenebilir.
+- Otomatik slotlar her durumda zaman sırasında kalır: planlı duruştan dönüşte, saat değişikliğinde ve döküm onayından sonra plan kaymaz.
+- Saat kutusunda 23:00'ü 01:00 yapınca slot ertesi güne geçer.
+- Planlı kapalı bir ocağa/saate konan elle slot kırmızı gösterilir ve uyarı verir.
+- Sıra dışı döküm onayında lot numarası yinelenmez; onay, Geçmiş Dökümler'deki eski kayıtları silmez.
+- Geri al / İleri al, Geçmiş Dökümler'de neyin değiştiğini bildirir; İleri al kaydı geri getirir.
+- Kayıtlı liste önizlemesi, yükleme ile Geçmiş Dökümler'den çıkacak dökümleri önceden gösterir; yükleme tek Ctrl+Z ile geri alınır.
