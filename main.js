@@ -488,7 +488,9 @@ ipcMain.handle('cloud-audit-list', async (event, limit) => {
 ipcMain.handle('cloud-plan-upload', async (event, plan) => {
     const config = readCloudConfig();
     if (!config) return { ok: false, reason: 'not_configured' };
-    const result = await cloudRequest('/api/upload', { method: 'POST', body: plan, retryOnce: true });
+    // Oturum başlığı da gönderilir: sunucu yalnızca paylaşılan yükleme
+    // anahtarına değil, giriş yapmış bir düzenleyici oturumuna da bakar.
+    const result = await cloudRequest('/api/upload', { method: 'POST', body: plan, withSessionHeader: true, retryOnce: true });
     if (result.reason) return result;
     if (!result.ok) return { ok: false, reason: 'http_error', status: result.status };
     return { ok: true, publicUrl: config.url };
@@ -496,7 +498,7 @@ ipcMain.handle('cloud-plan-upload', async (event, plan) => {
 
 // IPC: tamamlanan dökümleri Cloudflare'a gönder
 ipcMain.handle('cloud-history-upload', async (event, records) => {
-    const result = await cloudRequest('/api/history-upload', { method: 'POST', body: { records }, retryOnce: true });
+    const result = await cloudRequest('/api/history-upload', { method: 'POST', body: { records }, withSessionHeader: true, retryOnce: true });
     if (result.reason) return result;
     if (!result.ok) return { ok: false, reason: 'http_error', status: result.status };
     return { ok: true };

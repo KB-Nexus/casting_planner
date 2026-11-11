@@ -1955,6 +1955,11 @@
             max-width: 104px;
             width: 100%;
         }
+        .slot-oven-select.slot-closed-warning {
+            border: 2px solid #dc2626;
+            background: #fee2e2 !important;
+            color: #991b1b !important;
+        }
         .slot-time-input:disabled,
         .slot-oven-select:disabled {
             background: #f8fafc !important;
@@ -5567,9 +5572,32 @@
             return Number.isFinite(savedLot) ? savedLot : null;
         }
 
+        // Geçmiş Dökümler'de zaten kullanılmış, başlangıç lotundan büyük lotlar.
+        // 1. slot dışındaki bir slot onaylanınca lotu geçmişe yazılır ama
+        // başlangıç lotu ilerlemez; o lot sıradaki slota yeniden verilmesin.
+        function getUsedLotNumbers(baseLot) {
+            const used = new Set();
+            if (planShadowDepth > 0 || !Array.isArray(completedCastings)) return used;
+            completedCastings.forEach(record => {
+                const text = record ? String(record.lot ?? "").trim() : "";
+                if (!/^\d+$/.test(text)) return;
+                const lot = parseInt(text, 10);
+                if (lot > baseLot && lot <= baseLot + 200) used.add(lot);
+            });
+            return used;
+        }
+
         function getLotNumberForSlot(slotNumber) {
             const baseLot = getBaseLotNumber();
-            return baseLot === null ? "" : String(baseLot + slotNumber - 1);
+            if (baseLot === null) return "";
+            const used = getUsedLotNumbers(baseLot);
+            if (!used.size) return String(baseLot + slotNumber - 1);
+            let lot = baseLot;
+            for (let i = 1; i < slotNumber; i++) {
+                lot++;
+                while (used.has(lot)) lot++;
+            }
+            return String(lot);
         }
 
         function assignOrderToSlot(orderId, slotNumber) {
@@ -6210,18 +6238,52 @@
             // bulana kadar gereksiz yere uzar. Elle seçilen slot sayısı da
             // çalışacak ocak sayısı kadardır: O2 kapalıyken "O3, O1" seçilince
             // 3. slottan itibaren ocaklar otomatik sıralanır.
-            const stoppedOvens = isPlannedDowntimeActive() ? (plannedDowntime.closedOvens || []) : [];
-            const baseRequiredOvens = activeOvens.filter(ovenIndex => !stoppedOvens.includes(ovenIndex));
+            const downtimeActive = isPlannedDowntimeActive();
+            const stoppedOvens = downtimeActive ? (plannedDowntime.closedOvens || []) : [];
+            const downtimeStart = downtimeActive ? Date.parse(plannedDowntime.start) : NaN;
+            // Kayıtlı kuyrukta hiç yer almayan ocak (yeni açılmış: Aktif
+            // Ocaklar'dan açıldı ya da planlı kapatması kaldırıldı) aranmaz.
+            // Aranırsa elle slotlar onu bulamadan 9'a kadar uzuyor, ocak
+            // ancak 10. slotta dönüyordu. Otomatik sıra onu elle slotların
+            // hemen ardına ekler; kuyruğa girince slotu elle düzenlenebilir.
+            const presentOvens = new Set();
+            for (let i = 0; i < slotPlan.length; i++) {
+                if (slotPlan[i] && !slotPlan[i].stale) presentOvens.add(slotPlan[i].ovenIndex);
+            }
+            const baseRequiredOvens = activeOvens.filter(ovenIndex => presentOvens.has(ovenIndex));
+            // Planlı duruş aralığına düşen slot elle slot sayılmaz: saati zaten
+            // ocağın ilk dökümüne ötelenir. Elle kalırsa ötelenmiş saatiyle
+            // yerinde durup sonraki slotların zaman sırasını bozuyordu.
+            const isInsideDowntime = slot => {
+                if (!Number.isFinite(downtimeStart)) return false;
+                const t = Date.parse(slot.time);
+                if (!(t >= downtimeStart)) return false;
+                if (stoppedOvens.includes(slot.ovenIndex)) return true;
+                const resume = Date.parse(plannedDowntime.resumeTimes && plannedDowntime.resumeTimes[slot.ovenIndex]);
+                return Number.isFinite(resume) && t < resume;
+            };
             const windowSize = activeOvens.length;
             let n = 1;
+            let cutByDowntime = false;
             while (n < MAX_MANUAL_SLOTS) {
                 const sp = slotPlan[n - 1];
                 if (!sp || !activeOvens.includes(sp.ovenIndex)) break;
+                if (n > 1 && isInsideDowntime(sp)) {
+                    n -= 1;
+                    cutByDowntime = true;
+                    break;
+                }
                 // Planlı ocak kapatmayla o an kapalı olan ocak da aranmaz; ocak
                 // açılınca otomatik sıra onu kendi açılış saatinde geri katar.
+                // "Kapalı kalacak" ocak yalnızca duruş başladıktan sonra
+                // aranmaz: duruştan önce hâlâ döküm yapar ve aranmazsa onayla
+                // birlikte son döküm saati unutulup sonraki dökümü kayıyordu.
                 const windowTime = new Date(sp.time);
-                const requiredOvens = !isNaN(windowTime.getTime())
-                    ? baseRequiredOvens.filter(ovenIndex => !getOvenClosureResume(ovenIndex, windowTime))
+                const windowMs = windowTime.getTime();
+                const requiredOvens = !isNaN(windowMs)
+                    ? baseRequiredOvens.filter(ovenIndex =>
+                        !(stoppedOvens.includes(ovenIndex) && Number.isFinite(downtimeStart) && windowMs >= downtimeStart)
+                        && !getOvenClosureResume(ovenIndex, windowTime))
                     : baseRequiredOvens;
                 if (n >= Math.max(1, requiredOvens.length)) {
                     const seen = new Set();
@@ -6232,7 +6294,37 @@
                 }
                 n++;
             }
+            // Kullanıcının elle değiştirdiği slot (manual işareti) elle
+            // kalır: yoksa bir ocağın kuyruktaki son kaydı değiştirildiğinde
+            // o ocak artık aranmadığı için elle slot sayısı kısalıyor,
+            // yapılan değişiklik otomatik sıralamayla eziliyordu.
+            if (!cutByDowntime) {
+                let lastManualIndex = -1;
+                for (let i = 0; i < MAX_MANUAL_SLOTS && i < slotPlan.length; i++) {
+                    if (slotPlan[i] && slotPlan[i].manual && !slotPlan[i].stale) lastManualIndex = i;
+                }
+                while (n <= lastManualIndex) {
+                    const sp = slotPlan[n];
+                    if (!sp || !activeOvens.includes(sp.ovenIndex) || isInsideDowntime(sp)) break;
+                    n++;
+                }
+            }
             return n;
+        }
+
+        // Ocak ayarı (Aktif Ocaklar, planlı duruş, planlı ocak kapatma)
+        // değişmeden hemen önce çağrılır: elle slotların ötesindeki kuyruk
+        // eski ayarla hesaplanmış otomatik plandır ve artık geçerli değildir.
+        // Bayat işaretlenmezse ocak eski saatine (ör. kaldırılan kapatmanın
+        // açılış anına) bağlı kalır. Dizi kısaltılmaz: 3'ten kısa kayıt
+        // loadSlotPlan'da planın sıfırlanmasına yol açar.
+        function dropAutoQueueTail() {
+            if (!Array.isArray(slotPlan)) return;
+            const keep = getEditableSlotCount();
+            if (slotPlan.length > MAX_MANUAL_SLOTS) slotPlan.length = MAX_MANUAL_SLOTS;
+            for (let i = keep; i < slotPlan.length; i++) {
+                if (slotPlan[i]) slotPlan[i].stale = true;
+            }
         }
 
         function ensureSlotPlanCapacity(count) {
@@ -6331,8 +6423,10 @@
 
                 lastActiveIndex = (lastActiveIndex + 1) % active.length;
                 changed = true;
+                // Ocağı kapandığı için değiştirilen slot artık kullanıcının
+                // elle seçimi sayılmaz (manual işareti taşınmaz).
                 return {
-                    ...slot,
+                    time: slot && slot.time,
                     ovenIndex: active[lastActiveIndex]
                 };
             });
@@ -6453,6 +6547,7 @@
         }
 
         function clearPlannedDowntime() {
+            dropAutoQueueTail();
             plannedDowntime = null;
             savePlannedDowntime();
             updatePlannedDowntimeButton();
@@ -6938,6 +7033,7 @@
                 resumeTimes[ovenIndex] = resumeDate.toISOString();
             }
 
+            dropAutoQueueTail();
             plannedDowntime = {
                 start: start.toISOString(),
                 resumeTimes,
@@ -7160,6 +7256,7 @@
                 }
                 next[ovenIndex] = { start: new Date(start).toISOString(), end: new Date(end).toISOString(), enabled: draft.enabled !== false };
             }
+            dropAutoQueueTail();
             plannedOvenClosures = next;
             saveOvenClosures();
             updateOvenClosureButton();
@@ -7182,6 +7279,7 @@
 
         function toggleOven(ovenIndex) {
             if (closedOvens.includes(ovenIndex)) {
+                dropAutoQueueTail();
                 closedOvens = closedOvens.filter(i => i !== ovenIndex);
             } else {
                 // En az 1 ocak açık kalmalı
@@ -7189,6 +7287,7 @@
                     showAlert("En az bir ocak açık olmalı.", "error");
                     return;
                 }
+                dropAutoQueueTail();
                 closedOvens.push(ovenIndex);
             }
             saveClosedOvens();
@@ -7213,14 +7312,53 @@
             const current = new Date(slot.time);
             const [h, m] = timeValue.split(':').map(Number);
             if (!Number.isFinite(h) || !Number.isFinite(m)) return;
-            current.setHours(h, m, 0, 0);
-            slot.time = current.toISOString();
+            // Ekranda görünen (düzenleme başlamadan önceki) tarih-saat esas
+            // alınır; yazarken oluşan ara değerler sonucu etkilemez.
+            let reference = current;
+            if (typeof document !== "undefined") {
+                const field = document.getElementById(`planSlotDate${slotNumber}`);
+                const shown = field && field.value ? new Date(field.value) : null;
+                if (shown && !isNaN(shown.getTime())) reference = shown;
+            }
+            const next = new Date(reference.getTime());
+            next.setHours(h, m, 0, 0);
+            // Saat kutusu günü değiştirmez. 23:00'ü 01:00 yapmak eskiden
+            // slotu 2 saat ileri değil 22 saat GERİ alıyordu. Yeni saat
+            // eskisinden 12 saatten fazla geride kalıyorsa ertesi gün kastedilmiştir.
+            if (reference.getTime() - next.getTime() > 12 * 3600000) {
+                next.setDate(next.getDate() + 1);
+            }
+            slot.time = next.toISOString();
+            slot.manual = true;
             saveSlotPlan();
         }
 
-        function commitFirstSlotDateTime() {
+        function commitFirstSlotDateTime(slotNumber) {
             saveSlotPlan();
             generatePlan();
+            warnIfManualSlotBlocked(slotNumber);
+        }
+
+        // Elle slot planlı kapalı bir aralığa konduysa kullanıcı uyarılır.
+        function getManualSlotClosureWarning(ovenIndex, time) {
+            const resume = time instanceof Date && !isNaN(time.getTime()) ? getOvenClosureResume(ovenIndex, time) : null;
+            if (!resume) return "";
+            const opens = resume.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+            return `Ocak ${ovenIndex + 1} bu saatte planlı kapalı (açılış: ${opens}).`;
+        }
+
+        function warnIfManualSlotBlocked(slotNumber) {
+            if (!Number.isInteger(slotNumber) || slotNumber < 1) return;
+            const saved = slotPlan[slotNumber - 1];
+            if (!saved) return;
+            if (slotNumber > getEditableSlotCount()) {
+                if (isPlannedDowntimeActive()) {
+                    showAlert(`Slot ${slotNumber} planlı duruş aralığına denk geliyor; ocağı ve saati duruşa göre otomatik belirlendi.`, "error");
+                }
+                return;
+            }
+            const warning = getManualSlotClosureWarning(saved.ovenIndex, new Date(saved.time));
+            if (warning) showAlert(`Slot ${slotNumber}: ${warning}`, "error");
         }
 
         function updateAutoStockPlanningUi() {}
@@ -7664,11 +7802,30 @@
             return JSON.stringify(state);
         }
 
+        // Geri al geçmişi yalnızca bellekte tutulur (açılışta zaten siliniyor,
+        // hiçbir yerden okunmuyor). Döküm onayı adımları Geçmiş Dökümler'in
+        // tamamını içerdiğinden diske yazmak yerel depolama kotasını
+        // doldurup asıl plan verisinin kaydını engelleyebilirdi.
         function saveUndoHistory() {
             try {
-                localStorage.setItem(UNDO_HISTORY_STORAGE_KEY, JSON.stringify(undoHistory));
+                localStorage.removeItem(UNDO_HISTORY_STORAGE_KEY);
             } catch (error) {
-                console.warn("Undo geçmişi kaydedilemedi", error);
+                // yoksay
+            }
+        }
+
+        // Hedef adım Geçmiş Dökümler'i de değiştiriyorsa (döküm onayı, liste
+        // yükleme), karşı yığına konan mevcut durum da geçmişi içermeli.
+        // Yoksa onay geri alınıp sonra ileri alındığında plan onaylanmış
+        // haline dönüyor ama geçmiş kaydı geri gelmiyordu.
+        function withCurrentHistoryIfNeeded(currentSnapshot, targetSnapshot) {
+            if (!targetSnapshot || !targetSnapshot.includes('"completedCastings":[')) return currentSnapshot;
+            try {
+                const state = JSON.parse(currentSnapshot);
+                state.completedCastings = JSON.parse(JSON.stringify(completedCastings));
+                return JSON.stringify(state);
+            } catch (error) {
+                return currentSnapshot;
             }
         }
 
@@ -7744,6 +7901,7 @@
             }
 
             isRestoringUndo = true;
+            let historyNotice = "";
             try {
                 currentPlannerPage = state.currentPlannerPage === "manual" ? "manual" : "km";
                 MAX_SLOTS = Number.isInteger(state.maxSlots) ? state.maxSlots : MAX_SLOTS;
@@ -7765,8 +7923,18 @@
                     updateOvenClosureButton();
                 }
                 if (Array.isArray(state.completedCastings)) {
+                    // Geçmiş Dökümler'de ne değiştiği kullanıcıya açıkça söylenir.
+                    const lotsOf = records => records.map(r => r && r.lot ? `lot ${r.lot}` : "lotsuz kayıt").slice(0, 4).join(", ")
+                        + (records.length > 4 ? ` ve ${records.length - 4} kayıt daha` : "");
+                    const beforeIds = new Set(completedCastings.map(r => r && r.id));
+                    const afterIds = new Set(state.completedCastings.map(r => r && r.id));
+                    const removed = completedCastings.filter(r => r && !afterIds.has(r.id));
+                    const added = state.completedCastings.filter(r => r && !beforeIds.has(r.id));
+                    if (removed.length) historyNotice += ` Geçmiş Dökümler'den çıkarıldı: ${lotsOf(removed)}.`;
+                    if (added.length) historyNotice += ` Geçmiş Dökümler'e geri eklendi: ${lotsOf(added)}.`;
                     completedCastings = state.completedCastings;
                     localStorage.setItem(COMPLETED_CASTING_STORAGE_KEY, JSON.stringify(completedCastings));
+                    if (removed.length || added.length) scheduleCloudHistorySync();
                 }
                 analysisPortfolio = Array.isArray(state.analysisPortfolio) ? state.analysisPortfolio : [];
                 qualityPortfolio = Array.isArray(state.qualityPortfolio) ? state.qualityPortfolio : DEFAULT_QUALITY_PORTFOLIO.slice();
@@ -7830,7 +7998,7 @@
                 generatePlan();
                 lastUndoSnapshot = serializeUndoState();
                 saveUndoHistory();
-                showAlert(successMessage, "success");
+                showAlert(successMessage + historyNotice, "success");
             } finally {
                 isRestoringUndo = false;
             }
@@ -7842,7 +8010,7 @@
                 showAlert("Geri alınacak işlem yok.", "error");
                 return;
             }
-            const currentSnapshot = lastUndoSnapshot || serializeUndoState();
+            const currentSnapshot = withCurrentHistoryIfNeeded(lastUndoSnapshot || serializeUndoState(), snapshot);
             redoHistory.push(currentSnapshot);
             if (redoHistory.length > 40) {
                 redoHistory.shift();
@@ -7856,7 +8024,7 @@
                 showAlert("İleri alınacak işlem yok.", "error");
                 return;
             }
-            const currentSnapshot = lastUndoSnapshot || serializeUndoState();
+            const currentSnapshot = withCurrentHistoryIfNeeded(lastUndoSnapshot || serializeUndoState(), snapshot);
             undoHistory.push(currentSnapshot);
             if (undoHistory.length > 40) {
                 undoHistory.shift();
@@ -8355,6 +8523,21 @@
             const savedAt = snapshot && snapshot.savedAt
                 ? new Date(snapshot.savedAt).toLocaleString("tr-TR")
                 : "-";
+            // Yükleme Geçmiş Dökümler'i de kayıt anına döndürür; nelerin
+            // değişeceği yüklemeden önce gösterilir.
+            let historyWarning = "";
+            if (snapshot && Array.isArray(snapshot.completedCastings)) {
+                const savedIds = new Set(snapshot.completedCastings.map(r => r && r.id));
+                const currentIds = new Set(completedCastings.map(r => r && r.id));
+                const dropped = completedCastings.filter(r => r && !savedIds.has(r.id));
+                const restored = snapshot.completedCastings.filter(r => r && !currentIds.has(r.id));
+                const lotsOf = records => records.map(r => r.lot ? `${r.lot} ${r.customer || ""}`.trim() : (r.customer || "lotsuz")).slice(0, 8).join(", ")
+                    + (records.length > 8 ? ` ve ${records.length - 8} kayıt daha` : "");
+                const parts = [];
+                if (dropped.length) parts.push(`Bu liste kaydedildikten sonra onaylanan ${dropped.length} döküm Geçmiş Dökümler'den ÇIKARILACAK: ${lotsOf(dropped)}.`);
+                if (restored.length) parts.push(`Geçmiş Dökümler'e geri gelecek ${restored.length} kayıt: ${lotsOf(restored)}.`);
+                if (parts.length) historyWarning = `<div class="history-warning">${escapeHtml(parts.join(" "))}</div>`;
+            }
             const bodyRows = rows.map(row => `
                 <tr>
                     <td>${escapeHtml(row.slot)}</td>
@@ -8389,6 +8572,7 @@
                         td { border: 1px solid #dbe4ec; padding: 8px; vertical-align: top; white-space: pre-line; }
                         tr:nth-child(even) td { background: #f8fafc; }
                         .empty { color: #64748b; font-weight: 800; padding: 24px; }
+                        .history-warning { background: #fef3c7; border-bottom: 1px solid #f59e0b; color: #78350f; font-size: 13px; font-weight: 700; padding: 12px 22px; }
                     </style>
                 </head>
                 <body>
@@ -8403,6 +8587,7 @@
                                 <button class="close" onclick="window.close()">Vazgeç</button>
                             </div>
                         </section>
+                        ${historyWarning}
                         ${rows.length
                             ? `<table><colgroup><col style="width:5%"><col style="width:7%"><col style="width:14%"><col style="width:7%"><col style="width:8%"><col style="width:11%"><col style="width:25%"><col style="width:23%"></colgroup><thead><tr><th>Slot</th><th>Lot</th><th>Müşteri</th><th>Çap</th><th>Boy</th><th>Kalite</th><th>Analiz</th><th>Açıklama</th></tr></thead><tbody>${bodyRows}</tbody></table>`
                             : `<div class="empty">Kayıtlı listede gösterilecek dolu satır bulunamadı.</div>`}
@@ -8419,9 +8604,14 @@
             }
 
             // Geri al, Geçmiş Dökümler'i de yükleme öncesine döndürebilsin.
+            // Yükleme tek bir geri al adımıdır: ara kayıtlar ayrı adım
+            // oluşturmasın diye yükleme boyunca geri al kaydı durdurulur
+            // (yoksa yüklemeyi geri almak için iki kez Ctrl+Z gerekiyordu).
             const undoState = captureUndoState();
             undoState.completedCastings = JSON.parse(JSON.stringify(completedCastings));
-            pushUndoSnapshot(serializeUndoState(undoState));
+            const undoSnapshot = serializeUndoState(undoState);
+            isUndoRecordingSuppressed = true;
+            try {
             // Liste kaydedildiği andaki Geçmiş Dökümler geri yüklenir (eski
             // kayıtlarda bu alan yoksa geçmişe dokunulmaz).
             if (Array.isArray(snapshot.completedCastings)) {
@@ -8472,6 +8662,16 @@
             localStorage.setItem(SLOT_PLAN_STORAGE_KEY, JSON.stringify(slotPlan));
             updateOvenToggleBar();
             generatePlan();
+            } finally {
+                isUndoRecordingSuppressed = false;
+            }
+            undoHistory.push(undoSnapshot);
+            if (undoHistory.length > 40) {
+                undoHistory.shift();
+            }
+            lastUndoSnapshot = serializeUndoState();
+            redoHistory = [];
+            saveUndoHistory();
             showAlert("Kayıtlı liste yüklendi.", "success");
             return true;
         }
@@ -10550,71 +10750,89 @@
             return t >= start && t < end ? new Date(end) : null;
         }
 
-        // Sıradaki otomatik slotun ocağını ve saatini seçer. Kapanış yoksa
-        // eskisi gibi döngüdeki bir sonraki ocak seçilir. Sıradaki ocak kapalı
-        // aralıktaysa atlanır; kapalı bir ocağın açılış anı, sıradaki açık
-        // ocağın saatinden önceyse o ocak araya girer — böylece slotlar zaman
-        // sırasını korur.
-        function pickNextAutoSlot(ovenCycle, lastPlannedOven, ovenLastTime, fallbackBaseTime, planStartTime) {
+        // Sıradaki otomatik slotun ocağını ve saatini seçer: her zaman sıradaki
+        // dökümü EN ERKEN olan ocak gelir, böylece otomatik slotlar zaman
+        // sırasında kalır. Eskiden duruş/kapatma yokken sabit döngü sırası
+        // izleniyordu; bir slotun saati komşusunun önüne geçtiğinde, ocaklar
+        // planlı duruştan döngüden farklı bir sırayla döndüğünde ya da bir
+        // ocak yeniden açıldığında plan kalıcı olarak sırasız kalıyordu.
+        // Düzenli planda en erken ocak zaten döngüdeki sıradaki ocaktır.
+        //
+        // Ocağın sıradaki saati:
+        //  - planda dökümü varsa: son dökümü + döküm aralığı,
+        //  - yoksa kayıtlı kuyruktaki (slotPlan) ilk kaydı (anchors): ocağın
+        //    yeri onaylar ve yeniden çizimler arasında sabit kalır,
+        //  - o da yoksa (yeni açılmış ocak): planlı kapatması varsa açılış
+        //    anı, yoksa elle slotların hemen ardı.
+        // Kapalı aralığa düşen ocak açılış anında, planlı duruşa düşen ocak
+        // kendi ilk döküm saatinde sıraya girer; "kapalı kalacak" ocak duruştan
+        // sonra hiç döküm almaz.
+        //
+        // Eşit saatte: açık ocak, kapatmadan yeni dönen ocaktan önce gelir;
+        // sonra planda daha önce döküm yapmış olan önce gelir (ovenLastSeq).
+        // Böylece aynı saate denk gelen iki ocağın sırası her onayda yer
+        // değiştirmez.
+        function pickNextAutoSlot(ovenCycle, ovenLastSeq, ovenLastTime, baseTime, planStartTime, anchors) {
             // Planın ilk slotunun saati: kapanışın plana etki edip etmediği buna göre ölçülür.
             const planStart = planStartTime ? planStartTime.getTime() : Infinity;
-            const lastCycleIndex = ovenCycle.indexOf(lastPlannedOven);
-            let open = null;
-            let earliestOpen = null;
-            let anyShifted = false;
-            let reopened = null;
+            const baseMs = baseTime.getTime();
+            const intervalMs = CASTING_INTERVAL * 3600000;
+            let best = null;
             let first = null;
-            for (let step = 1; step <= ovenCycle.length; step++) {
-                const ovenIndex = ovenCycle[(lastCycleIndex + step + ovenCycle.length) % ovenCycle.length];
-                const baseTime = ovenLastTime[ovenIndex] || fallbackBaseTime;
-                const plainTime = new Date(baseTime.getTime() + CASTING_INTERVAL * 3600000);
-                const time = applyPlannedDowntimeShift(ovenIndex, plainTime);
+            ovenCycle.forEach((ovenIndex, cycleIndex) => {
+                const known = ovenLastTime[ovenIndex];
+                const anchor = anchors && anchors[ovenIndex];
+                let plainTime;
+                let seq;
+                if (known) {
+                    plainTime = new Date(known.getTime() + intervalMs);
+                    seq = ovenLastSeq[ovenIndex] || 0;
+                } else if (anchor) {
+                    plainTime = anchor.time;
+                    seq = anchor.seq;
+                } else {
+                    // Planlı duruşta "kapalı kalacak" ocak kuyrukta yoksa
+                    // kendiliğinden eklenmez.
+                    if (isOvenStoppedByDowntime(ovenIndex, new Date(8640000000000000))) {
+                        if (!first) first = { ovenIndex, scheduledTime: new Date(baseMs + intervalMs) };
+                        return;
+                    }
+                    const stepHours = Math.max(1, Math.round(CASTING_INTERVAL / Math.max(1, ovenCycle.length)));
+                    const defaultMs = baseMs + stepHours * 3600000;
+                    const closure = plannedOvenClosures && plannedOvenClosures[ovenIndex];
+                    const closureOn = Boolean(closure) && closure.enabled !== false;
+                    const closureStart = closureOn ? Date.parse(closure.start) : NaN;
+                    const closureEnd = closureOn ? Date.parse(closure.end) : NaN;
+                    // Kapalıyken elle slotlarda hiç yer almamış ocak açılış
+                    // anında (en erken son elle slotun saatinde) sıraya katılır.
+                    plainTime = Number.isFinite(closureEnd) && closureEnd > planStart && defaultMs >= closureStart
+                        ? new Date(Math.max(closureEnd, baseMs))
+                        : new Date(defaultMs);
+                    seq = 2000 + cycleIndex;
+                }
+                let time = applyPlannedDowntimeShift(ovenIndex, plainTime);
                 if (!first) first = { ovenIndex, scheduledTime: time };
                 // Planlı duruşta kapalı kalacak işaretlenen ocak duruştan sonra hiç döküm almaz.
-                if (isOvenStoppedByDowntime(ovenIndex, time)) continue;
-                let resume = getOvenClosureResume(ovenIndex, time);
-                // Kapalıyken ilk slotlarda hiç yer almamış ocak: saati başka
-                // ocağın son dökümünden türetildiği için açılış anını
-                // kaçırabiliyordu. Açılış o aralıktaysa ocak açılışta döner.
-                // Açılış tam bir döküm saatine denk gelse ya da önceki slotun
-                // gerisinde kalsa da ocak, tahmini saatiyle döngüdeki sırasını
-                // alıp kendinden erken ocakların önüne geçmez; açılıştan (en
-                // erken önceki slotun saatinden) itibaren sıraya katılır.
-                if (!resume && !ovenLastTime[ovenIndex]) {
-                    const closure = plannedOvenClosures && plannedOvenClosures[ovenIndex];
-                    const closureEnd = closure && closure.enabled !== false ? Date.parse(closure.end) : NaN;
-                    if (Number.isFinite(closureEnd) && closureEnd > planStart && closureEnd <= time.getTime()) {
-                        resume = new Date(Math.max(closureEnd, baseTime.getTime()));
-                    }
+                if (isOvenStoppedByDowntime(ovenIndex, time)) return;
+                let reopened = 0;
+                const resume = getOvenClosureResume(ovenIndex, time);
+                if (resume) {
+                    time = applyPlannedDowntimeShift(ovenIndex, resume);
+                    reopened = 1;
+                    // Açılış anı duruştan sonraya denk gelen "kapalı kalacak" ocak dönmez.
+                    if (isOvenStoppedByDowntime(ovenIndex, time)) return;
                 }
-                if (!resume) {
-                    const candidate = { ovenIndex, scheduledTime: time };
-                    if (time.getTime() !== plainTime.getTime()) anyShifted = true;
-                    if (!open) open = candidate;
-                    if (!earliestOpen || candidate.scheduledTime < earliestOpen.scheduledTime) earliestOpen = candidate;
-                    continue;
+                const candidate = { ovenIndex, scheduledTime: time, reopened, seq };
+                if (!best
+                    || candidate.scheduledTime.getTime() < best.scheduledTime.getTime()
+                    || (candidate.scheduledTime.getTime() === best.scheduledTime.getTime()
+                        && (candidate.reopened < best.reopened
+                            || (candidate.reopened === best.reopened && candidate.seq < best.seq)))) {
+                    best = candidate;
                 }
-                const resumeTime = applyPlannedDowntimeShift(ovenIndex, resume);
-                if (!reopened || resumeTime < reopened.scheduledTime) {
-                    reopened = { ovenIndex, scheduledTime: resumeTime };
-                }
-            }
-            // Planlı duruştan sonra her ocak kendi ilk döküm saatinde açılır
-            // (ör. O1 04:00, O2 08:00, O3 12:00): duruştan etkilenen bir ocak
-            // varsa döngü sırası yerine saati en erken olan ocak önce gelir,
-            // slotlar zaman sırasında kalır. Duruş yoksa döngü sırası aynen korunur.
-            // Ocak kapatması planı etkiliyorsa da saat sırası esastır: araya
-            // giren (açılan) ocaktan sonra döngü sırası saati daha erken olan
-            // ocağı atlayabiliyordu (ör. O2 13:00, O1 15:00, sonra O2 01:00 ve
-            // ancak ardından O3 16:00). Eşit saatte döngü sırası korunur.
-            const closureInPlay = ovenCycle.some(ovenIndex => {
-                const closure = plannedOvenClosures && plannedOvenClosures[ovenIndex];
-                return closure && closure.enabled !== false && Date.parse(closure.end) > planStart;
             });
-            if (anyShifted || closureInPlay) open = earliestOpen;
-            if (open && (!reopened || open.scheduledTime <= reopened.scheduledTime)) return open;
-            // Hiçbir ocak uygun değilse (hepsi kapalı) döngü eskisi gibi ilerler.
-            return reopened || open || first;
+            // Hiçbir ocak uygun değilse (hepsi kapalı) ilk ocakla devam edilir.
+            return best || first;
         }
 
         function applySlotPlanTimingToCastings() {
@@ -10622,9 +10840,11 @@
             const manualSlotCount = getEditableSlotCount();
             const ovenCycle = getSlotPlanOvenCycle(activeOvens);
             const ovenLastTime = {};
+            const ovenLastSeq = {};
             activeOvens.forEach(ovenIndex => { ovenLastTime[ovenIndex] = null; });
 
-            let lastPlannedOven = ovenCycle[0];
+            let lastManualTime = null;
+            let anchors = null;
             castings.forEach((casting, index) => {
                 let ovenIndex;
                 let scheduledTime;
@@ -10636,8 +10856,45 @@
                     scheduledTime = applyPlannedDowntimeShift(ovenIndex, new Date(slotPlan[index].time));
                     casting.isSlotPlan = true;
                     casting.slotPlanIndex = index;
+                    lastManualTime = scheduledTime;
                 } else {
-                    const next = pickNextAutoSlot(ovenCycle, lastPlannedOven, ovenLastTime, castings[index - 1]?.scheduledTime || new Date(), castings[0]?.scheduledTime);
+                    if (!anchors) {
+                        // Elle slotlarda yer almayan ocağın yeri, kayıtlı
+                        // kuyruktaki ilk kaydından alınır. Plan başlangıcından
+                        // eski (bayat) kayıtlar kullanılmaz.
+                        anchors = {};
+                        const planStartMs = castings[0] && index > 0 ? castings[0].scheduledTime.getTime() : -Infinity;
+                        for (let i = manualSlotCount; i < slotPlan.length; i++) {
+                            const saved = slotPlan[i];
+                            if (!saved || saved.stale) continue;
+                            const savedMs = Date.parse(saved.time);
+                            if (!activeOvens.includes(saved.ovenIndex) || ovenLastTime[saved.ovenIndex]
+                                || anchors[saved.ovenIndex] || !Number.isFinite(savedMs) || savedMs < planStartMs) continue;
+                            anchors[saved.ovenIndex] = { time: new Date(savedMs), seq: 1000 + i };
+                        }
+                        // Kuyrukta da yoksa: ocağın son onaylanan dökümü yakın
+                        // zamandaysa sıradaki saati ondan hesaplanır (ör. dökümü
+                        // onaylanan ocağın sıradaki dökümü planlı kapatmaya
+                        // düşüp kuyruktan çıktığında saati unutulmasın).
+                        const history = typeof completedCastings !== "undefined" && Array.isArray(completedCastings)
+                            && !(typeof planShadowDepth !== "undefined" && planShadowDepth > 0)
+                            ? completedCastings : [];
+                        const intervalMs = CASTING_INTERVAL * 3600000;
+                        activeOvens.forEach(oven => {
+                            if (ovenLastTime[oven] || anchors[oven]) return;
+                            let latest = -Infinity;
+                            history.forEach(record => {
+                                if (!record || record.ovenIndex !== oven) return;
+                                const t = Date.parse(record.scheduledTime);
+                                if (Number.isFinite(t) && t > latest) latest = t;
+                            });
+                            if (Number.isFinite(latest) && Number.isFinite(planStartMs) && latest + intervalMs >= planStartMs) {
+                                anchors[oven] = { time: new Date(latest + intervalMs), seq: 900 };
+                            }
+                        });
+                    }
+                    const baseTime = lastManualTime || castings[index - 1]?.scheduledTime || new Date();
+                    const next = pickNextAutoSlot(ovenCycle, ovenLastSeq, ovenLastTime, baseTime, castings[0]?.scheduledTime, anchors);
                     ovenIndex = next.ovenIndex;
                     scheduledTime = next.scheduledTime;
                     delete casting.isSlotPlan;
@@ -10647,7 +10904,7 @@
                 casting.ovenIndex = ovenIndex;
                 casting.scheduledTime = scheduledTime;
                 ovenLastTime[ovenIndex] = scheduledTime;
-                lastPlannedOven = ovenIndex;
+                ovenLastSeq[ovenIndex] = index;
             });
 
             // Manuel slot sayısının ötesindeki slotPlan kayıtları hiçbir yerde
@@ -10664,8 +10921,30 @@
                 if (!casting) break;
                 const time = casting.scheduledTime.toISOString();
                 const current = slotPlan[index];
-                if (!current || current.time !== time || current.ovenIndex !== casting.ovenIndex) {
+                if (!current || current.stale || current.time !== time || current.ovenIndex !== casting.ovenIndex) {
                     slotPlan[index] = { ovenIndex: casting.ovenIndex, time };
+                    tailChanged = true;
+                }
+            }
+            // İlk dökümü ilk 9 slotun ötesinde kalan ocak (uzun kapatma/duruş)
+            // kuyruğun sonuna ayrıca yazılır. Yoksa ocak kuyrukta hiç
+            // görünmediği için "yeni açılmış" sayılıp bir sonraki çizimde
+            // elle slotların hemen ardına eklenirdi.
+            if (slotPlan.length >= MAX_MANUAL_SLOTS) {
+                const farEntries = [];
+                activeOvens.forEach(oven => {
+                    for (let i = 0; i < MAX_MANUAL_SLOTS; i++) {
+                        if (slotPlan[i] && slotPlan[i].ovenIndex === oven) return;
+                    }
+                    const farCasting = castings.find((item, i) => i >= MAX_MANUAL_SLOTS && item.ovenIndex === oven);
+                    if (farCasting) farEntries.push({ ovenIndex: oven, time: farCasting.scheduledTime.toISOString() });
+                });
+                const currentFar = slotPlan.slice(MAX_MANUAL_SLOTS);
+                const sameFar = currentFar.length === farEntries.length && farEntries.every((entry, i) =>
+                    currentFar[i] && !currentFar[i].stale && currentFar[i].ovenIndex === entry.ovenIndex && currentFar[i].time === entry.time);
+                if (!sameFar) {
+                    slotPlan.length = MAX_MANUAL_SLOTS;
+                    farEntries.forEach(entry => slotPlan.push(entry));
                     tailChanged = true;
                 }
             }
@@ -11110,6 +11389,7 @@
             if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return;
             current.setFullYear(year, month - 1, day);
             slot.time = current.toISOString();
+            slot.manual = true;
             saveSlotPlan();
         }
 
@@ -11128,8 +11408,10 @@
                 return;
             }
             slotPlan[slotNumber - 1].ovenIndex = ovenIndex;
+            slotPlan[slotNumber - 1].manual = true;
             saveSlotPlan();
             generatePlan();
+            warnIfManualSlotBlocked(slotNumber);
         }
 
         function buildDiameterControl(casting, diameterText) {
@@ -11217,8 +11499,9 @@
                         <input type="time" class="slot-time-input" value="${slotTimeVal}"
                             oninput="setFirstSlotTime(${casting.slotNumber}, this.value)"
                             onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
-                            onblur="commitFirstSlotDateTime()"></div>`;
-                    ovenCellHtml = `<select class="slot-oven-select" onchange="setFirstSlotOven(${casting.slotNumber}, parseInt(this.value))">${ovenOptions}</select>`;
+                            onblur="commitFirstSlotDateTime(${casting.slotNumber})"></div>`;
+                    const closureWarning = getManualSlotClosureWarning(sp.ovenIndex, slotD);
+                    ovenCellHtml = `<select class="slot-oven-select${closureWarning ? " slot-closed-warning" : ""}"${closureWarning ? ` title="${escapeHtml(closureWarning)}"` : ""} onchange="setFirstSlotOven(${casting.slotNumber}, parseInt(this.value))">${ovenOptions}</select>`;
                     confirmCellHtml = `<button type="button" class="slot-confirm-btn" title="Dökümü onayla" onclick="completeCasting(${casting.slotNumber})">✓</button>`;
                 } else {
                     dayCellHtml = `${formatPlanDayLabel(casting.scheduledTime)} ${pad(casting.scheduledTime.getHours())}:${pad(casting.scheduledTime.getMinutes())}`;
@@ -11363,7 +11646,10 @@
                 return;
             }
 
-            const nextBaseLot = baseLot + 1;
+            // Sıra dışı onaylanıp geçmişe yazılmış lotlar atlanır.
+            const usedLots = getUsedLotNumbers(baseLot);
+            let nextBaseLot = baseLot + 1;
+            while (usedLots.has(nextBaseLot)) nextBaseLot++;
             const input = document.getElementById("baseLotNumber");
             if (input) {
                 input.value = String(nextBaseLot);
@@ -11398,7 +11684,10 @@
         }
 
         function addCompletedCastingRecord(record) {
-            completedCastings = completedCastings.filter(item => item.lot !== record.lot);
+            // Aynı lotlu eski kayıt SİLİNMEZ. Eskiden siliniyordu: sıra dışı
+            // onayda ya da lot kutusu boşken yeni kayıt, önceki dökümlerin
+            // kaydını geçmişten sessizce kaldırıyordu.
+            completedCastings = completedCastings.filter(item => item.id !== record.id);
             completedCastings.unshift(record);
             saveCompletedCastings();
             scheduleCloudHistorySync();
@@ -11415,11 +11704,15 @@
                 .sort((a, b) => a.slotNumber - b.slotNumber)
                 .slice(0, Math.max(getEditableSlotCount(), Math.min(slotPlan.length, MAX_MANUAL_SLOTS)));
 
+            // Elle düzenleme işareti slotla birlikte kayar.
+            const manualFlags = nextStartSlots.map(casting =>
+                Boolean(casting.isSlotPlan && slotPlan[casting.slotPlanIndex] && slotPlan[casting.slotPlanIndex].manual));
             nextStartSlots.forEach((casting, index) => {
                 slotPlan[index] = {
                     ovenIndex: casting.ovenIndex,
                     time: casting.scheduledTime.toISOString()
                 };
+                if (manualFlags[index]) slotPlan[index].manual = true;
             });
             normalizeSlotPlanForActiveOvens();
         }
@@ -15050,7 +15343,7 @@
             if (!match) return;
             setFirstSlotDate(slotNumber, match[1]);
             setFirstSlotTime(slotNumber, match[2]);
-            commitFirstSlotDateTime();
+            commitFirstSlotDateTime(slotNumber);
         }
 
         // ── Sütun genişliği (başlıktan) ve satır yüksekliği (Slot'tan) ──

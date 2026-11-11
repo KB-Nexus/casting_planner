@@ -171,6 +171,10 @@ async function uploadHistory(request, env) {
   if (!(await secureEqual(authorization, `Bearer ${env.UPLOAD_TOKEN || ""}`))) {
     return json({ error: "unauthorized" }, 401);
   }
+  // Yükleme anahtarı kurulum dosyasının içinde olduğundan tek başına yeterli
+  // değildir: giriş yapmış bir masaüstü düzenleyici oturumu da gerekir.
+  const uploadAuth = await requireSessionFromRequest(request, env, "editor");
+  if (uploadAuth.error) return uploadAuth.error;
   const clientIp = getClientIp(request);
   if (await isWriteRateLimited(env, clientIp)) return json({ error: "rate_limited" }, 429);
   await recordWriteAttempt(env, clientIp);
@@ -197,6 +201,8 @@ async function uploadPlan(request, env) {
   if (!(await secureEqual(authorization, `Bearer ${env.UPLOAD_TOKEN || ""}`))) {
     return json({ error: "unauthorized" }, 401);
   }
+  const uploadAuth = await requireSessionFromRequest(request, env, "editor");
+  if (uploadAuth.error) return uploadAuth.error;
   const clientIp = getClientIp(request);
   if (await isWriteRateLimited(env, clientIp)) return json({ error: "rate_limited" }, 429);
   await recordWriteAttempt(env, clientIp);
