@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
@@ -12637,9 +12637,11 @@
             const byCode = buildReportRows(reportCastings, { ...fullOptions, showCustomerName: false });
             const colorIndices = assignReportColors(reportCastings);
             const text = value => String(value == null ? "" : value);
+            const generatedAt = new Date().toLocaleString("tr-TR", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+            buildPlanReportData.lastGeneratedAt = generatedAt;
             return {
                 title: getPlanModeTitle(),
-                generatedAt: new Date().toLocaleString("tr-TR", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+                generatedAt,
                 columnDefs: PLAN_REPORT_COLUMNS,
                 hasNotes: hasReportNotes(reportCastings),
                 palettes: [REPORT_COLOR_PALETTE, ...COLOR_THEMES],
@@ -12683,208 +12685,122 @@
             };
         }
 
-        // Kopya görselini çizer. Plan Çıktısı'ndaki gibi tablo genişliği sabittir
-        // (A4 sayfası iç genişliği); sütun genişlikleri yüzde olarak saklanır,
-        // birini genişletmek komşusunu daraltır. Bağımsız fonksiyondur (kaynağı
-        // Plan Çıktısı penceresine de gömülür); ters tırnak kullanmaz.
-        // settings: { slotCount, bold, theme, columns, customerMode, colPercents, colSignature }
-        // pixelScale: ekranda gösterim için cihaz piksel oranı (birebir net),
-        // panoya kopyalanan görsel için daha yüksek bir çarpan.
-        function renderPlanCopyCanvas(data, settings, logoImage, pixelScale) {
-            function roundedRect(ctx, x, y, w, h, r) {
-                ctx.beginPath();
-                ctx.moveTo(x + r, y);
-                ctx.lineTo(x + w - r, y);
-                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-                ctx.lineTo(x + w, y + h - r);
-                ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-                ctx.lineTo(x + r, y + h);
-                ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-                ctx.lineTo(x, y + r);
-                ctx.quadraticCurveTo(x, y, x + r, y);
-                ctx.closePath();
-            }
-            function wrap(ctx, text, maxWidth) {
-                var out = [];
-                String(text == null ? "" : text).split("\n").forEach(function (line) {
-                    var words = line.split(/\s+/).filter(Boolean);
-                    if (!words.length) { out.push(""); return; }
-                    var current = "";
-                    words.forEach(function (word) {
-                        var test = current ? current + " " + word : word;
-                        if (ctx.measureText(test).width <= maxWidth || !current) {
-                            current = test;
-                        } else {
-                            out.push(current);
-                            current = word;
-                        }
-                    });
-                    out.push(current);
+        // "Planı Kopyala" görseli Plan Çıktısı'nın sayfasıyla birebir aynı
+        // HTML/CSS'ten üretilir (aynı logo, yazı boyutu, satır yüksekliği);
+        // yalnızca sütun seçimi farklıdır ve sayfa içeriğe göre uzar.
+        // Bağımsız fonksiyonlardır (kaynakları Plan Çıktısı penceresine de
+        // gömülür); ters tırnak kullanmazlar.
+        // settings: { slotCount, columns, customerMode, colPercents, colSignature }
+        function buildPlanCopySheetHtml(data, settings, heroHtml) {
+            var esc = function (value) {
+                return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+                    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c];
                 });
-                return out;
-            }
-
-            var TABLE_W = 748;
+            };
             var table = resolvePlanTable(data, settings);
-            var headers = table.headers;
+            var columns = table.columns;
+            var cls = function (column) {
+                if (column.key === "analysis") return "col-analiz col-left";
+                if (column.key === "note") return "col-aciklama col-left";
+                return column.left ? "col-left" : "";
+            };
+            var attr = function (column) { var c = cls(column); return c ? ' class="' + c + '"' : ""; };
             var count = settings && settings.slotCount > 0 ? Math.min(settings.slotCount, data.rows.length) : data.rows.length;
-            var rowsData = data.rows.slice(0, count);
-            var rows = rowsData.map(table.cellsOf);
-            var palettes = data.palettes && data.palettes.length ? data.palettes : [[{ bg: "#ffffff", fg: "#111827" }]];
-            var palette = palettes[Math.abs((settings && settings.theme) || 0) % palettes.length];
-            var isLeft = function (index) { return !!table.columns[index].left; };
-
-            var scale = pixelScale || 3;
-            var showHeader = !settings || settings.showHeader !== false;
-            var sheetX = 14, sheetY = 10, padding = 24, logoBoxW = 190, logoBoxH = 70, headerHeight = showHeader ? 110 : 0;
-            var tableTop = sheetY + headerHeight;
-            var THEAD_H = 24, LINE_H = 17;
-            var ROW_FONT = (settings && settings.bold ? "700" : "400") + " 14px Arial, sans-serif";
-            var probe = document.createElement("canvas").getContext("2d");
-
-            var percents = settings && Array.isArray(settings.colPercents) && settings.colPercents.length === headers.length &&
+            var percents = settings && Array.isArray(settings.colPercents) && settings.colPercents.length === table.headers.length &&
                 settings.colSignature === table.signature ? settings.colPercents : null;
-            var columns;
+            var colgroup = "";
             if (percents) {
                 var sum = percents.reduce(function (a, b) { return a + b; }, 0) || 100;
-                columns = percents.map(function (p) { return Math.round(TABLE_W * p / sum); });
-            } else {
-                // Otomatik: içeriğe göre doğal genişlik; boşta kalan alan eşit
-                // dağılır, sığmazsa orantılı daraltılır (Plan Çıktısı gibi).
-                probe.font = "800 12px Arial, sans-serif";
-                var headerW = headers.map(function (h) { return probe.measureText(h.toLocaleUpperCase("tr-TR")).width + 16; });
-                probe.font = ROW_FONT;
-                var natural = headers.map(function (_, ci) {
-                    var content = rows.reduce(function (max, row) {
-                        var maxLine = String(row[ci] || "").split("\n").reduce(function (m, ln) { return Math.max(m, probe.measureText(ln).width); }, 0);
-                        return Math.max(max, maxLine + 12);
-                    }, 0);
-                    return Math.max(headerW[ci], content);
-                });
-                var total = natural.reduce(function (a, b) { return a + b; }, 0) || 1;
-                columns = total <= TABLE_W
-                    ? natural.map(function (w) { return Math.floor(w + (TABLE_W - total) / natural.length); })
-                    : natural.map(function (w) { return Math.floor(w * TABLE_W / total); });
+                colgroup = "<colgroup>" + percents.map(function (p) { return '<col style="width:' + (p * 100 / sum) + '%">'; }).join("") + "</colgroup>";
             }
-            if (columns.length) columns[columns.length - 1] += TABLE_W - columns.reduce(function (a, b) { return a + b; }, 0);
-
-            var sheetWidth = TABLE_W;
-            var width = sheetWidth + sheetX * 2;
-            probe.font = ROW_FONT;
-            var rowHeights = rows.map(function (row) {
-                var maxLines = Math.max.apply(null, row.map(function (cell, index) { return wrap(probe, cell, (columns[index] || 60) - 10).length; }).concat([1]));
-                return Math.max(28, 8 + maxLines * LINE_H);
-            });
-            var height = tableTop + 30 + rowHeights.reduce(function (a, b) { return a + b; }, 0) + 14;
-
-            var canvas = document.createElement("canvas");
-            canvas.width = width * scale;
-            canvas.height = height * scale;
-            canvas.style.width = width + "px";
-            canvas.style.height = height + "px";
-            var ctx = canvas.getContext("2d");
-            ctx.scale(scale, scale);
-
-            roundedRect(ctx, 0, 0, width, height, 18);
-            ctx.fillStyle = "#eef2f6";
-            ctx.fill();
-            roundedRect(ctx, sheetX, sheetY, sheetWidth, height - sheetY - 10, showHeader ? 12 : 0);
-            ctx.fillStyle = "#ffffff";
-            ctx.fill();
-            ctx.strokeStyle = "#d9e2ea";
-            ctx.lineWidth = 1;
-            ctx.stroke();
-            if (showHeader) {
-                roundedRect(ctx, sheetX, sheetY, sheetWidth, headerHeight, 12);
-                ctx.fillStyle = "#101820";
-                ctx.fill();
-                ctx.fillRect(sheetX, sheetY + headerHeight - 12, sheetWidth, 12);
-
-                var logoBoxX = sheetX + padding, logoBoxY = sheetY + (headerHeight - logoBoxH) / 2;
-                roundedRect(ctx, logoBoxX, logoBoxY, logoBoxW, logoBoxH, 8);
-                ctx.fillStyle = "#ffffff";
-                ctx.fill();
-                if (logoImage && logoImage.naturalWidth) {
-                    var aspect = logoImage.naturalWidth / logoImage.naturalHeight;
-                    var imgW = logoBoxW - 20, imgH = imgW / aspect;
-                    if (imgH > logoBoxH - 16) { imgH = logoBoxH - 16; imgW = imgH * aspect; }
-                    ctx.drawImage(logoImage, logoBoxX + (logoBoxW - imgW) / 2, logoBoxY + (logoBoxH - imgH) / 2, imgW, imgH);
-                }
-                var titleX = logoBoxX + logoBoxW + 20;
-                ctx.fillStyle = "#ffffff";
-                ctx.font = "800 28px Arial, sans-serif";
-                ctx.fillText(data.title, titleX, sheetY + 50);
-                ctx.font = "700 14px Arial, sans-serif";
-                ctx.fillStyle = "#cbd5e1";
-                ctx.fillText("Oluşturma: " + data.generatedAt, titleX, sheetY + 74);
-                ctx.fillStyle = "#94a3b8";
-                ctx.font = "700 13px Arial, sans-serif";
-                ctx.fillText("Kenan Metal", titleX, sheetY + 96);
-            }
-
-            var x = sheetX, y = tableTop;
-            ctx.fillStyle = "#f8fafc";
-            ctx.fillRect(sheetX, y, sheetWidth, THEAD_H);
-            ctx.strokeStyle = "#e2e8f0";
-            ctx.strokeRect(sheetX, y, sheetWidth, THEAD_H);
-            ctx.fillStyle = "#334155";
-            ctx.font = "800 12px Arial, sans-serif";
-            headers.forEach(function (header, index) {
-                var colW = columns[index] || 60;
-                ctx.strokeStyle = "#cbd5e1";
-                ctx.strokeRect(x, y, colW, THEAD_H);
-                var label = header.toLocaleUpperCase("tr-TR");
-                var lx = isLeft(index) ? x + 8 : x + (colW - ctx.measureText(label).width) / 2;
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(x + 1, y + 1, colW - 2, THEAD_H - 2);
-                ctx.clip();
-                ctx.fillText(label, lx, y + 16);
-                ctx.restore();
-                x += colW;
-            });
-            y += THEAD_H;
-
-            rows.forEach(function (row, r) {
-                var info = rowsData[r];
-                var colors = info.fixed || palette[info.colorIndex % palette.length] || palette[0];
-                var h = rowHeights[r];
-                ctx.fillStyle = colors.bg;
-                ctx.fillRect(sheetX, y, sheetWidth, h);
-                ctx.strokeStyle = "#cbd5e1";
-                ctx.strokeRect(sheetX, y, sheetWidth, h);
-                x = sheetX;
-                ctx.font = ROW_FONT;
-                row.forEach(function (cell, index) {
-                    var colW = columns[index] || 60;
-                    ctx.strokeStyle = "#cbd5e1";
-                    ctx.strokeRect(x, y, colW, h);
-                    var lines = wrap(ctx, cell, colW - 10);
-                    var startY = y + (h - lines.length * LINE_H) / 2 + LINE_H - 3;
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.rect(x + 1, y + 1, colW - 2, h - 2);
-                    ctx.clip();
-                    ctx.fillStyle = colors.fg;
-                    lines.forEach(function (line, li) {
-                        var lx = isLeft(index) ? x + 6 : x + (colW - ctx.measureText(line).width) / 2;
-                        ctx.fillText(line, lx, startY + li * LINE_H);
-                    });
-                    ctx.restore();
-                    x += colW;
-                });
-                y += h;
-            });
-
-            return {
-                canvas: canvas,
-                layout: {
-                    width: width, height: height, sheetX: sheetX, tableTop: tableTop, tableWidth: TABLE_W,
-                    columns: columns, signature: table.signature, rowCount: rows.length, totalRows: data.rows.length
-                }
-            };
+            var thead = "<thead><tr>" + table.headers.map(function (header, i) {
+                return "<th" + attr(columns[i]) + ">" + esc(header) + "</th>";
+            }).join("") + "</tr></thead>";
+            var rows = data.rows.slice(0, count).map(function (row) {
+                return '<tr class="' + esc(row.rowClass) + '">' + table.cellsOf(row).map(function (cell, i) {
+                    return "<td" + attr(columns[i]) + ">" + esc(cell) + "</td>";
+                }).join("") + "</tr>";
+            }).join("");
+            var hasNote = columns.some(function (column) { return column.key === "note"; });
+            return '<main class="sheet copy-sheet">' + (heroHtml || "") +
+                '<table class="plan-grid' + (hasNote ? "" : " no-note") + (percents ? " custom-cols" : "") + '">' +
+                colgroup + thead + "<tbody>" + rows + "</tbody></table></main>";
         }
 
+        // Plan Çıktısı'ndaki kural: Açıklama 4 satırı aşıyorsa boş alan ona gider.
+        function applyPlanNotePriority(root) {
+            Array.prototype.forEach.call(root.querySelectorAll("table.plan-grid"), function (table) {
+                var view = table.ownerDocument.defaultView;
+                var isLong = false;
+                Array.prototype.forEach.call(table.querySelectorAll("td.col-aciklama"), function (cell) {
+                    var lineHeight = parseFloat(view.getComputedStyle(cell).lineHeight) || 14;
+                    if (cell.scrollHeight / lineHeight > 4.3) isLong = true;
+                });
+                table.classList.toggle("note-priority", isLong);
+            });
+        }
+
+        // Ekrandaki sayfayı (sheetEl) olduğu gibi, scale kat çözünürlükte bir
+        // tuvale aktarır. Sayfa, belgedeki stillerle birlikte SVG içine
+        // gömülüp vektör olarak çizildiği için yazılar ve çizgiler nettir.
+        // Çerçeve, gölge ve gri zemin görsele girmez; yalnızca beyaz sayfa.
+        function capturePlanSheetImage(sheetEl, scale, logoDataUrl) {
+            return new Promise(function (resolve, reject) {
+                try {
+                    var doc = sheetEl.ownerDocument;
+                    var rect = sheetEl.getBoundingClientRect();
+                    var width = Math.ceil(rect.width), height = Math.ceil(rect.height);
+                    var clone = sheetEl.cloneNode(true);
+                    Array.prototype.forEach.call(clone.querySelectorAll(".col-resizer"), function (el) { el.remove(); });
+                    var sourceImages = sheetEl.querySelectorAll("img");
+                    Array.prototype.forEach.call(clone.querySelectorAll("img"), function (img, i) {
+                        var dataUrl = logoDataUrl || "";
+                        if (!dataUrl) {
+                            try {
+                                var source = sourceImages[i];
+                                var c = document.createElement("canvas");
+                                c.width = source.naturalWidth;
+                                c.height = source.naturalHeight;
+                                c.getContext("2d").drawImage(source, 0, 0);
+                                dataUrl = c.toDataURL("image/png");
+                            } catch (error) { dataUrl = ""; }
+                        }
+                        if (dataUrl) img.setAttribute("src", dataUrl); else img.remove();
+                    });
+                    clone.setAttribute("style", "border-color:#ffffff;border-radius:0;box-shadow:none;margin:0;width:" + rect.width + "px;height:" + rect.height + "px;");
+                    var css = Array.prototype.map.call(doc.querySelectorAll("style"), function (el) { return el.textContent; }).join("\n");
+                    var escXml = function (s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+                    // SVG içinde body öğesi çizilmez; sayfa bir div'e konur ve
+                    // "body.sınıf" seçicileri o div'e uyacak biçimde çevrilir.
+                    css = css.replace(/\bbody\.([\w-]+)/g, ".$1");
+                    var bodyClass = String(doc.body.className || "").replace(/"/g, "");
+                    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (width * scale) + '" height="' + (height * scale) + '" viewBox="0 0 ' + width + " " + height + '">' +
+                        '<foreignObject x="0" y="0" width="' + width + '" height="' + height + '">' +
+                        '<div xmlns="http://www.w3.org/1999/xhtml" lang="tr" xml:lang="tr" class="' + bodyClass + '" style="margin:0;padding:0;background:#ffffff;color:#111827;font-family:Arial,sans-serif;width:' + width + "px;height:" + height + 'px;">' +
+                        "<style>" + escXml(css) + "</style>" + new XMLSerializer().serializeToString(clone) +
+                        "</div></foreignObject></svg>";
+                    var image = new Image();
+                    image.onload = function () {
+                        try {
+                            var canvas = document.createElement("canvas");
+                            canvas.width = width * scale;
+                            canvas.height = height * scale;
+                            var ctx = canvas.getContext("2d");
+                            ctx.fillStyle = "#ffffff";
+                            ctx.fillRect(0, 0, canvas.width, canvas.height);
+                            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                            canvas.toDataURL("image/png");
+                            resolve(canvas);
+                        } catch (error) { reject(error); }
+                    };
+                    image.onerror = function () { reject(new Error("Plan görseli oluşturulamadı.")); };
+                    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+                } catch (error) { reject(error); }
+            });
+        }
+
+        // Logo, görsele gömülebilsin diye bir kez data-URL'e çevrilir.
+        let REPORT_LOGO_DATA_URL = "";
         function loadReportLogoImage() {
             return new Promise(resolve => {
                 const img = new Image();
@@ -12893,13 +12809,64 @@
                 img.src = REPORT_LOGO_SRC;
             });
         }
+        async function getReportLogoDataUrl() {
+            if (REPORT_LOGO_DATA_URL) return REPORT_LOGO_DATA_URL;
+            try {
+                const img = await loadReportLogoImage();
+                if (!img) return "";
+                // Görselde logo en çok ~480 piksel yer tutar; fazlası yalnızca yük olur.
+                const ratio = Math.min(1, 720 / img.naturalWidth);
+                const c = document.createElement("canvas");
+                c.width = Math.round(img.naturalWidth * ratio);
+                c.height = Math.round(img.naturalHeight * ratio);
+                const ctx = c.getContext("2d");
+                ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(img, 0, 0, c.width, c.height);
+                REPORT_LOGO_DATA_URL = c.toDataURL("image/png");
+            } catch (error) {
+                REPORT_LOGO_DATA_URL = "";
+            }
+            return REPORT_LOGO_DATA_URL;
+        }
+        if (typeof document !== "undefined" && typeof Image !== "undefined") { getReportLogoDataUrl(); }
+
+        function getPlanHeroHtml(continuation = false) {
+            const logo = `<div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div>`;
+            return continuation
+                ? `<section class="hero hero-continuation">${logo}<div><h1>${escapeHtml(getPlanModeTitle())} <span class="page-label">(devam)</span></h1></div></section>`
+                : `<section class="hero">${logo}<div><h1>${escapeHtml(getPlanModeTitle())}</h1><div class="meta">Oluşturma: ${escapeHtml(buildPlanReportData.lastGeneratedAt || "")}</div></div></section>`;
+        }
+
+        // Ana penceredeki "Planı Kopyala": sayfa gizli bir çerçevede Plan
+        // Çıktısı stilleriyle kurulur ve görsele çevrilir.
+        async function renderPlanCopyImage(view) {
+            const data = buildPlanReportData();
+            const settings = getPlanCopySettings(activePlanMode, view);
+            const palettes = getAllPalettesCss();
+            const logoDataUrl = await getReportLogoDataUrl();
+            const frame = document.createElement("iframe");
+            frame.setAttribute("aria-hidden", "true");
+            frame.style.cssText = "position:fixed;left:-20000px;top:0;width:1100px;height:900px;border:0;visibility:hidden;pointer-events:none;";
+            document.body.appendChild(frame);
+            try {
+                const doc = frame.contentDocument;
+                const hero = settings.showHeader !== false ? getPlanHeroHtml() : "";
+                doc.open();
+                doc.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>${getPlanSheetCss()}</style><style>${palettes[Math.abs(settings.theme || 0) % palettes.length]}</style></head><body class="copy-view${settings.bold ? " bold-mode" : ""}"><div id="copy-view"><div id="copy-stage">${buildPlanCopySheetHtml(data, settings, hero)}</div></div></body></html>`);
+                doc.close();
+                await Promise.all(Array.from(doc.images).map(img => img.complete ? null : new Promise(done => { img.onload = img.onerror = done; })));
+                const sheet = doc.querySelector(".sheet");
+                if (!sheet.querySelector("colgroup")) applyPlanNotePriority(doc);
+                return await capturePlanSheetImage(sheet, 3, logoDataUrl);
+            } finally {
+                frame.remove();
+            }
+        }
 
         async function copyPlanShareText(variant = null, buttonId = null) {
             const view = variant || "full";
             try {
-                const logoImage = await loadReportLogoImage();
-                const rendered = renderPlanCopyCanvas(buildPlanReportData(), getPlanCopySettings(activePlanMode, view), logoImage);
-                if (await copyCanvasImage(rendered.canvas)) {
+                if (await copyCanvasImage(await renderPlanCopyImage(view))) {
                     scheduleCloudPlanSync();
                     const label = view === "full" ? "" : ` (${view.toUpperCase()})`;
                     showAlert(`${getPlanModeTitle()}${label} görsel olarak kopyalandı.`, "success");
@@ -12930,44 +12897,10 @@
             `;
         }
 
-        function createPlanOnlyReportHtml() {
-            const reportData = buildPlanReportData();
-            const previewLayout = getPlanOutputLayout(activePlanMode, reportData.hasNotes);
-            const initialLimit = getReportCastings().length;
-            const heroFirstHtml = `<section class="hero"><div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div><div><h1>${escapeHtml(getPlanModeTitle())}</h1><div class="meta">Oluşturma: ${escapeHtml(reportData.generatedAt)}</div></div></section>`;
-            const heroContinuationHtml = `<section class="hero hero-continuation"><div class="report-logo"><img src="${escapeHtml(REPORT_LOGO_SRC)}" alt="Kenan Metal"></div><div><h1>${escapeHtml(getPlanModeTitle())} <span class="page-label">(devam)</span></h1></div></section>`;
-            const reportColorCss = getReportColorCss();
-
-            // Pencereye gömülen veri: bütün sütunlarıyla satırlar, önizlemenin
-            // ve her "Planı Kopyala" biçiminin kayıtlı düzeni/ayarları. Tablo
-            // pencerede, seçilen sütunlara göre kurulur; kopya görselleri ana
-            // penceredeki kopyalamayla aynı fonksiyonla çizilir.
-            const embeddedData = JSON.stringify({
-                report: reportData,
-                previewLayout,
-                previewLayoutKey: getPlanOutputLayoutKey(),
-                previewTitle: `${getPlanModeTitle()} Önizleme`,
-                copyViews: getPlanCopyViews().map(view => ({
-                    key: view.key,
-                    label: view.label,
-                    settingsKey: getPlanCopySettingsKey(activePlanMode, view.key),
-                    settings: getPlanCopySettings(activePlanMode, view.key)
-                })),
-                heroFirstHtml,
-                heroContinuationHtml,
-                totalSlots: reportData.rows.length,
-                initialSlotCount: initialLimit,
-                allPalettesCss: getAllPalettesCss(),
-                logoSrc: REPORT_LOGO_SRC
-            }).replace(/</g, "\\u003c");
-
+        // Plan Çıktısı sayfasının stilleri; pencere ve "Planı Kopyala" görseli
+        // aynı stilleri kullanır.
+        function getPlanSheetCss() {
             return `
-                <!doctype html>
-                <html lang="tr">
-                <head>
-                    <meta charset="utf-8">
-                    <title>${escapeHtml(getPlanModeTitle())}</title>
-                    <style>
                         * { box-sizing: border-box; }
                         @page { size: A4 portrait; margin: 0; }
                         body { background: #eef2f6; color: #111827; font-family: Arial, sans-serif; margin: 0; padding: 88px 28px 28px; display: flex; flex-direction: column; gap: 32px; align-items: center; }
@@ -13034,7 +12967,7 @@
                         tr.km-254 td { background: #9fd4f3; color: #050505; }
                         tr.customer td { background: #ecfdf5; color: #064e3b; }
                         tr.empty-row td { border-color: transparent; background: transparent; }
-                        ${reportColorCss}
+                        ${getReportColorCss()}
                         td { font-weight: 400; }
                         body.bold-mode td { font-weight: 700; }
                         .btn-bold { background: #f1f5f9; border: 0; border-radius: 8px; color: #334155; cursor: pointer; font-size: 13px; font-weight: 800; padding: 9px 14px; transition: background 0.15s; }
@@ -13052,11 +12985,13 @@
                         body.copy-view #copy-view { display: flex; flex-direction: column; align-items: center; gap: 10px; }
                         body.copy-view #sheets-container { display: none; }
                         .copy-hint { color: #475569; font-size: 12.5px; font-weight: 700; text-align: center; }
-                        /* Planı Kopyala görünümü de Plan Çıktısı gibi kağıt üzerinde durur. */
-                        /* Tuval kendi CSS genişliğinde (ölçeklenmeden) gösterilir; küçültme
-                           yazıları bulanıklaştırıyordu. Yalnızca dar pencerede sığdırılır. */
-                        #copy-stage { background: #ffffff; border: 1px solid #d9e2ea; border-radius: 10px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12); box-sizing: border-box; max-width: 100%; padding: 6mm; position: relative; width: auto; }
-                        #copy-stage canvas { display: block; height: auto !important; max-width: 100%; }
+                        /* Planı Kopyala görünümü Plan Çıktısı sayfasının aynısıdır; yalnızca
+                           yüksekliği içeriğe göre uzar. */
+                        #copy-stage { display: flex; justify-content: center; max-width: 100%; }
+                        .sheet.copy-sheet { height: auto; overflow: visible; }
+                        /* Analiz satırları yalnızca kendi satır sonlarında kırılır
+                           (otomatik genişlikte "0,46-0,48" tireden bölünmesin). */
+                        .sheet.copy-sheet table.plan-grid:not(.custom-cols) td.col-analiz { white-space: pre; }
                         .print-preview-toolbar { position: fixed; }
                         .layout-panel { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18); display: flex; flex-direction: column; gap: 10px; min-width: 320px; padding: 12px 14px; position: absolute; right: 18px; top: calc(100% + 6px); z-index: 30; }
                         .layout-panel[hidden] { display: none; }
@@ -13067,8 +13002,6 @@
                         .layout-customer { align-items: center; border-top: 1px solid #e2e8f0; color: #0f172a; display: flex; font-size: 13px; font-weight: 800; gap: 14px; padding-top: 10px; }
                         #btn-layout.active { background: #101820; color: #ffffff; }
                         @media print { .layout-panel { display: none !important; } }
-                        .copy-col-handle { cursor: col-resize; position: absolute; transform: translateX(-4px); width: 9px; z-index: 3; }
-                        .copy-col-handle:hover, .copy-col-handle.active { background: rgba(37, 99, 235, 0.45); }
                         @media print { body.copy-view .print-preview-toolbar { display: none; } }
                         @media print {
                             body { background: #ffffff; padding: 0; gap: 0; }
@@ -13102,6 +13035,48 @@
                             .report-logo { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
                             .col-resizer { display: none; }
                         }
+            `;
+        }
+
+        function createPlanOnlyReportHtml() {
+            const reportData = buildPlanReportData();
+            const previewLayout = getPlanOutputLayout(activePlanMode, reportData.hasNotes);
+            const initialLimit = getReportCastings().length;
+            const heroFirstHtml = getPlanHeroHtml();
+            const heroContinuationHtml = getPlanHeroHtml(true);
+
+            // Pencereye gömülen veri: bütün sütunlarıyla satırlar, önizlemenin
+            // ve her "Planı Kopyala" biçiminin kayıtlı düzeni/ayarları. Tablo
+            // pencerede, seçilen sütunlara göre kurulur; kopya görselleri ana
+            // penceredeki kopyalamayla aynı fonksiyonla çizilir.
+            const embeddedData = JSON.stringify({
+                report: reportData,
+                previewLayout,
+                previewLayoutKey: getPlanOutputLayoutKey(),
+                previewTitle: `${getPlanModeTitle()} Önizleme`,
+                copyViews: getPlanCopyViews().map(view => ({
+                    key: view.key,
+                    label: view.label,
+                    settingsKey: getPlanCopySettingsKey(activePlanMode, view.key),
+                    settings: getPlanCopySettings(activePlanMode, view.key)
+                })),
+                heroFirstHtml,
+                heroContinuationHtml,
+                totalSlots: reportData.rows.length,
+                initialSlotCount: initialLimit,
+                allPalettesCss: getAllPalettesCss(),
+                logoSrc: REPORT_LOGO_SRC,
+                logoDataUrl: REPORT_LOGO_DATA_URL
+            }).replace(/</g, "\\u003c");
+
+            return `
+                <!doctype html>
+                <html lang="tr">
+                <head>
+                    <meta charset="utf-8">
+                    <title>${escapeHtml(getPlanModeTitle())}</title>
+                    <style>
+                        ${getPlanSheetCss()}
                     </style>
                     <style id="color-theme-style"></style>
                 </head>
@@ -13146,7 +13121,9 @@
                         const PAGE_SIZE = 14;
                         const DATA = ${embeddedData};
                         const resolvePlanTable = ${resolvePlanTable.toString()};
-                        const renderPlanCopyCanvas = ${renderPlanCopyCanvas.toString()};
+                        const buildPlanCopySheetHtml = ${buildPlanCopySheetHtml.toString()};
+                        const applyPlanNotePriority = ${applyPlanNotePriority.toString()};
+                        const capturePlanSheetImage = ${capturePlanSheetImage.toString()};
                         const MIN_COL_PERCENT = 2;
                         const THEME_LABELS = ['◐', '◑', '◒', '◓', '●'];
 
@@ -13192,8 +13169,37 @@
                         }
 
                         function renderCurrent() {
-                            if (isPreview()) renderSheets(); else renderCopyView();
                             renderToolbarState();
+                            if (isPreview()) {
+                                document.getElementById('copy-stage').innerHTML = '';
+                                applyColorTheme(colorTheme);
+                                renderSheets();
+                            } else {
+                                document.getElementById('sheets-container').innerHTML = '';
+                                renderCopyView();
+                            }
+                        }
+
+                        // Sütun genişlikleri: önizlemede başlık imzasına göre, kopya
+                        // görünümlerinde o biçimin ayarlarında saklanır.
+                        function activeTable() {
+                            return isPreview() ? previewTable : resolvePlanTable(DATA.report, getCopyView().settings);
+                        }
+                        function getActiveWidths() {
+                            if (isPreview()) return colWidths;
+                            const settings = getCopyView().settings;
+                            const table = activeTable();
+                            return Array.isArray(settings.colPercents) && settings.colPercents.length === table.headers.length &&
+                                settings.colSignature === table.signature ? settings.colPercents : null;
+                        }
+                        function setActiveWidths(widths) {
+                            if (isPreview()) { colWidths = widths; return; }
+                            const settings = getCopyView().settings;
+                            settings.colPercents = widths;
+                            settings.colSignature = activeTable().signature;
+                        }
+                        function saveActiveWidths() {
+                            if (isPreview()) saveColWidths(); else saveCopySettings(getCopyView());
                         }
 
                         // ── Önizleme ayarları (Plan Çıktısı) ───────────────────
@@ -13248,19 +13254,21 @@
                         }
 
                         function applyColWidths() {
+                            const widths = getActiveWidths();
+                            if (!widths) return;
                             document.querySelectorAll('table.plan-grid').forEach(function (table) {
                                 table.classList.add('custom-cols');
                                 table.classList.remove('note-priority');
                                 let colgroup = table.querySelector('colgroup');
                                 if (!colgroup) {
                                     colgroup = document.createElement('colgroup');
-                                    for (let i = 0; i < previewTable.headers.length; i++) {
+                                    for (let i = 0; i < widths.length; i++) {
                                         colgroup.appendChild(document.createElement('col'));
                                     }
                                     table.insertBefore(colgroup, table.firstChild);
                                 }
                                 for (let i = 0; i < colgroup.children.length; i++) {
-                                    colgroup.children[i].style.width = colWidths[i] + '%';
+                                    colgroup.children[i].style.width = widths[i] + '%';
                                 }
                             });
                         }
@@ -13269,14 +13277,16 @@
                             const table = event.target.closest('table');
                             if (!table) return;
                             event.preventDefault();
-                            if (!colWidths) {
-                                colWidths = measureColWidths(table);
+                            let widths = getActiveWidths();
+                            if (!widths) {
+                                widths = measureColWidths(table);
+                                setActiveWidths(widths);
                                 applyColWidths();
                             }
                             const tableWidth = table.getBoundingClientRect().width || 1;
                             const startX = event.clientX;
-                            const startLeft = colWidths[index];
-                            const startRight = colWidths[index + 1];
+                            const startLeft = widths[index];
+                            const startRight = widths[index + 1];
                             event.target.classList.add('active');
                             document.body.classList.add('resizing');
 
@@ -13285,8 +13295,8 @@
                                 // kalır ve tablo taşmaz.
                                 let delta = ((moveEvent.clientX - startX) / tableWidth) * 100;
                                 delta = Math.max(-(startLeft - MIN_COL_PERCENT), Math.min(startRight - MIN_COL_PERCENT, delta));
-                                colWidths[index] = startLeft + delta;
-                                colWidths[index + 1] = startRight - delta;
+                                widths[index] = startLeft + delta;
+                                widths[index + 1] = startRight - delta;
                                 applyColWidths();
                             }
 
@@ -13295,7 +13305,7 @@
                                 document.removeEventListener('mouseup', onUp);
                                 document.body.classList.remove('resizing');
                                 event.target.classList.remove('active');
-                                saveColWidths();
+                                saveActiveWidths();
                             }
 
                             document.addEventListener('mousemove', onMove);
@@ -13364,97 +13374,42 @@
                         }
 
                         // ── Planı Kopyala görünümleri ──────────────────────────
-                        const copyLogo = new Image();
-                        copyLogo.onload = function () { if (!isPreview()) renderCopyView(); };
-                        copyLogo.src = DATA.logoSrc;
-                        let copyLayout = null;
-                        let copyCanvas = null;
-
+                        // Plan Çıktısı sayfasının aynısı; yalnızca sütunları farklıdır
+                        // ve sayfa bütün satırları tek parça gösterir.
                         function saveCopySettings(view) { store(view.settingsKey, JSON.stringify(view.settings)); }
 
                         function renderCopyView() {
                             const view = getCopyView();
                             if (!view) return;
-                            const rendered = renderPlanCopyCanvas(DATA.report, view.settings, copyLogo.complete ? copyLogo : null, window.devicePixelRatio || 1);
-                            copyCanvas = rendered.canvas;
-                            copyLayout = rendered.layout;
+                            const settings = view.settings;
                             const stage = document.getElementById('copy-stage');
-                            stage.innerHTML = '';
-                            stage.appendChild(copyCanvas);
+                            stage.innerHTML = buildPlanCopySheetHtml(DATA.report, settings, settings.showHeader !== false ? DATA.heroFirstHtml : '');
+                            applyColorTheme(Math.abs(settings.theme || 0) % DATA.allPalettesCss.length);
+                            attachColumnResizers();
+                            if (!getActiveWidths()) applyPlanNotePriority(stage);
                             document.getElementById('copy-hint').textContent = view.label + ' — kopyalanınca tam olarak böyle görünür. Sütun genişliğini başlıktaki çizgilerden sürükleyin; ayarlar kaydedilir.';
-                            requestAnimationFrame(addCopyHandles);
-                        }
-
-                        // Plan Çıktısı'ndaki gibi: sayfa genişliği sabit, sınırı
-                        // sürüklenen iki komşu sütun birbirinden alıp verir.
-                        function addCopyHandles() {
-                            const stage = document.getElementById('copy-stage');
-                            if (!copyCanvas || !copyLayout) return;
-                            stage.querySelectorAll('.copy-col-handle').forEach(function (el) { el.remove(); });
-                            const ratio = copyCanvas.getBoundingClientRect().width / copyLayout.width;
-                            let x = copyLayout.sheetX;
-                            copyLayout.columns.forEach(function (colWidth, index) {
-                                x += colWidth;
-                                if (index >= copyLayout.columns.length - 1) return;
-                                const handle = document.createElement('div');
-                                handle.className = 'copy-col-handle';
-                                handle.style.left = (copyCanvas.offsetLeft + x * ratio) + 'px';
-                                handle.style.top = (copyCanvas.offsetTop + copyLayout.tableTop * ratio) + 'px';
-                                handle.style.height = ((copyLayout.height - copyLayout.tableTop - 14) * ratio) + 'px';
-                                handle.title = 'Sütun genişliğini ayarlamak için sürükleyin';
-                                handle.addEventListener('mousedown', function (event) { startCopyResize(index, event, ratio, handle); });
-                                stage.appendChild(handle);
-                            });
-                        }
-
-                        function startCopyResize(index, event, ratio, handle) {
-                            event.preventDefault();
-                            const view = getCopyView();
-                            const layout = copyLayout;
-                            const current = layout.columns.map(function (width) { return (width / layout.tableWidth) * 100; });
-                            const startX = event.clientX;
-                            const startLeft = current[index];
-                            const startRight = current[index + 1];
-                            handle.classList.add('active');
-                            document.body.classList.add('resizing');
-                            function onMove(moveEvent) {
-                                let delta = ((moveEvent.clientX - startX) / ratio / layout.tableWidth) * 100;
-                                delta = Math.max(-(startLeft - MIN_COL_PERCENT), Math.min(startRight - MIN_COL_PERCENT, delta));
-                                const next = current.slice();
-                                next[index] = startLeft + delta;
-                                next[index + 1] = startRight - delta;
-                                view.settings.colPercents = next;
-                                view.settings.colSignature = layout.signature;
-                                renderCopyView();
-                            }
-                            function onUp() {
-                                document.removeEventListener('mousemove', onMove);
-                                document.removeEventListener('mouseup', onUp);
-                                document.body.classList.remove('resizing');
-                                saveCopySettings(view);
-                            }
-                            document.addEventListener('mousemove', onMove);
-                            document.addEventListener('mouseup', onUp);
                         }
 
                         function copyCurrentView() {
-                            if (!copyCanvas) return;
-                            // Ekrandaki tuval cihaz çözünürlüğünde; panoya yüksek çözünürlüklü kopya gider.
-                            const dataUrl = renderPlanCopyCanvas(DATA.report, getCopyView().settings, copyLogo.complete ? copyLogo : null).canvas.toDataURL('image/png');
+                            const sheet = document.querySelector('#copy-stage .sheet');
+                            if (!sheet) return;
                             const button = document.getElementById('copy-btn-copy');
                             const done = function (ok) {
                                 button.textContent = ok ? '✓ Kopyalandı' : 'Kopyalanamadı';
                                 button.classList.toggle('done', ok);
                                 setTimeout(function () { button.textContent = '📋 Kopyala'; button.classList.remove('done'); }, 2200);
                             };
-                            if (window.networkStore && window.networkStore.writeClipboardImage) {
-                                window.networkStore.writeClipboardImage(dataUrl).then(function (r) { done(!!(r && r.ok)); }, function () { done(false); });
-                                return;
-                            }
-                            copyCanvas.toBlob(function (blob) {
-                                if (!blob || !navigator.clipboard || !window.ClipboardItem) { done(false); return; }
-                                navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { done(true); }, function () { done(false); });
-                            }, 'image/png');
+                            // Panoya ekrandakinin aynısı, 3 kat çözünürlükte gider.
+                            capturePlanSheetImage(sheet, 3, DATA.logoDataUrl).then(function (canvas) {
+                                if (window.networkStore && window.networkStore.writeClipboardImage) {
+                                    window.networkStore.writeClipboardImage(canvas.toDataURL('image/png')).then(function (r) { done(!!(r && r.ok)); }, function () { done(false); });
+                                    return;
+                                }
+                                canvas.toBlob(function (blob) {
+                                    if (!blob || !navigator.clipboard || !window.ClipboardItem) { done(false); return; }
+                                    navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { done(true); }, function () { done(false); });
+                                }, 'image/png');
+                            }, function () { done(false); });
                         }
 
                         // ── Ortak araç çubuğu: o an açık görünüme uygulanır ────
@@ -13469,10 +13424,10 @@
                                 const view = getCopyView();
                                 bold = !!view.settings.bold;
                                 theme = view.settings.theme || 0;
-                                shown = copyLayout ? copyLayout.rowCount : 0;
                                 total = DATA.report.rows.length;
+                                shown = view.settings.slotCount > 0 ? Math.min(view.settings.slotCount, total) : total;
                             }
-                            document.body.classList.toggle('bold-mode', isPreview() && previewBold);
+                            document.body.classList.toggle('bold-mode', bold);
                             document.getElementById('btn-bold').classList.toggle('active', bold);
                             document.getElementById('btn-color').textContent = THEME_LABELS[theme % THEME_LABELS.length] || '◐';
                             document.getElementById('slot-counter-label').textContent = shown + ' / ' + total + ' slot';
@@ -13511,7 +13466,7 @@
                                 applyColorTheme(colorTheme);
                             } else {
                                 const view = getCopyView();
-                                view.settings.theme = ((view.settings.theme || 0) + 1) % DATA.report.palettes.length;
+                                view.settings.theme = ((view.settings.theme || 0) + 1) % DATA.allPalettesCss.length;
                                 saveCopySettings(view);
                             }
                             renderCurrent();
@@ -13602,7 +13557,6 @@
                             if (!event.target.closest('#layout-panel') && !event.target.closest('#btn-layout')) closeLayoutPanel();
                         });
 
-                        window.addEventListener('resize', function () { if (!isPreview()) addCopyHandles(); });
                         applyColorTheme(colorTheme);
                         renderViewSwitch();
                         renderCurrent();
