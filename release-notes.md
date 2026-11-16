@@ -1,3 +1,3 @@
-- "Planı Kopyala" artık Plan Çıktısı sayfasının aynısıdır: aynı logo, başlık, yazı tipi ve boyutu, satır yüksekliği ve netlik. Fark yalnızca sütunlardadır (müşteri adı ve Gün / Saat).
-- Kopyalanan görselde gri zemin ve çerçeve yoktur; yalnızca beyaz sayfa kopyalanır.
-- Kopya görünümünde sütun genişlikleri Plan Çıktısı'ndaki gibi başlık çizgilerinden sürüklenerek ayarlanır.
+- Kayıtlı liste artık Geçmiş Dökümler'in tam kopyasını değil yalnızca kayıt kimliklerini saklar; bulut kaydı yaklaşık yarıya iner. Liste yükleme eskisi gibi kayıt anındaki geçmişe döner.
+- Bilgisayardaki günlük yedekler 7 yerine 30 gün saklanır.
+- Bulut kaydı 1 MB'ı geçince bir kez uyarı verilir; bulut sınırı aşılırsa kaydın yapılamadığı açıkça bildirilir.
