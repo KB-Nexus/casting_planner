@@ -231,9 +231,21 @@ function planTableFor(source) {
   return source === "fason" ? "fason_plan" : "current_plan";
 }
 
-const MAX_APP_STATE_BYTES = 8_000_000;
+// D1'de tek satır en çok ~2 MB olabilir; daha büyük kayıt veritabanı
+// hatasıyla düşmek yerine anlaşılır biçimde (413) reddedilir.
+const MAX_APP_STATE_BYTES = 1_950_000;
 const MAX_APP_STATE_BACKUPS = 30;
 const APP_STATE_BACKUP_MIN_INTERVAL_MS = 5 * 60 * 1000;
+const DAILY_SNAPSHOT_KEEP_DAYS = 90;
+const BEFORE_DELETE_SNAPSHOT_KEEP = 60;
+// Geçmiş Dökümler'den tek kayıtta bu kadar veya daha fazla kayıt çıkarılırsa
+// önceki hal ayrıca saklanır (tek döküm onayını geri almak 1 kayıt çıkarır).
+const HISTORY_DROP_SNAPSHOT_THRESHOLD = 2;
+
+// Gün, Türkiye saatine göre (UTC+3) belirlenir.
+function turkeyDayStamp(date) {
+  return new Date(date.getTime() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
 
 async function requireUploadAuth(request, env) {
   const authorization = request.headers.get("Authorization") || "";
@@ -279,15 +291,28 @@ async function saveAppState(request, env) {
   const auth = await requireSession(request, env, body, "editor", { disallowConsole: true });
   if (auth.error) return auth.error;
   const payloadText = JSON.stringify(payload);
-  if (payloadText.length > MAX_APP_STATE_BYTES) {
-    return json({ error: "payload_too_large" }, 413);
+  const payloadBytes = new TextEncoder().encode(payloadText).length;
+  if (payloadBytes > MAX_APP_STATE_BYTES) {
+    return json({ error: "payload_too_large", sizeBytes: payloadBytes, maxBytes: MAX_APP_STATE_BYTES }, 413);
   }
 
-  const nowIso = new Date().toISOString();
-  const current = await env.DB.prepare("SELECT version FROM app_state WHERE id = 1").first();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const current = await env.DB.prepare(
+    "SELECT version, json_array_length(payload, '$.completedCastings') AS historyCount FROM app_state WHERE id = 1"
+  ).first();
   const currentVersion = current ? current.version : 0;
   if (currentVersion !== expectedVersion) {
     return json({ error: "version_conflict", currentVersion }, 409);
+  }
+
+  // Toplu silme freni: Geçmiş Dökümler'den birden çok kayıt çıkıyorsa,
+  // üzerine yazılmadan önceki hal ayrı ve uzun süreli saklanır.
+  const previousHistoryCount = current && Number.isInteger(current.historyCount) ? current.historyCount : null;
+  const nextHistoryCount = payload && Array.isArray(payload.completedCastings) ? payload.completedCastings.length : null;
+  if (previousHistoryCount !== null && nextHistoryCount !== null &&
+      previousHistoryCount - nextHistoryCount >= HISTORY_DROP_SNAPSHOT_THRESHOLD) {
+    await saveSnapshotFromCurrentState(env, "before-delete", `before-delete_${makeStamp(now)}_v${currentVersion}`, nowIso);
   }
 
   const nextVersion = currentVersion + 1;
@@ -308,8 +333,35 @@ async function saveAppState(request, env) {
   }
 
   await maybeCreateAppStateBackup(env, payloadText, nextVersion, username, hostname, nowIso);
+  // Günün ilk kaydı uzun süreli günlük yedek olur (veri sunucuda kopyalanır).
+  await saveSnapshotFromCurrentState(env, "daily", `daily_${turkeyDayStamp(now)}`, nowIso);
 
-  return json({ version: nextVersion, updatedAt: nowIso });
+  return json({ version: nextVersion, updatedAt: nowIso, sizeBytes: payloadBytes });
+}
+
+// app_state'in o anki halini, veriyi worker'a çekmeden doğrudan
+// veritabanında kopyalar. Aynı damga varsa hiçbir şey yapmaz. Yedek
+// alınamaması asıl kaydı asla engellemez.
+async function saveSnapshotFromCurrentState(env, kind, stamp, nowIso) {
+  try {
+    const dailyCutoff = new Date(Date.parse(nowIso) - DAILY_SNAPSHOT_KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO app_state_snapshot (kind, stamp, payload, version, history_count, created_at, created_by_username, created_by_hostname)
+        SELECT ?1, ?2, payload, version, json_array_length(payload, '$.completedCastings'), ?3, updated_by_username, updated_by_hostname
+        FROM app_state
+        WHERE id = 1 AND NOT EXISTS (SELECT 1 FROM app_state_snapshot WHERE stamp = ?2)
+      `).bind(kind, stamp, nowIso),
+      env.DB.prepare("DELETE FROM app_state_snapshot WHERE kind = 'daily' AND created_at < ?1").bind(dailyCutoff),
+      env.DB.prepare(`
+        DELETE FROM app_state_snapshot WHERE kind = 'before-delete' AND id NOT IN (
+          SELECT id FROM app_state_snapshot WHERE kind = 'before-delete' ORDER BY id DESC LIMIT ?1
+        )
+      `).bind(BEFORE_DELETE_SNAPSHOT_KEEP),
+    ]);
+  } catch (error) {
+    console.warn("Uzun süreli yedek alınamadı:", error && error.message);
+  }
 }
 
 async function maybeCreateAppStateBackup(env, payloadText, version, username, hostname, nowIso) {
@@ -341,14 +393,31 @@ async function listAppStateBackups(request, env) {
     SELECT stamp, created_at, created_by_username, created_by_hostname, length(payload) as sizeBytes
     FROM app_state_backup ORDER BY id DESC LIMIT ?1
   `).bind(MAX_APP_STATE_BACKUPS).all();
+  let snapshots = [];
+  try {
+    const snapshotRows = await env.DB.prepare(`
+      SELECT kind, stamp, created_at, created_by_username, created_by_hostname, history_count, length(payload) as sizeBytes
+      FROM app_state_snapshot ORDER BY id DESC
+    `).all();
+    snapshots = snapshotRows.results || [];
+  } catch { /* tablo henüz yoksa yalnızca kısa süreli yedekler listelenir */ }
   return json({
     backups: (results || []).map(row => ({
+      kind: "recent",
       stamp: row.stamp,
       createdAt: row.created_at,
       username: row.created_by_username,
       hostname: row.created_by_hostname,
       sizeBytes: row.sizeBytes,
-    })),
+    })).concat(snapshots.map(row => ({
+      kind: row.kind,
+      stamp: row.stamp,
+      createdAt: row.created_at,
+      username: row.created_by_username,
+      hostname: row.created_by_hostname,
+      historyCount: row.history_count,
+      sizeBytes: row.sizeBytes,
+    }))),
   });
 }
 
@@ -358,8 +427,9 @@ async function loadAppStateBackup(request, env, rawStamp) {
   if (auth.error) return auth.error;
   const stamp = decodeURIComponent(rawStamp || "");
   if (!stamp) return json({ error: "not_found" }, 404);
+  const table = /^(daily|before-delete)_/.test(stamp) ? "app_state_snapshot" : "app_state_backup";
   const record = await env.DB.prepare(
-    "SELECT payload, version, created_at, created_by_username, created_by_hostname FROM app_state_backup WHERE stamp = ?1 ORDER BY id DESC LIMIT 1"
+    `SELECT payload, version, created_at, created_by_username, created_by_hostname FROM ${table} WHERE stamp = ?1 ORDER BY id DESC LIMIT 1`
   ).bind(stamp).first();
   if (!record) return json({ error: "not_found" }, 404);
   return json({

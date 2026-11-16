@@ -78,7 +78,7 @@ test("Fason modunda satır sayısı / lot Kenan ayarlarına yazılmaz", () => {
 
 function loadSyncFunctions(localStorage, activePlanMode, manualKmSlots) {
     return loadAppFunctions(
-        ["collectPlanModeData", "collectAllData", "applyPlanModeNetworkData", "applyNetworkData"],
+        ["compactSavedPlanList", "collectPlanModeData", "collectAllData", "applyPlanModeNetworkData", "applyNetworkData"],
         {
             localStorage,
             activePlanMode,

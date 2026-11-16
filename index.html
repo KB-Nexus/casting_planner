@@ -8437,8 +8437,52 @@
                 manualInsertedSlots: JSON.parse(JSON.stringify(manualInsertedSlots)),
                 slotPlan: JSON.parse(JSON.stringify(slotPlan)),
                 closedOvens: JSON.parse(JSON.stringify(closedOvens)),
-                // Liste yüklenince Geçmiş Dökümler de kayıt anındaki haline döner.
-                completedCastings: JSON.parse(JSON.stringify(completedCastings))
+                // Liste yüklenince Geçmiş Dökümler de kayıt anındaki haline döner:
+                // sonradan eklenenler çıkarılır. Geçmişin tamamı yerine yalnızca
+                // kimlikler saklanır (bulut kaydının boyutu iki katına çıkmasın).
+                completedCastingIds: completedCastings.map(r => r && r.id).filter(id => id != null)
+            };
+        }
+
+        // Eski biçimdeki (Geçmiş Dökümler'in tam kopyasını taşıyan) kayıtlı
+        // listeyi kimlik biçimine çevirir. O an geçmişte bulunmayan kayıtlar
+        // (yüklenince geri gelecek olanlar) aynen korunur; davranış değişmez.
+        function compactSavedPlanList(snapshot, history) {
+            if (!snapshot || typeof snapshot !== "object" || !Array.isArray(snapshot.completedCastings)) return snapshot;
+            const currentIds = new Set((Array.isArray(history) ? history : []).map(r => r && r.id));
+            const compact = { ...snapshot };
+            delete compact.completedCastings;
+            compact.completedCastingIds = snapshot.completedCastings.map(r => r && r.id).filter(id => id != null);
+            const extra = snapshot.completedCastings.filter(r => r && r.id != null && !currentIds.has(r.id));
+            if (extra.length) compact.completedCastingsExtra = extra;
+            return compact;
+        }
+
+        // Kayıtlı liste yüklenince Geçmiş Dökümler'in alacağı hal; null ise
+        // liste geçmiş bilgisi taşımıyordur ve geçmişe dokunulmaz.
+        function resolveSavedListHistory(snapshot) {
+            if (!snapshot) return null;
+            let records;
+            if (Array.isArray(snapshot.completedCastings)) {
+                records = snapshot.completedCastings.filter(Boolean);
+            } else if (Array.isArray(snapshot.completedCastingIds)) {
+                const savedIds = new Set(snapshot.completedCastingIds);
+                const kept = completedCastings.filter(r => r && (r.id == null || savedIds.has(r.id)));
+                const keptIds = new Set(kept.map(r => r.id));
+                const extra = (Array.isArray(snapshot.completedCastingsExtra) ? snapshot.completedCastingsExtra : [])
+                    .filter(r => r && savedIds.has(r.id) && !keptIds.has(r.id));
+                records = extra.length
+                    ? kept.concat(extra).sort((a, b) => String(b.completedAt || "").localeCompare(String(a.completedAt || "")))
+                    : kept;
+            } else {
+                return null;
+            }
+            const resultIds = new Set(records.map(r => r.id));
+            const currentIds = new Set(completedCastings.map(r => r && r.id));
+            return {
+                records,
+                dropped: completedCastings.filter(r => r && !resultIds.has(r.id)),
+                restored: records.filter(r => !currentIds.has(r.id))
             };
         }
 
@@ -8526,11 +8570,9 @@
             // Yükleme Geçmiş Dökümler'i de kayıt anına döndürür; nelerin
             // değişeceği yüklemeden önce gösterilir.
             let historyWarning = "";
-            if (snapshot && Array.isArray(snapshot.completedCastings)) {
-                const savedIds = new Set(snapshot.completedCastings.map(r => r && r.id));
-                const currentIds = new Set(completedCastings.map(r => r && r.id));
-                const dropped = completedCastings.filter(r => r && !savedIds.has(r.id));
-                const restored = snapshot.completedCastings.filter(r => r && !currentIds.has(r.id));
+            const savedHistory = resolveSavedListHistory(snapshot);
+            if (savedHistory) {
+                const { dropped, restored } = savedHistory;
                 const lotsOf = records => records.map(r => r.lot ? `${r.lot} ${r.customer || ""}`.trim() : (r.customer || "lotsuz")).slice(0, 8).join(", ")
                     + (records.length > 8 ? ` ve ${records.length - 8} kayıt daha` : "");
                 const parts = [];
@@ -8614,8 +8656,9 @@
             try {
             // Liste kaydedildiği andaki Geçmiş Dökümler geri yüklenir (eski
             // kayıtlarda bu alan yoksa geçmişe dokunulmaz).
-            if (Array.isArray(snapshot.completedCastings)) {
-                completedCastings = JSON.parse(JSON.stringify(snapshot.completedCastings));
+            const savedHistory = resolveSavedListHistory(snapshot);
+            if (savedHistory) {
+                completedCastings = JSON.parse(JSON.stringify(savedHistory.records));
                 saveCompletedCastings();
                 scheduleCloudHistorySync();
             }
@@ -14543,6 +14586,13 @@
         // manuel KM tercihleri bellekteki güncel haliyle alınır.
         function collectPlanModeData(mode) {
             const keys = PLAN_MODE_STORAGE_KEYS[mode];
+            const history = JSON.parse(localStorage.getItem(keys.completedCastings) || "[]");
+            let savedPlanList = JSON.parse(localStorage.getItem(keys.savedPlanList) || "null");
+            const compactList = compactSavedPlanList(savedPlanList, history);
+            if (compactList !== savedPlanList) {
+                savedPlanList = compactList;
+                try { localStorage.setItem(keys.savedPlanList, JSON.stringify(savedPlanList)); } catch (error) { /* bir sonraki kayıtta yeniden denenir */ }
+            }
             return {
                 orders: JSON.parse(localStorage.getItem(keys.orders) || "[]"),
                 manualKmSlots: mode === activePlanMode
@@ -14553,9 +14603,9 @@
                 closedOvens: JSON.parse(localStorage.getItem(keys.closedOvens) || "[]"),
                 plannedDowntime: JSON.parse(localStorage.getItem(keys.plannedDowntime) || "null"),
                 ovenClosures: JSON.parse(localStorage.getItem(keys.ovenClosures) || "{}"),
-                completedCastings: JSON.parse(localStorage.getItem(keys.completedCastings) || "[]"),
+                completedCastings: history,
                 kmAnalysisSettings: JSON.parse(localStorage.getItem(keys.kmAnalysis) || "{}"),
-                savedPlanList: JSON.parse(localStorage.getItem(keys.savedPlanList) || "null"),
+                savedPlanList,
             };
         }
 
@@ -14819,15 +14869,34 @@
         let syncInFlight = false;
         let syncQueued = false;
 
+        // Bütün veri buluta tek kayıt olarak gider; bulut veritabanında tek
+        // kaydın üst sınırı yaklaşık 2 MB'tır. Yarısı geçilince bir kez
+        // uyarılır, sınır aşılırsa kayıt reddedilir ve bu açıkça söylenir.
+        const CLOUD_STATE_WARN_BYTES = 1000000;
+        let cloudSizeWarningShown = false;
+        function getPayloadBytes(data) {
+            try { return new TextEncoder().encode(JSON.stringify(data)).length; } catch (error) { return 0; }
+        }
+
         async function syncToNetwork() {
             if (!window.networkStore) return;
             if (syncInFlight) { syncQueued = true; return; }
             syncInFlight = true;
             setNetworkStatus('warn', 'Kaydediliyor...');
             try {
-                const result = await window.networkStore.save(collectAllData());
+                const payload = collectAllData();
+                const payloadBytes = getPayloadBytes(payload);
+                const sizeMb = (payloadBytes / 1000000).toFixed(2).replace(".", ",");
+                if (payloadBytes > CLOUD_STATE_WARN_BYTES && !cloudSizeWarningShown) {
+                    cloudSizeWarningShown = true;
+                    showAlert(`Bulut kaydı ${sizeMb} MB oldu (sınır yaklaşık 2 MB). Veri kaybı olmaması için yazılım tarafında düzenleme gerekiyor.`, "error");
+                }
+                const result = await window.networkStore.save(payload);
                 if (!result.ok) {
-                    if (result.reason === 'forbidden_role') {
+                    if (result.reason === 'payload_too_large') {
+                        setNetworkStatus('error', 'Veri sınırı aşıldı');
+                        showAlert(`Buluta KAYDEDİLEMEDİ: veri ${sizeMb} MB ile bulut sınırını aştı. Değişiklikler yalnızca bu bilgisayarda duruyor; yazılım tarafında düzenleme gerekiyor.`, "error");
+                    } else if (result.reason === 'forbidden_role') {
                         setNetworkStatus('error', 'Görüntüleyici kaydedemez');
                     } else if (result.reason === 'session_expired') {
                         setNetworkStatus('error', 'Oturum sona erdi');

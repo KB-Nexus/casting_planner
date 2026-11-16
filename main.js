@@ -11,7 +11,8 @@ const os = require('os');
 // yazılır; sabit bir geliştirme klasörü yolu başka makinelerde de o klasörü
 // oluşturuyordu.
 const LOCAL_BACKUP_DIR = path.join(app.getPath('userData'), 'backups');
-const LOCAL_SAFETY_NET_MAX_DAILY_FILES = 7;
+// Bir hata günlerce fark edilmeyebilir; son 30 günün günlük kopyası tutulur.
+const LOCAL_SAFETY_NET_MAX_DAILY_FILES = 30;
 
 const SESSION_CHECK_MS = 30 * 1000;
 const CLOUD_TIMEOUT_MS = 10000;
@@ -372,6 +373,9 @@ ipcMain.handle('network-save', async (event, data) => {
     if (!result.ok) {
         if (result.status === 403) {
             return { ok: false, reason: 'forbidden_role' };
+        }
+        if (result.status === 413) {
+            return { ok: false, reason: 'payload_too_large' };
         }
         if (result.status === 401 && result.data && result.data.error === 'session_expired') {
             currentSession = null;
