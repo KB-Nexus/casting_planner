@@ -520,6 +520,40 @@ ipcMain.handle('cloud-audit-log', async (event, action, detail) => {
     return { ok: true };
 });
 
+function bringWindowToFront(win) {
+    if (!win || win.isDestroyed()) return false;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.moveTop();
+    win.focus();
+    return true;
+}
+
+// Geçmiş Dökümler, raporlar vb. ayrı pencereler window.open ile adlandırılarak
+// açılır; aynı pencere tekrar istendiğinde renderer içeriği yeniler ve burada
+// (küçültülmüş ya da arkada kalmış olsa bile) öne getirilir. Anahtar, açan
+// pencereye göre ayrılır: Müşteriler penceresi de index.html çalıştırır.
+const namedPopupWindows = new Map();
+app.on('web-contents-created', (createdEvent, contents) => {
+    contents.on('did-create-window', (child, details) => {
+        const name = details && details.frameName;
+        if (!name || name === '_blank') return;
+        const key = `${contents.id}:${name}`;
+        namedPopupWindows.set(key, child);
+        child.on('closed', () => {
+            if (namedPopupWindows.get(key) === child) namedPopupWindows.delete(key);
+        });
+    });
+});
+
+ipcMain.handle('focus-popup-window', (event, name) => {
+    const win = namedPopupWindows.get(`${event.sender.id}:${String(name)}`);
+    return { ok: bringWindowToFront(win) };
+});
+
+// Plan Çıktısı tek pencere: açıksa yeni içerikle yenilenip öne getirilir.
+let planReportWindow = null;
+
 // IPC: report penceresini aç (temp dosya üzerinden)
 ipcMain.handle('open-report-window', async (event, html) => {
     try {
@@ -527,6 +561,12 @@ ipcMain.handle('open-report-window', async (event, html) => {
         const baseHref = 'file:///' + __dirname.replace(/\\/g, '/') + '/';
         html = html.replace('<head>', `<head><base href="${baseHref}">`);
         await fsp.writeFile(tmpPath, html, 'utf8');
+        if (planReportWindow && !planReportWindow.isDestroyed()) {
+            const existing = planReportWindow;
+            bringWindowToFront(existing);
+            await existing.loadFile(tmpPath);
+            return { ok: true, reused: true };
+        }
         const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize;
         const winW = Math.min(1400, sw);
         const winH = sh;
@@ -544,6 +584,8 @@ ipcMain.handle('open-report-window', async (event, html) => {
                 preload: path.join(__dirname, 'preload.js'),
             },
         });
+        planReportWindow = win;
+        win.on('closed', () => { if (planReportWindow === win) planReportWindow = null; });
         await win.loadFile(tmpPath);
         Menu.setApplicationMenu(null);
         return { ok: true };

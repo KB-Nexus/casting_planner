@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('networkStore', {
     logAudit: (action, detail) => ipcRenderer.invoke('cloud-audit-log', action, detail),
     listAuditLog: (limit) => ipcRenderer.invoke('cloud-audit-list', limit),
     openReportWindow: (html) => ipcRenderer.invoke('open-report-window', html),
+    focusPopupWindow: (name) => ipcRenderer.invoke('focus-popup-window', name),
     printCurrentWindow: () => ipcRenderer.invoke('print-current-window'),
     writeClipboardImage: (dataUrl) => ipcRenderer.invoke('clipboard-write-image', dataUrl),
     openCustomerWindow: () => ipcRenderer.invoke('open-customer-window'),

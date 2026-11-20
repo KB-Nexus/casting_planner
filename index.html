@@ -8723,20 +8723,16 @@
             return applySavedPlanListSnapshot(getSavedPlanListSnapshot());
         }
 
-        function loadSavedPlanList() {
+        async function loadSavedPlanList() {
             const snapshot = getSavedPlanListSnapshot();
             if (!snapshot) {
                 showAlert("Kayıtlı liste bulunamadı.", "error");
                 return;
             }
-            const previewWindow = window.open("", "_blank");
-            if (!previewWindow) {
+            const preview = await showSingletonPopup("saved-plan-preview", createSavedPlanPreviewHtml(snapshot), name => window.open("", name));
+            if (!preview) {
                 showAlert("Kayıt önizleme penceresi açılamadı.", "error");
-                return;
             }
-            previewWindow.document.write(createSavedPlanPreviewHtml(snapshot));
-            previewWindow.document.close();
-            previewWindow.focus();
         }
 
         function upperText(value) {
@@ -13610,16 +13606,75 @@
             `;
         }
 
-        function openSizedReportWindow() {
+        function openSizedReportWindow(name) {
             const width = Math.min(1400, window.screen.availWidth);
             const height = window.screen.availHeight;
             const left = Math.max(0, Math.round((window.screen.availWidth - width) / 2));
             const top = Math.max(0, Math.round((window.screen.availHeight - height) / 2));
             return window.open(
                 "",
-                "_blank",
+                name || "_blank",
                 `popup=yes,width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
             );
+        }
+
+        // Ayrı pencereler (Geçmiş Dökümler, raporlar vb.) tek kopya açılır:
+        // açıksa yenisi açılmaz, mevcut pencere güncel içerikle yenilenip öne
+        // getirilir. Aynı pencereye document.open ile tekrar yazmak sayfanın
+        // eski global ortamını korur ve üst düzey let/const tanımları
+        // "zaten tanımlı" hatasıyla betiği durdurur; bu yüzden önce about:blank'e
+        // geçilip temiz bir ortam beklenir.
+        const singletonPopups = {};
+
+        async function resetPopupDocument(popup) {
+            try {
+                popup.__popupResetPending = true;
+                popup.location.replace("about:blank");
+            } catch (error) {
+                return false;
+            }
+            const startedAt = Date.now();
+            while (Date.now() - startedAt < 3000) {
+                try {
+                    if (popup.closed) return false;
+                    if (popup.__popupResetPending === undefined && popup.document.readyState === "complete") return true;
+                } catch (error) {}
+                await new Promise(resolve => setTimeout(resolve, 20));
+            }
+            return false;
+        }
+
+        function focusSingletonPopup(key, popup) {
+            try { popup.focus(); } catch (error) {}
+            if (window.networkStore && window.networkStore.focusPopupWindow) {
+                window.networkStore.focusPopupWindow(key).catch(() => {});
+            }
+        }
+
+        async function showSingletonPopup(key, html, openWindow = openSizedReportWindow) {
+            let popup = singletonPopups[key];
+            let reused = false;
+            if (popup && !popup.closed) {
+                reused = await resetPopupDocument(popup);
+                if (!reused) {
+                    try { popup.close(); } catch (error) {}
+                }
+            }
+            if (!reused) {
+                popup = openWindow(key);
+                if (!popup) return null;
+                singletonPopups[key] = popup;
+            }
+            popup.document.open();
+            popup.document.write(html);
+            popup.document.close();
+            focusSingletonPopup(key, popup);
+            return popup;
+        }
+
+        function isSingletonPopupOpen(key) {
+            const popup = singletonPopups[key];
+            return !!(popup && !popup.closed);
         }
 
         async function createPlanOnlyReport() {
@@ -13632,14 +13687,9 @@
                 await window.networkStore.openReportWindow(createPlanOnlyReportHtml());
                 return;
             }
-            const reportWindow = openSizedReportWindow();
-            if (!reportWindow) {
+            if (!(await showSingletonPopup("plan-report", createPlanOnlyReportHtml()))) {
                 showAlert("Plan çıktısı penceresi açılamadı. Tarayıcı izinlerini kontrol edin.", "error");
-                return;
             }
-            reportWindow.document.write(createPlanOnlyReportHtml());
-            reportWindow.document.close();
-            reportWindow.focus();
         }
 
         function createCompletedCastingsHtml() {
@@ -13796,15 +13846,10 @@
             `;
         }
 
-        function openCompletedCastingsPage() {
-            const historyWindow = openSizedReportWindow();
-            if (!historyWindow) {
+        async function openCompletedCastingsPage() {
+            if (!(await showSingletonPopup("completed-castings", createCompletedCastingsHtml()))) {
                 showAlert("Geçmiş dökümler penceresi açılamadı. Tarayıcı izinlerini kontrol edin.", "error");
-                return;
             }
-            historyWindow.document.write(createCompletedCastingsHtml());
-            historyWindow.document.close();
-            historyWindow.focus();
         }
 
         function getIsoWeekKey(date) {
@@ -13952,15 +13997,10 @@
             `;
         }
 
-        function openProductionReportPage() {
-            const reportWindow = openSizedReportWindow();
-            if (!reportWindow) {
+        async function openProductionReportPage() {
+            if (!(await showSingletonPopup("production-report", createProductionReportHtml()))) {
                 showAlert("Üretim raporu penceresi açılamadı. Tarayıcı izinlerini kontrol edin.", "error");
-                return;
             }
-            reportWindow.document.write(createProductionReportHtml());
-            reportWindow.document.close();
-            reportWindow.focus();
         }
 
         function createAuditLogHtml(events) {
@@ -14008,14 +14048,9 @@
                 return;
             }
             const events = (result.data && result.data.events) || [];
-            const reportWindow = openSizedReportWindow();
-            if (!reportWindow) {
+            if (!(await showSingletonPopup("audit-log", createAuditLogHtml(events)))) {
                 showAlert("Aktivite geçmişi penceresi açılamadı. Tarayıcı izinlerini kontrol edin.", "error");
-                return;
             }
-            reportWindow.document.write(createAuditLogHtml(events));
-            reportWindow.document.close();
-            reportWindow.focus();
         }
 
         function createUserManagementHtml(users, message) {
@@ -14145,16 +14180,11 @@
             `;
         }
 
-        let userManagementWindow = null;
-
         async function refreshUserManagementWindow(message) {
-            if (!userManagementWindow || userManagementWindow.closed) return;
+            if (!isSingletonPopupOpen("user-management")) return;
             const result = await window.authStore.listUsers();
             if (!result || !result.ok) return;
-            userManagementWindow.document.open();
-            userManagementWindow.document.write(createUserManagementHtml((result.data && result.data.users) || [], message));
-            userManagementWindow.document.close();
-            userManagementWindow.focus();
+            await showSingletonPopup("user-management", createUserManagementHtml((result.data && result.data.users) || [], message));
         }
 
         async function openUserManagementPage() {
@@ -14167,14 +14197,9 @@
                 showAlert("Kullanıcılar yüklenemedi.", "error");
                 return;
             }
-            userManagementWindow = openSizedReportWindow();
-            if (!userManagementWindow) {
+            if (!(await showSingletonPopup("user-management", createUserManagementHtml((result.data && result.data.users) || [])))) {
                 showAlert("Kullanıcılar penceresi açılamadı. Tarayıcı izinlerini kontrol edin.", "error");
-                return;
             }
-            userManagementWindow.document.write(createUserManagementHtml((result.data && result.data.users) || []));
-            userManagementWindow.document.close();
-            userManagementWindow.focus();
         }
 
         async function createManagedUser(username, password, role) {
@@ -14492,15 +14517,10 @@
             `;
         }
 
-        function createPdfReport() {
-            const reportWindow = openSizedReportWindow();
-            if (!reportWindow) {
+        async function createPdfReport() {
+            if (!(await showSingletonPopup("pdf-report", createReportHtml()))) {
                 showAlert("PDF penceresi açılamadı. Tarayıcı izinlerini kontrol edin.", "error");
-                return;
             }
-            reportWindow.document.write(createReportHtml());
-            reportWindow.document.close();
-            reportWindow.focus();
         }
 
         function showConfirm(message) {
