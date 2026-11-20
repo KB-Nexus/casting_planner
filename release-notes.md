@@ -1,3 +1,1 @@
-- Kayıtlı liste artık Geçmiş Dökümler'in tam kopyasını değil yalnızca kayıt kimliklerini saklar; bulut kaydı yaklaşık yarıya iner. Liste yükleme eskisi gibi kayıt anındaki geçmişe döner.
-- Bilgisayardaki günlük yedekler 7 yerine 30 gün saklanır.
-- Bulut kaydı 1 MB'ı geçince bir kez uyarı verilir; bulut sınırı aşılırsa kaydın yapılamadığı açıkça bildirilir.
+- Geçmiş Dökümler, Plan Çıktısı, PDF, Üretim Raporu, Aktivite Geçmişi, Kullanıcılar ve kayıtlı liste önizlemesi artık birden fazla kez açılmaz; pencere zaten açıksa güncel içerikle yenilenip öne gelir, küçültülmüşse geri açılır.
