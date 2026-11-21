@@ -5104,7 +5104,8 @@
                     <button type="button" id="planCopyFsBtn" class="viewer-allowed" style="display:none" onclick="copyPlanShareText('fs', 'planCopyFsBtn')" title="Slot, Lot, Çap, Boy, Analiz">📋 Planı Kopyala FS</button>
                     <button type="button" id="planCopyKmBtn" class="viewer-allowed" style="display:none" onclick="copyPlanShareText('km', 'planCopyKmBtn')" title="Slot, Lot, Müşteri, Çap, Boy, Analiz">📋 Planı Kopyala KM</button>
                     <button type="button" class="viewer-allowed" onclick="createPdfReport()">📄 PDF Oluştur</button>
-                    <button type="button" onclick="openCustomersView()" class="open-customer-drawer-btn viewer-allowed" style="margin-left:auto;">📋 Müşteriler</button>
+                    <button type="button" onclick="openMiniPanel()" class="viewer-allowed" style="margin-left:auto;" title="Üretim planı slotlarını ve son 5 dökümü masaüstünde hep üstte duran küçük bir pencerede gösterir">📌 Mini Panel</button>
+                    <button type="button" onclick="openCustomersView()" class="open-customer-drawer-btn viewer-allowed">📋 Müşteriler</button>
                 </div>
 
                 <div class="plan-table-toolbar">
@@ -8320,6 +8321,10 @@
         function saveCompletedCastings() {
             localStorage.setItem(COMPLETED_CASTING_STORAGE_KEY, JSON.stringify(completedCastings));
             recordUndoCheckpoint();
+            // Geçmiş Dökümler penceresindeki düzenlemeler plan tablosunu yeniden
+            // çizmez; mini paneldeki son dökümler yine de güncellensin. Açılışta
+            // mini panel kodu henüz yüklenmemiş olabilir (let/const TDZ).
+            try { scheduleMiniPanelSnapshot(); } catch (error) {}
         }
 
         function getCastingSlotKey(casting) {
@@ -11673,6 +11678,7 @@
             });
             updatePlanCopySelectionState();
             restorePlanGridActiveCell();
+            scheduleMiniPanelSnapshot();
         }
 
         function getVisibleManualCastings() {
@@ -16064,6 +16070,91 @@
             }
         });
         document.addEventListener("wheel", preventPlanNumberSpin, { passive: false });
+
+        // ── Mini panel ───────────────────────────────────────────────────
+        // Plan tablosu her yeniden çizildiğinde sıradaki dökümlerin kısa bir
+        // özeti mini panele gönderilir. Salt okunur: hiçbir şey kaydetmez,
+        // KM siparişi oluşturmaz (getOrCreateKmOrderForSlot çağrılmaz).
+        let _miniPanelSnapshotTimer = null;
+        const MINI_PANEL_HISTORY_COUNT = 5;
+
+        // Geçmiş Dökümler'in en yenileri (en yenisi en altta, plana bitişik).
+        function buildMiniPanelHistory() {
+            const records = Array.isArray(completedCastings) ? completedCastings.slice(0, MINI_PANEL_HISTORY_COUNT) : [];
+            return records.reverse().map(record => {
+                const completedAt = record && record.completedAt ? new Date(record.completedAt) : null;
+                const customer = upperText(record.customer || "");
+                let diameter = String(record.diameter || "");
+                if (diameter === "Boş") diameter = "";
+                return {
+                    lot: String(record.lot || ""),
+                    time: completedAt && Number.isFinite(completedAt.getTime()) ? completedAt.toISOString() : null,
+                    oven: Number.isInteger(record.ovenIndex) ? record.ovenIndex + 1 : "",
+                    type: customer === "KM" ? "km" : customer ? "customer" : "empty",
+                    customer,
+                    diameter,
+                    length: String(record.length || ""),
+                    quality: upperText(record.quality || "")
+                };
+            });
+        }
+
+        function buildMiniPanelSnapshot() {
+            const editableSlotCount = getEditableSlotCount();
+            const slots = getVisibleManualCastings().map(casting => {
+                const isKm = casting.type === "own";
+                const order = pendingOrders.find(o => o.assignedSlot === casting.slotNumber && (isKmOrder(o) || o.customer)) || null;
+                const pick = key => {
+                    const value = order && order[key] != null && order[key] !== "" ? order[key] : casting[key];
+                    return value == null ? "" : String(value);
+                };
+                const manualSlotIndex = casting.isSlotPlan && typeof casting.slotPlanIndex === "number"
+                    ? casting.slotPlanIndex
+                    : casting.slotNumber >= 1 && casting.slotNumber <= editableSlotCount ? casting.slotNumber - 1 : null;
+                const sp = manualSlotIndex !== null ? slotPlan[manualSlotIndex] : null;
+                const time = sp ? new Date(sp.time) : new Date(casting.scheduledTime);
+                const customer = isKm ? (casting.customer || "KM") : (casting.customer || (order && order.customer) || "");
+                let diameter = pick("diameter");
+                if (diameter === "Boş") diameter = "";
+                let lot = "";
+                try { lot = getLotNumberForSlot(casting.slotNumber) || ""; } catch (e) { lot = ""; }
+                return {
+                    slot: casting.slotNumber,
+                    lot,
+                    time: Number.isFinite(time.getTime()) ? time.toISOString() : null,
+                    oven: (sp && Number.isInteger(sp.ovenIndex) ? sp.ovenIndex : casting.ovenIndex) + 1,
+                    type: isKm ? "km" : customer ? "customer" : "empty",
+                    customer: upperText(customer),
+                    orderCode: (order && order.orderCode) || casting.orderCode || "",
+                    diameter,
+                    length: pick("length"),
+                    quality: upperText(pick("quality"))
+                };
+            });
+            return { updatedAt: new Date().toISOString(), slots, history: buildMiniPanelHistory() };
+        }
+
+        function scheduleMiniPanelSnapshot() {
+            if (!window.networkStore || !window.networkStore.pushMiniPanelSnapshot) return;
+            if (document.body.classList.contains("customer-window-mode")) return;
+            clearTimeout(_miniPanelSnapshotTimer);
+            _miniPanelSnapshotTimer = setTimeout(() => {
+                try {
+                    window.networkStore.pushMiniPanelSnapshot(buildMiniPanelSnapshot());
+                } catch (error) {
+                    console.warn("Mini panel güncellenemedi", error);
+                }
+            }, 300);
+        }
+
+        function openMiniPanel() {
+            if (!window.networkStore || !window.networkStore.openMiniPanel) {
+                showAlert("Mini panel yalnızca masaüstü uygulamasında açılabilir.", "error");
+                return;
+            }
+            window.networkStore.openMiniPanel();
+            scheduleMiniPanelSnapshot();
+        }
 
         function openCustomersView() {
             if (window.networkStore && window.networkStore.openCustomerWindow) {

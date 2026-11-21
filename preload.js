@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('networkStore', {
     openCustomerWindow: () => ipcRenderer.invoke('open-customer-window'),
     notifyCustomerWindowReady: () => ipcRenderer.send('customer-window-ready'),
     notifyMainWindowReady: () => ipcRenderer.send('main-window-ready'),
+    openMiniPanel: () => ipcRenderer.invoke('open-mini-panel'),
+    pushMiniPanelSnapshot: (snapshot) => ipcRenderer.send('mini-panel-snapshot', snapshot),
 });
 
 contextBridge.exposeInMainWorld('authStore', {

@@ -32,6 +32,8 @@
       "index.html",
       "main.js",
       "preload.js",
+      "mini.html",
+      "mini-preload.js",
       "icon.ico",
       "kenan-metal-logo.png",
       "report-logo.png",

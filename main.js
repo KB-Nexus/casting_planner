@@ -23,6 +23,7 @@ const CLOUD_CONFIG_FILES = [
 
 let mainWindow = null;
 let customerWindow = null;
+let miniWindow = null;
 let lastKnownStateVersion = 0;
 let sessionCheckTimer = null;
 
@@ -766,6 +767,172 @@ ipcMain.handle('open-customer-window', () => {
     return { ok: true };
 });
 
+// ── Mini panel ────────────────────────────────────────────────────────────
+// Masaüstünde bir köşeye sabitlenen, küçük, çerçevesiz "sıradaki dökümler"
+// penceresi. Planı kendisi hesaplamaz: ana pencere plan tablosunu her
+// yeniden çizdiğinde kısa bir özet ('mini-panel-snapshot') gönderir, burada
+// saklanıp mini pencereye iletilir. Böylece mini panel her zaman ana
+// ekranda görünen planın aynısını gösterir ve buluta hiç yazmaz.
+// "Sabitle" açıkken pencere 'screen-saver' seviyesinde en üstte durur:
+// normal pencereler (VS Code, tarayıcı, AluData...) önüne geçemez.
+const MINI_PANEL_STATE_FILE = path.join(app.getPath('userData'), 'mini-panel.json');
+let miniPanelSnapshot = null;
+let miniPanelClosingWithApp = false;
+
+function readMiniPanelState() {
+    try {
+        const data = JSON.parse(fs.readFileSync(MINI_PANEL_STATE_FILE, 'utf8'));
+        return data && typeof data === 'object' ? data : {};
+    } catch { return {}; }
+}
+
+function writeMiniPanelState(patch) {
+    try {
+        fs.writeFileSync(MINI_PANEL_STATE_FILE, JSON.stringify({ ...readMiniPanelState(), ...patch }));
+    } catch (error) {
+        console.warn('Mini panel ayarı yazılamadı:', error && error.message);
+    }
+}
+
+// Kayıtlı konum artık bağlı olmayan bir monitördeyse pencere ekran dışında
+// kaybolmasın diye kontrol edilir.
+function isMiniBoundsOnScreen(bounds) {
+    if (!bounds || ![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite)) return false;
+    return screen.getAllDisplays().some(display => {
+        const a = display.workArea;
+        return bounds.x < a.x + a.width - 60 && bounds.x + bounds.width > a.x + 60 &&
+            bounds.y >= a.y - 10 && bounds.y < a.y + a.height - 40;
+    });
+}
+
+function applyMiniPanelPin(win, pinned) {
+    if (!win || win.isDestroyed()) return;
+    if (pinned) {
+        win.setAlwaysOnTop(true, 'screen-saver');
+        win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    } else {
+        win.setAlwaysOnTop(false);
+        win.setVisibleOnAllWorkspaces(false);
+    }
+}
+
+function openMiniPanel() {
+    if (miniWindow && !miniWindow.isDestroyed()) {
+        if (miniWindow.isMinimized()) miniWindow.restore();
+        miniWindow.show();
+        return;
+    }
+    const state = readMiniPanelState();
+    const pinned = state.pinned !== false;
+    const work = screen.getPrimaryDisplay().workArea;
+    const width = 400;
+    const height = 520;
+    const bounds = isMiniBoundsOnScreen(state.bounds)
+        ? state.bounds
+        : { x: work.x + work.width - width - 16, y: work.y + work.height - height - 16, width, height };
+
+    const win = new BrowserWindow({
+        ...bounds,
+        minWidth: 300,
+        minHeight: 200,
+        frame: false,
+        show: false,
+        resizable: true,
+        maximizable: false,
+        fullscreenable: false,
+        icon: path.join(__dirname, 'kenan-metal-logo.png'),
+        title: 'Döküm Mini Panel',
+        backgroundColor: '#0f172a',
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            preload: path.join(__dirname, 'mini-preload.js'),
+        },
+    });
+    miniWindow = win;
+    applyMiniPanelPin(win, pinned);
+    win.loadFile('mini.html');
+    win.once('ready-to-show', () => { if (!win.isDestroyed()) win.showInactive(); });
+
+    let saveTimer = null;
+    const saveBounds = () => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+            if (!win.isDestroyed() && !win.isMinimized()) writeMiniPanelState({ bounds: win.getBounds() });
+        }, 400);
+    };
+    win.on('move', saveBounds);
+    win.on('resize', saveBounds);
+    win.on('closed', () => {
+        clearTimeout(saveTimer);
+        if (miniWindow === win) miniWindow = null;
+        // Uygulama kapanırken birlikte kapandıysa "açıktı" bilgisini koru:
+        // bir sonraki açılışta panel kendiliğinden geri gelir.
+        if (!miniPanelClosingWithApp) writeMiniPanelState({ open: false });
+    });
+    writeMiniPanelState({ open: true });
+}
+
+function closeMiniPanelWithApp() {
+    if (miniWindow && !miniWindow.isDestroyed()) {
+        miniPanelClosingWithApp = true;
+        miniWindow.destroy();
+    }
+}
+
+function isFromMiniWindow(event) {
+    return miniWindow && !miniWindow.isDestroyed() && BrowserWindow.fromWebContents(event.sender) === miniWindow;
+}
+
+ipcMain.handle('open-mini-panel', () => {
+    openMiniPanel();
+    return { ok: true };
+});
+
+// Sadece ana pencereden gelen özet kabul edilir (Müşteriler penceresi de
+// aynı index.html'i yükler ama plan tablosu göstermez).
+ipcMain.on('mini-panel-snapshot', (event, snapshot) => {
+    if (!mainWindow || mainWindow.isDestroyed() || BrowserWindow.fromWebContents(event.sender) !== mainWindow) return;
+    if (!snapshot || !Array.isArray(snapshot.slots)) return;
+    const isFirstSnapshot = !miniPanelSnapshot;
+    miniPanelSnapshot = snapshot;
+    if (miniWindow && !miniWindow.isDestroyed()) {
+        miniWindow.webContents.send('mini-panel-snapshot', snapshot);
+    } else if (isFirstSnapshot && readMiniPanelState().open) {
+        // Son kapanışta açıktıysa, giriş yapılıp plan ilk kez çizilince geri aç.
+        openMiniPanel();
+    }
+});
+
+ipcMain.handle('mini-panel-get', (event) => {
+    if (!isFromMiniWindow(event)) return null;
+    return { snapshot: miniPanelSnapshot, pinned: readMiniPanelState().pinned !== false };
+});
+
+ipcMain.handle('mini-panel-set-pinned', (event, pinned) => {
+    if (!isFromMiniWindow(event)) return null;
+    const value = !!pinned;
+    applyMiniPanelPin(miniWindow, value);
+    writeMiniPanelState({ pinned: value });
+    return value;
+});
+
+ipcMain.on('mini-panel-close', (event) => {
+    if (isFromMiniWindow(event)) miniWindow.close();
+});
+
+ipcMain.on('mini-panel-minimize', (event) => {
+    if (isFromMiniWindow(event)) miniWindow.minimize();
+});
+
+ipcMain.on('mini-panel-focus-main', (event) => {
+    if (!isFromMiniWindow(event) || !mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+});
+
+
 // Açılışta güncelleme kontrolü bitene kadar (aşağıda whenReady içinde)
 // ana pencerenin gösterilmesini erteler: aksi halde pencere önce görünüp
 // az sonra güncelleme bulunursa uygulama hemen yeniden başlayacağı için
@@ -929,6 +1096,8 @@ function createWindow() {
         if (prewarmedCustomerWindow && !prewarmedCustomerWindow.isDestroyed()) {
             prewarmedCustomerWindow.destroy();
         }
+        // Mini panel de aynı sebeple ana pencereyle birlikte kapanır.
+        closeMiniPanelWithApp();
     });
 }
 
