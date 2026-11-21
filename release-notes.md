@@ -1,1 +1,2 @@
-- Geçmiş Dökümler, Plan Çıktısı, PDF, Üretim Raporu, Aktivite Geçmişi, Kullanıcılar ve kayıtlı liste önizlemesi artık birden fazla kez açılmaz; pencere zaten açıksa güncel içerikle yenilenip öne gelir, küçültülmüşse geri açılır.
+- Yeni Mini Panel: üretim planı slotlarını ve son 5 dökümü masaüstünde küçük bir pencerede gösterir. Her satırda lot numarası belirgin olarak öne çıkar (ör. 7197 ONAT 254 6060-90 6000MM OCAK2).
+- Mini Panel "Hep üstte" düğmesiyle diğer pencerelerin önünde sabitlenebilir; sabitken yeşil, değilken sönük görünür.
