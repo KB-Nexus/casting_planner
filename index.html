@@ -5412,6 +5412,7 @@
         let lastUndoSnapshot = "";
         let isRestoringUndo = false;
         let isUndoRecordingSuppressed = false;
+        let undoCheckpointBatchOpen = false;
         const STOCK_INPUT_IDS = Object.keys(diameters).flatMap(diameter => [
             `stock${diameter}_1`,
             `stock${diameter}_2`,
@@ -7859,6 +7860,17 @@
             if (currentSnapshot === lastUndoSnapshot) {
                 return;
             }
+            // Tek bir işlemin (ör. "Ekle": önce siparişler, sonra KM satırları)
+            // art arda yaptığı kayıtlar tek geri alma adımıdır. Eskiden her kayıt
+            // ayrı adımdı: tek Ctrl+Z siparişleri geri kaydırıp KM satırlarını
+            // kaymış bırakıyor, plan yarım (kopya satırlı) bir hale dönüyordu.
+            if (undoCheckpointBatchOpen) {
+                lastUndoSnapshot = currentSnapshot;
+                redoHistory = [];
+                return;
+            }
+            undoCheckpointBatchOpen = true;
+            queueMicrotask(() => { undoCheckpointBatchOpen = false; });
             undoHistory.push(lastUndoSnapshot);
             if (undoHistory.length > 40) {
                 undoHistory.shift();
@@ -8285,14 +8297,25 @@
 
         function loadManualKmSlots() {
             try {
-                const saved = JSON.parse(localStorage.getItem(MANUAL_SLOT_STORAGE_KEY) || "[]");
+                const raw = localStorage.getItem(MANUAL_SLOT_STORAGE_KEY) || "[]";
+                const saved = JSON.parse(raw);
                 manualKmSlots = Array.isArray(saved)
                     ? saved.filter(item =>
                         diameters[item.diameter] &&
                         Number.isInteger(item.slotNumber)
                     ).map(item => ({ ...item, source: "user" }))
                     : [];
-                localStorage.setItem(MANUAL_SLOT_STORAGE_KEY, JSON.stringify(manualKmSlots));
+                // Okuma, okunan listeyi depoya geri YAZMAZ (yalnızca bozuk kayıt
+                // temizlendiyse ana pencere düzeltir). Eskiden her okumada geri
+                // yazılıyordu: ana pencere "Ekle"de önce siparişleri sonra KM
+                // satırlarını yazarken, gizli Müşteriler penceresi ilk
+                // değişikliği duyup henüz güncellenmemiş KM listesini okuyor ve
+                // geri yazıyordu. Kaymış siparişlerle eski KM satırı birleşince
+                // eklenen boş satır, altındaki KM dökümünün kopyası oluyordu.
+                const normalized = JSON.stringify(manualKmSlots);
+                if (normalized !== raw && !document.body.classList.contains("customer-window-mode")) {
+                    localStorage.setItem(MANUAL_SLOT_STORAGE_KEY, normalized);
+                }
             } catch (error) {
                 manualKmSlots = [];
                 console.warn("Manuel KM slotlari yuklenemedi", error);
@@ -10540,7 +10563,12 @@
                 }
             });
 
-            if (pendingOrdersChanged) savePendingOrders();
+            // Müşteriler penceresi planı yalnızca gösterir: başka pencereden
+            // gelen bir değişikliği yarım okuduğu anda (siparişler yeni, KM
+            // satırları eski gibi) bu türetilmiş düzeltmeleri kaydederse ana
+            // pencerenin az önceki değişikliğini ezebilir. Düzeltmeyi ana pencere
+            // kendi çiziminde yapar.
+            if (pendingOrdersChanged && !document.body.classList.contains("customer-window-mode")) savePendingOrders();
         }
 
         function bindPersistentInputs() {

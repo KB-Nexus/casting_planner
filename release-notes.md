@@ -1,2 +1,2 @@
-- Yeni Mini Panel: üretim planı slotlarını ve son 5 dökümü masaüstünde küçük bir pencerede gösterir. Her satırda lot numarası belirgin olarak öne çıkar (ör. 7197 ONAT 254 6060-90 6000MM OCAK2).
-- Mini Panel "Hep üstte" düğmesiyle diğer pencerelerin önünde sabitlenebilir; sabitken yeşil, değilken sönük görünür.
+- Düzeltme: Plan tablosunda slota sağ tıklayıp "Ekle" yapıldığında boş satır yerine alttaki dökümün kopyası oluşabiliyordu. Artık her zaman boş yeni satır açılır.
+- "Ekle", sürükle-bırak ve yapıştırma gibi tek bir işlem artık tek Ctrl+Z ile tamamen geri alınır.
