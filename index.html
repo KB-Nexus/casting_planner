@@ -14260,37 +14260,103 @@
             refreshUserManagementWindow({ text: "Kullanıcı silindi.", type: "success" });
         }
 
-        function createReportHtml() {
-            const initialSlotCount = getReportCastings().length;
-            const reportCastings = getVisibleManualCastings().filter(casting => !isEmptyReportRow(casting));
-            const includeNote = false;
-            const headers = getReportHeaders({ includeNote, showCustomerName: true });
-            const pdfColorIndices = assignReportColors(reportCastings);
+        // ==================== PDF OLUŞTUR ====================
+        // Plan sütunları (Plan Çıktısı'ndaki gibi) ve sayfanın başına
+        // konacak stok/tahmin bölümleri, PDF penceresindeki ⚙ Sütunlar'dan
+        // seçilir ve plan moduna göre ayrı kaydedilir.
+        const PDF_REPORT_SECTIONS = [
+            { key: "stock", label: "Güncel Stok" },
+            { key: "slotStock", label: "Seçili Slota Kadar Stok" },
+            { key: "stockSim", label: "Stok Simülasyonu" },
+            { key: "forecast", label: "Üretim Tahmini" },
+            { key: "stockNeed", label: "Stok Tamamlama İhtiyacı" }
+        ];
+
+        const PDF_REPORT_LAYOUT_DEFAULT = {
+            columns: ["slot", "lot", "customer", "diameter", "length", "quality", "analysis", "dayTime"],
+            customerMode: "name",
+            sections: ["stock"]
+        };
+
+        function getPdfReportLayoutKey(mode = activePlanMode) {
+            return `pdfReportLayout:${normalizePlanMode(mode)}`;
+        }
+
+        function getPdfReportLayout(mode = activePlanMode) {
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(getPdfReportLayoutKey(mode)) || "null"); } catch (error) { saved = null; }
+            const layout = normalizePlanLayout(saved, PDF_REPORT_LAYOUT_DEFAULT);
+            const known = PDF_REPORT_SECTIONS.map(section => section.key);
+            layout.sections = saved && Array.isArray(saved.sections)
+                ? known.filter(key => saved.sections.includes(key))
+                : PDF_REPORT_LAYOUT_DEFAULT.sections.slice();
+            return layout;
+        }
+
+        // Güncel stoktan başlar; kmUntilSlot verilirse Kenan planında o slota
+        // kadarki KM dökümlerini, extraCounts verilirse çap başına ek dökümleri
+        // ekler (Seçili Slota Kadar Stok ve Stok Simülasyonu panelleriyle aynı).
+        function getPdfStockRowsHtml(kmUntilSlot = null, extraCounts = {}) {
             const now = new Date();
-            const generatedAt = now.toLocaleString("tr-TR", {
-                day: "2-digit",
-                month: "long",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
-            });
-            const stockBaseTime = getStockBaseTime();
-            const elapsedHours = Math.max(0, (now - stockBaseTime) / 3600000);
-            const stockRows = Object.keys(diameters).map(diameter => {
+            const kmAdds = {};
+            if (kmUntilSlot) {
+                getKenanPlanContext().castings.forEach(casting => {
+                    if (casting.slotNumber <= kmUntilSlot && casting.type === "own" && diameters[casting.diameter]) {
+                        kmAdds[casting.diameter] = (kmAdds[casting.diameter] || 0) + OUR_CASTING_AMOUNT;
+                    }
+                });
+            }
+            return Object.keys(diameters).map(diameter => {
                 const usage = Math.max(0, diameters[diameter].daily_usage || 0);
-                const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
-                const consumed = usage * elapsedHours / 24;
-                const stock = Math.max(0, rawStock - consumed);
+                const extra = (parseInt(extraCounts[diameter], 10) || 0) * OUR_CASTING_AMOUNT;
+                const stock = getCurrentStockAmount(diameter, now) + (kmAdds[diameter] || 0) + extra;
                 const days = usage > 0 ? stock / usage : Number.POSITIVE_INFINITY;
-                const emptyTime = Number.isFinite(days)
-                    ? new Date(now.getTime() + days * 24 * 3600000)
-                    : null;
+                const emptyTime = Number.isFinite(days) ? new Date(now.getTime() + days * 24 * 3600000) : null;
                 const stockText = `${stock.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ton`;
                 const finishText = emptyTime
                     ? `${days.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
                     : "Kullanım yok";
-                return `<tr><td>${diameter}mm</td><td>${stockText}</td><td>${finishText}</td></tr>`;
+                return `<tr><td>${escapeHtml(diameter)}mm</td><td>${stockText}</td><td>${escapeHtml(finishText)}</td></tr>`;
             }).join("");
+        }
+
+        function getPdfStockTableHtml(title, labelText, rowsHtml) {
+            const label = labelText ? ` <span class="report-extra-label">(${escapeHtml(labelText)})</span>` : "";
+            return `
+                <h2>${escapeHtml(title)}${label}</h2>
+                <table><thead><tr><th>Çap</th><th>Stok</th><th>Bitiş</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+            `;
+        }
+
+        function getSelectedSlotValue(selectId) {
+            const select = document.getElementById(selectId);
+            const value = parseInt(select && select.value, 10);
+            return Number.isInteger(value) && value > 0 ? value : null;
+        }
+
+        function createReportHtml() {
+            const initialSlotCount = getReportCastings().length;
+            const reportData = buildPlanReportData();
+            const layout = getPdfReportLayout();
+            const now = new Date();
+
+            const stockSectionHtml = getPdfStockTableHtml("GÜNCEL STOK", "", getPdfStockRowsHtml());
+
+            const previewSlot = getSelectedSlotValue("stockPreviewSlot");
+            const slotStockSectionHtml = previewSlot
+                ? getPdfStockTableHtml("SEÇİLİ SLOTA KADAR STOK", `Slot ${previewSlot} sonuna kadar KM dahil`, getPdfStockRowsHtml(previewSlot))
+                : `<h2>SEÇİLİ SLOTA KADAR STOK</h2><p class="report-empty">Ana ekranda slot seçilmemiş.</p>`;
+
+            const simSlot = getSelectedSlotValue("stockSimSlot");
+            const simExtras = Object.keys(diameters)
+                .filter(diameter => (parseInt(stockSimCounts[diameter], 10) || 0) > 0)
+                .map(diameter => `${diameter}mm +${parseInt(stockSimCounts[diameter], 10)}`);
+            const simLabel = [
+                simSlot ? `Slot ${simSlot} sonuna kadar KM dahil` : "Plandaki KM'ler dahil değil",
+                simExtras.length ? `ek döküm: ${simExtras.join(", ")}` : ""
+            ].filter(Boolean).join(" · ");
+            const stockSimSectionHtml = getPdfStockTableHtml("STOK SİMÜLASYONU", simLabel, getPdfStockRowsHtml(simSlot, stockSimCounts));
+
             const forecastUntilInput = document.getElementById("forecastUntil");
             const forecastUntil = (forecastUntilInput && forecastUntilInput.value)
                 ? new Date(forecastUntilInput.value)
@@ -14299,91 +14365,55 @@
             const forecastUntilLabel = forecastUntil.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
             const forecastSectionHtml = `
                 <h2>ÜRETİM TAHMİNİ</h2>
-                <h3>${escapeHtml(forecastUntilLabel)}</h3>
-                <table><thead><tr><th>Toplam</th><th>Müşteri</th><th>KM</th></tr></thead>
-                <tbody><tr><td>${forecastData.totalCastings}</td><td>${forecastData.totalCustomer}</td><td>${forecastData.totalKm}</td></tr></tbody></table>
-                <div id="forecastExtraDaysRows"></div>
+                <div>
+                    <h3>${escapeHtml(forecastUntilLabel)}</h3>
+                    <table><thead><tr><th>Toplam</th><th>Müşteri</th><th>KM</th></tr></thead>
+                    <tbody><tr><td>${forecastData.totalCastings}</td><td>${forecastData.totalCustomer}</td><td>${forecastData.totalKm}</td></tr></tbody></table>
+                    <div id="forecastExtraDaysRows"></div>
+                </div>
             `;
 
             const stockNeedUntilInput = document.getElementById("stockNeedUntil");
             const stockNeedUntil = (stockNeedUntilInput && stockNeedUntilInput.value)
                 ? new Date(stockNeedUntilInput.value)
                 : new Date(now.getTime() + WEEK_HOURS * 3600000);
-            const stockNeedRows = getStockNeedRowsData(stockNeedUntil)
+            const stockNeedData = getStockNeedRowsData(stockNeedUntil);
+            const stockNeedTotalKm = stockNeedData.reduce((sum, row) => sum + row.kmCount, 0);
+            const stockNeedRows = stockNeedData
                 .map(row => `<tr><td>${row.diameter}mm</td><td>${escapeHtml(row.statusText)}</td><td>${row.kmCount} KM</td></tr>`)
-                .join("");
+                .join("") + `<tr class="report-total"><td colspan="2">TOPLAM</td><td>${stockNeedTotalKm} KM</td></tr>`;
             const stockNeedUntilLabel = stockNeedUntil.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
             const stockNeedSectionHtml = `
                 <h2>STOK TAMAMLAMA İHTİYACI <span class="report-extra-label">(${escapeHtml(stockNeedUntilLabel)})</span></h2>
                 <table><thead><tr><th>Çap</th><th>İhtiyaç</th><th>KM</th></tr></thead><tbody>${stockNeedRows}</tbody></table>
             `;
 
-            const toggleButtonsHtml = `
-                <button type="button" class="report-toggle-btn" onclick="toggleReportSection('forecastSection', this)">Üretim Tahmini</button>
-                <span class="report-stepper" title="Üretim tahminine ek gün ekle">
-                    <button type="button" onclick="changeForecastExtraDays(-1)">−</button>
-                    <span id="forecastExtraDaysLabel">+0</span>
-                    <button type="button" onclick="changeForecastExtraDays(1)">+</button>
-                </span>
-                <button type="button" class="report-toggle-btn" onclick="toggleReportSection('stockNeedSection', this)">Stok Tamamlama İhtiyacı</button>
-            `;
-
-            const planRowHtmls = buildReportRows(reportCastings, {
-                includeDateTime: true,
-                includeNote,
-                showCustomerName: true
-            })
-                .map((row, index) => {
-                    const casting = reportCastings[index];
-                    let rowClass;
-                    if (casting.type === "own" && isKmAnalysisDefault(casting)) {
-                        rowClass = String(getEffectiveCastingDiameter(casting)) === "254" ? "km km-254" : "km";
-                    } else {
-                        rowClass = `c${pdfColorIndices[index]}`;
-                    }
-                    return `<tr class="${rowClass}">${row.map((cell, i) => {
-                        const colCls = headers[i] === "Analiz" ? "col-analiz" : headers[i] === "Açıklama" ? "col-aciklama" : "";
-                        return `<td${colCls ? ` class="${colCls}"` : ""}>${escapeHtml(cell)}</td>`;
-                    }).join("")}</tr>`;
-                });
-
-            const planTheadHtml = `<thead><tr>${headers.map(header => {
-                const colCls = header === "Analiz" ? "col-analiz" : header === "Açıklama" ? "col-aciklama" : "";
-                return `<th${colCls ? ` class="${colCls}"` : ""}>${escapeHtml(header)}</th>`;
-            }).join("")}</tr></thead>`;
-
             const heroHtml = `
                 <div class="pdf-hero">
                     <div class="pdf-logo"><img src="${REPORT_LOGO_SRC}" alt="Kenan Metal"></div>
                     <div>
                         <h1>${escapeHtml(getPlanModeTitle())}</h1>
-                        <div class="pdf-generated">Oluşturma: ${escapeHtml(generatedAt)}</div>
+                        <div class="pdf-generated">Oluşturma: ${escapeHtml(reportData.generatedAt)}</div>
                     </div>
                 </div>
             `;
-            const heroContinuationHtml = `
-                <div class="pdf-hero pdf-hero-continuation">
-                    <div class="pdf-logo"><img src="${REPORT_LOGO_SRC}" alt="Kenan Metal"></div>
-                    <div><h1>${escapeHtml(getPlanModeTitle())} <span class="page-label">(devam)</span></h1></div>
-                </div>
-            `;
-            const stockSectionHtml = `
-                <h2>GÜNCEL STOK</h2>
-                <table><thead><tr><th>Çap</th><th>Stok</th><th>Bitiş</th></tr></thead><tbody>${stockRows}</tbody></table>
-            `;
-
             const embeddedData = JSON.stringify({
+                report: reportData,
+                layout,
+                layoutKey: getPdfReportLayoutKey(),
+                sectionDefs: PDF_REPORT_SECTIONS,
+                sectionHtml: {
+                    stock: stockSectionHtml,
+                    slotStock: slotStockSectionHtml,
+                    stockSim: stockSimSectionHtml,
+                    forecast: forecastSectionHtml,
+                    stockNeed: stockNeedSectionHtml
+                },
                 heroHtml,
-                heroContinuationHtml,
-                stockSectionHtml,
-                forecastSectionHtml,
-                stockNeedSectionHtml,
-                planTheadHtml,
-                rowHtmls: planRowHtmls,
                 forecastUntilTime: forecastUntil.getTime(),
-                totalSlots: reportCastings.length,
+                totalSlots: reportData.rows.length,
                 initialSlotCount
-            });
+            }).replace(/</g, "\\u003c");
 
             return `
                 <!doctype html>
@@ -14400,17 +14430,36 @@
                         .print-preview-toolbar button { background: #101820; border: 0; border-radius: 8px; color: #ffffff; cursor: pointer; font-size: 13px; font-weight: 800; padding: 9px 14px; }
                         .print-preview-toolbar button + button { background: #e5e7eb; color: #111827; }
                         .print-preview-toolbar button.report-toggle-btn { background: #e5e7eb; color: #111827; }
-                        .print-preview-toolbar button.active { background: #2563eb; color: #ffffff; }
+                        .print-preview-toolbar button.active { background: #101820; color: #ffffff; }
                         .slot-control { align-items: center; background: #f1f5f9; border-radius: 10px; display: flex; gap: 0; overflow: hidden; }
                         .slot-control button { background: transparent; border: 0; color: #334155; cursor: pointer; font-size: 18px; font-weight: 800; line-height: 1; padding: 6px 13px; transition: background 0.15s; }
                         .slot-control button:hover { background: #e2e8f0; }
                         .slot-control-label { color: #334155; font-size: 13px; font-weight: 700; min-width: 80px; text-align: center; white-space: nowrap; }
-                        .report-extra-section { display: none; }
                         .report-extra-label { color: #6b7280; font-size: 12px; font-weight: 600; text-transform: none; }
-                        .report-stepper { align-items: center; background: #e5e7eb; border-radius: 8px; display: flex; gap: 6px; padding: 4px 8px; }
+                        .report-empty { color: #6b7280; font-size: 12px; margin: 0; }
+                        tr.report-total td { background: #f1f5f9; font-weight: 800; }
+                        h2.plan-continued { margin-top: 0; }
+                        .report-stepper { align-items: center; background: #e5e7eb; border-radius: 8px; display: inline-flex; gap: 6px; padding: 4px 8px; }
                         .report-stepper button { background: #101820; border: 0; border-radius: 5px; color: #ffffff; cursor: pointer; font-size: 13px; font-weight: 800; padding: 3px 9px; }
                         .report-stepper span { color: #111827; font-size: 13px; font-weight: 700; min-width: 22px; text-align: center; }
-                        #forecastSection h3, #forecastExtraDaysRows h3 { color: #374151; font-size: 13px; margin: 14px 0 6px; }
+                        .layout-panel { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18); display: flex; flex-direction: column; gap: 10px; min-width: 340px; padding: 12px 14px; position: fixed; right: 18px; top: 62px; z-index: 30; }
+                        .layout-panel[hidden] { display: none; }
+                        .layout-title { color: #0f172a; font-size: 13px; font-weight: 800; }
+                        .layout-sep { border-top: 1px solid #e2e8f0; padding-top: 10px; }
+                        .layout-columns { display: grid; gap: 6px 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                        .layout-columns label, .layout-customer label { align-items: center; color: #334155; cursor: pointer; display: flex; font-size: 13px; font-weight: 700; gap: 6px; }
+                        .layout-customer { align-items: center; color: #0f172a; display: flex; font-size: 13px; font-weight: 800; gap: 14px; }
+                        .layout-forecast { align-items: center; color: #334155; display: flex; font-size: 13px; font-weight: 700; gap: 10px; }
+                        .layout-forecast[hidden] { display: none; }
+                        .report-sections { display: grid; gap: 0 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                        /* Her bölüm başlık + içerik olmak üzere iki satırdır; yan yana
+                           bölümlerin başlık satırı ortak yükseklikte olur, böylece biri
+                           iki satıra taşsa da tablolar aynı hizadan başlar. */
+                        .report-sections section { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+                        .report-sections h2 { font-size: 14px; margin: 14px 0 6px; }
+                        .report-sections table { font-size: 11px; }
+                        .report-sections th, .report-sections td { padding: 4px 5px; }
+                        .report-sections h3 { color: #374151; font-size: 12px; margin: 8px 0 4px; }
                         .sheet { background: #ffffff; border: 1px solid #d9e2ea; border-radius: 10px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12); box-sizing: border-box; height: 297mm; overflow: hidden; padding: 6mm; width: 210mm; flex-shrink: 0; }
                         .pdf-hero { align-items: center; background: #111820; border-radius: 12px 12px 0 0; color: #ffffff; display: flex; gap: 18px; margin-bottom: 18px; padding: 14px 18px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
                         .pdf-hero-continuation { padding: 9px 18px; }
@@ -14423,14 +14472,15 @@
                         h2 { font-size: 16px; margin: 22px 0 8px; }
                         table { border-collapse: collapse; font-size: 12px; width: 100%; }
                         th { background: #111827; border: 1px solid #d1d5db; color: white; font-weight: 700; overflow: hidden; padding: 7px; text-align: center; text-transform: uppercase; white-space: pre-line; }
-                        th:nth-child(n+7) { text-align: left; }
                         td { border: 1px solid #d1d5db; font-weight: 400; padding: 7px; text-align: center; vertical-align: middle; white-space: pre-line; }
-                        td:nth-child(n+7) { text-align: left; }
                         /* Plan tablosu: her sütun içeriğine göre optimize genişlik alır,
                            boşta kalan alan tüm sütunlara eşit dağılır. */
                         table.plan-table { table-layout: auto; }
                         table.plan-table th, table.plan-table td { width: 1%; white-space: nowrap; }
-                        table.plan-table th.col-analiz, table.plan-table td.col-analiz { white-space: pre-line; }
+                        table.plan-table .col-left { text-align: left; }
+                        /* Analiz yalnızca kendi satır sonlarında kırılır ("0,46-0,48" tireden bölünmez). */
+                        table.plan-table th.col-analiz, table.plan-table td.col-analiz { white-space: pre; }
+                        table.plan-table th.col-aciklama, table.plan-table td.col-aciklama { white-space: pre-line; width: auto; min-width: 40mm; }
                         th, td { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
                         tr.km td { background: #12bfe3; color: #050505; }
                         tr.km-254 td { background: #9fd4f3; color: #050505; }
@@ -14438,7 +14488,7 @@
                         @media print {
                             @page { size: A4 portrait; margin: 0; }
                             body { background: #ffffff; padding: 0; gap: 0; }
-                            .print-preview-toolbar { display: none; }
+                            .print-preview-toolbar, .layout-panel { display: none !important; }
                             .sheet { border: 0; border-radius: 0; box-shadow: none; break-after: page; page-break-after: always; }
                             .sheet:last-child { break-after: auto; page-break-after: auto; }
                             tr { break-inside: avoid; page-break-inside: avoid; }
@@ -14452,17 +14502,70 @@
                             <span class="slot-control-label" id="slot-counter-label"></span>
                             <button onclick="changeSlotCount(1)" title="Bir slot artır">+</button>
                         </div>
-                        ${toggleButtonsHtml}
+                        <button type="button" class="report-toggle-btn" id="btn-layout" onclick="toggleLayoutPanel(event)" title="Plan sütunları, müşteri adı / kodu ve stok bölümleri">⚙ Sütunlar</button>
                     `)}
+                    <div class="layout-panel" id="layout-panel" hidden>
+                        <div class="layout-title">Plan sütunları</div>
+                        <div class="layout-columns" id="layout-columns"></div>
+                        <div class="layout-customer">
+                            <span>Müşteri:</span>
+                            <label><input type="radio" name="customer-mode" value="name" onchange="setCustomerMode('name')"> Müşteri adı</label>
+                            <label><input type="radio" name="customer-mode" value="code" onchange="setCustomerMode('code')"> Müşteri kodu</label>
+                        </div>
+                        <div class="layout-title layout-sep">Bölümler</div>
+                        <div class="layout-columns" id="layout-sections"></div>
+                        <div class="layout-forecast" id="layout-forecast">
+                            <span>Üretim tahmini ek gün</span>
+                            <span class="report-stepper" title="Üretim tahminine ek gün ekle">
+                                <button type="button" onclick="changeForecastExtraDays(-1)">−</button>
+                                <span id="forecastExtraDaysLabel">+0</span>
+                                <button type="button" onclick="changeForecastExtraDays(1)">+</button>
+                            </span>
+                        </div>
+                    </div>
                     <div id="sheets-container"></div>
                     <script>
                         var DATA = ${embeddedData};
+                        var resolvePlanTable = ${resolvePlanTable.toString()};
+                        var layout = DATA.layout;
                         var forecastExtraDays = 0;
-                        var forecastVisible = false;
-                        var stockNeedVisible = false;
                         var forecastExtraHtml = "";
                         var savedSlotCount = parseInt(localStorage.getItem("pdfReportSlotCount"), 10);
                         var slotCount = (savedSlotCount > 0 && savedSlotCount <= DATA.totalSlots) ? savedSlotCount : DATA.initialSlotCount;
+                        var plan = null;
+
+                        function esc(value) {
+                            return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+                                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c];
+                            });
+                        }
+
+                        function hasSection(key) { return layout.sections.indexOf(key) >= 0; }
+
+                        function saveLayout() {
+                            try { localStorage.setItem(DATA.layoutKey, JSON.stringify(layout)); } catch (error) {}
+                        }
+
+                        // Seçili sütunlara göre başlık ve satır HTML'leri.
+                        function buildPlan() {
+                            var table = resolvePlanTable(DATA.report, layout);
+                            var attr = function (column) {
+                                var cls = column.key === "analysis" ? "col-analiz col-left"
+                                    : column.key === "note" ? "col-aciklama col-left"
+                                    : column.left ? "col-left" : "";
+                                return cls ? ' class="' + cls + '"' : "";
+                            };
+                            plan = {
+                                thead: "<thead><tr>" + table.headers.map(function (header, i) {
+                                    return "<th" + attr(table.columns[i]) + ">" + esc(header) + "</th>";
+                                }).join("") + "</tr></thead>",
+                                rows: DATA.report.rows.map(function (row) {
+                                    return '<tr class="' + esc(row.rowClass) + '">' + table.cellsOf(row).map(function (cell, i) {
+                                        return "<td" + attr(table.columns[i]) + ">" + esc(cell) + "</td>";
+                                    }).join("") + "</tr>";
+                                })
+                            };
+                        }
 
                         function changeSlotCount(delta) {
                             slotCount = Math.max(1, Math.min(DATA.totalSlots, slotCount + delta));
@@ -14473,15 +14576,16 @@
                         function buildSheet(isFirst) {
                             var sheet = document.createElement("main");
                             sheet.className = "sheet";
+                            var tableHtml = '<table class="plan-table">' + plan.thead + '<tbody class="plan-tbody"></tbody></table>';
                             if (isFirst) {
+                                var sections = DATA.sectionDefs.filter(function (section) { return hasSection(section.key); })
+                                    .map(function (section) { return "<section>" + DATA.sectionHtml[section.key] + "</section>"; }).join("");
                                 sheet.innerHTML = DATA.heroHtml
-                                    + DATA.stockSectionHtml
-                                    + '<div class="report-extra-section" id="forecastSection" style="display:' + (forecastVisible ? "block" : "none") + '">' + DATA.forecastSectionHtml + '</div>'
-                                    + '<div class="report-extra-section" id="stockNeedSection" style="display:' + (stockNeedVisible ? "block" : "none") + '">' + DATA.stockNeedSectionHtml + '</div>'
-                                    + "<h2>Plan</h2><table class=\\"plan-table\\">" + DATA.planTheadHtml + "<tbody class=\\"plan-tbody\\"></tbody></table>";
+                                    + (sections ? '<div class="report-sections">' + sections + "</div>" : "")
+                                    + "<h2>Plan</h2>" + tableHtml;
                             } else {
-                                sheet.innerHTML = DATA.heroContinuationHtml
-                                    + "<h2>Plan <span class=\\"page-label\\">(devam)</span></h2><table class=\\"plan-table\\">" + DATA.planTheadHtml + "<tbody class=\\"plan-tbody\\"></tbody></table>";
+                                // Devam sayfalarında logolu başlık yok; doğrudan plan sürer.
+                                sheet.innerHTML = '<h2 class="plan-continued">Plan <span class="page-label">(devam)</span></h2>' + tableHtml;
                             }
                             return sheet;
                         }
@@ -14494,20 +14598,15 @@
                             var extraEl = document.getElementById("forecastExtraDaysRows");
                             if (extraEl) extraEl.innerHTML = forecastExtraHtml;
                             var tbody = sheet.querySelector(".plan-tbody");
-                            var rows = DATA.rowHtmls.slice(0, slotCount);
+                            var rows = plan.rows.slice(0, slotCount);
                             for (var i = 0; i < rows.length; i++) {
                                 tbody.insertAdjacentHTML("beforeend", rows[i]);
-                                if (sheet.scrollHeight > sheet.clientHeight && tbody.children.length > 0) {
-                                    var overflowRow = tbody.lastElementChild;
-                                    if (tbody.children.length === 1) {
-                                        // Tek satır bile sayfaya sığmıyor; yine de yerinde bırak.
-                                    } else {
-                                        overflowRow.remove();
-                                        sheet = buildSheet(false);
-                                        container.appendChild(sheet);
-                                        tbody = sheet.querySelector(".plan-tbody");
-                                        tbody.insertAdjacentHTML("beforeend", rows[i]);
-                                    }
+                                if (sheet.scrollHeight > sheet.clientHeight && tbody.children.length > 1) {
+                                    tbody.lastElementChild.remove();
+                                    sheet = buildSheet(false);
+                                    container.appendChild(sheet);
+                                    tbody = sheet.querySelector(".plan-tbody");
+                                    tbody.insertAdjacentHTML("beforeend", rows[i]);
                                 }
                             }
                             var slotLabel = document.getElementById("slot-counter-label");
@@ -14520,30 +14619,98 @@
                             if (label) label.textContent = "+" + forecastExtraDays;
                             renderForecastExtraDays();
                         }
+
                         function renderForecastExtraDays() {
-                            if (!window.opener || !window.opener.getCastingForecastData) {
-                                forecastExtraHtml = "";
-                                layoutPages();
-                                return;
-                            }
                             var rows = "";
-                            for (var i = 1; i <= forecastExtraDays; i++) {
-                                var d = new Date(DATA.forecastUntilTime + i * 24 * 3600000);
-                                var data = window.opener.getCastingForecastData(d);
-                                var label = d.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
-                                rows += "<h3>" + label + "</h3><table><thead><tr><th>Toplam</th><th>Müşteri</th><th>KM</th></tr></thead>" +
-                                    "<tbody><tr><td>" + data.totalCastings + "</td><td>" + data.totalCustomer + "</td><td>" + data.totalKm + "</td></tr></tbody></table>";
+                            if (window.opener && window.opener.getCastingForecastData) {
+                                for (var i = 1; i <= forecastExtraDays; i++) {
+                                    var d = new Date(DATA.forecastUntilTime + i * 24 * 3600000);
+                                    var data = window.opener.getCastingForecastData(d);
+                                    var label = d.toLocaleString("tr-TR", { weekday: "long", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
+                                    rows += "<h3>" + esc(label) + "</h3><table><thead><tr><th>Toplam</th><th>Müşteri</th><th>KM</th></tr></thead>" +
+                                        "<tbody><tr><td>" + data.totalCastings + "</td><td>" + data.totalCustomer + "</td><td>" + data.totalKm + "</td></tr></tbody></table>";
+                                }
                             }
                             forecastExtraHtml = rows;
                             layoutPages();
                         }
-                        function toggleReportSection(id, btn) {
-                            if (id === "forecastSection") forecastVisible = !forecastVisible;
-                            if (id === "stockNeedSection") stockNeedVisible = !stockNeedVisible;
-                            btn.classList.toggle("active", id === "forecastSection" ? forecastVisible : stockNeedVisible);
-                            layoutPages();
+
+                        // ── ⚙ Sütunlar: plan sütunları, müşteri adı/kodu, bölümler ──
+                        function addCheckbox(box, text, checked, onChange) {
+                            var label = document.createElement("label");
+                            var input = document.createElement("input");
+                            input.type = "checkbox";
+                            input.checked = checked;
+                            input.addEventListener("change", function () { onChange(input.checked); });
+                            label.appendChild(input);
+                            label.appendChild(document.createTextNode(" " + text));
+                            box.appendChild(label);
                         }
 
+                        function renderLayoutPanel() {
+                            var columnsBox = document.getElementById("layout-columns");
+                            columnsBox.innerHTML = "";
+                            DATA.report.columnDefs.forEach(function (column) {
+                                addCheckbox(columnsBox, column.label, layout.columns.indexOf(column.key) >= 0, function (checked) {
+                                    toggleLayoutColumn(column.key, checked);
+                                });
+                            });
+                            document.querySelectorAll('input[name="customer-mode"]').forEach(function (radio) {
+                                radio.checked = radio.value === layout.customerMode;
+                            });
+                            var sectionsBox = document.getElementById("layout-sections");
+                            sectionsBox.innerHTML = "";
+                            DATA.sectionDefs.forEach(function (section) {
+                                addCheckbox(sectionsBox, section.label, hasSection(section.key), function (checked) {
+                                    toggleSection(section.key, checked);
+                                });
+                            });
+                            document.getElementById("layout-forecast").hidden = !hasSection("forecast");
+                        }
+
+                        function applyLayoutChange() {
+                            saveLayout();
+                            buildPlan();
+                            layoutPages();
+                            renderLayoutPanel();
+                        }
+
+                        function toggleLayoutColumn(key, checked) {
+                            var selected = DATA.report.columnDefs
+                                .map(function (column) { return column.key; })
+                                .filter(function (columnKey) { return columnKey === key ? checked : layout.columns.indexOf(columnKey) >= 0; });
+                            if (!selected.length) { renderLayoutPanel(); return; }
+                            layout.columns = selected;
+                            applyLayoutChange();
+                        }
+
+                        function toggleSection(key, checked) {
+                            layout.sections = DATA.sectionDefs
+                                .map(function (section) { return section.key; })
+                                .filter(function (sectionKey) { return sectionKey === key ? checked : hasSection(sectionKey); });
+                            applyLayoutChange();
+                        }
+
+                        function setCustomerMode(mode) {
+                            layout.customerMode = mode;
+                            applyLayoutChange();
+                        }
+
+                        function toggleLayoutPanel(event) {
+                            if (event) event.stopPropagation();
+                            var panel = document.getElementById("layout-panel");
+                            if (panel.hidden) { renderLayoutPanel(); panel.hidden = false; } else { panel.hidden = true; }
+                            document.getElementById("btn-layout").classList.toggle("active", !panel.hidden);
+                        }
+
+                        document.addEventListener("mousedown", function (event) {
+                            if (!event.target.closest("#layout-panel") && !event.target.closest("#btn-layout")) {
+                                document.getElementById("layout-panel").hidden = true;
+                                document.getElementById("btn-layout").classList.remove("active");
+                            }
+                        });
+
+                        buildPlan();
                         layoutPages();
                     <\/script>
                 </body>

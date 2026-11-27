@@ -1,2 +1,4 @@
-- Düzeltme: Plan tablosunda slota sağ tıklayıp "Ekle" yapıldığında boş satır yerine alttaki dökümün kopyası oluşabiliyordu. Artık her zaman boş yeni satır açılır.
-- "Ekle", sürükle-bırak ve yapıştırma gibi tek bir işlem artık tek Ctrl+Z ile tamamen geri alınır.
+- PDF Oluştur: Yeni "⚙ Sütunlar" paneliyle plan sütunları ve müşteri adı / kodu seçilebilir. Seçimler kaydedilir.
+- PDF Oluştur: Güncel Stok, Seçili Slota Kadar Stok, Stok Simülasyonu, Üretim Tahmini ve Stok Tamamlama İhtiyacı bölümleri ayrı ayrı açılıp kapatılabilir; bölümler yan yana, aynı hizada dizilir.
+- Stok Tamamlama İhtiyacı tablosunun altında toplam KM yazar.
+- PDF'in ikinci ve sonraki sayfaları logolu başlık olmadan, doğrudan "Plan (devam)" ile başlar.
