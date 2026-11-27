@@ -4339,202 +4339,8 @@
     }
 
     </style>
-    <style id="plan-excel-layer">
-    /* ═════════════════════════════════════════════════════
-       EXCEL GÖRÜNÜMÜ (body.plan-excel)
-       Üretim planı tablosu hücre ızgarası gibi görünür; klavyeyle hücreden
-       hücreye gezilir. "Excel görünümü" düğmesiyle kapatılınca bu katmanın
-       hiçbir kuralı uygulanmaz, tablo eski haline döner.
-    ══════════════════════════════════════════════════════ */
-    .plan-grid-toggle {
-        align-items: center;
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
-        color: #334155;
-        cursor: pointer;
-        display: inline-flex;
-        font-size: 12px;
-        font-weight: 800;
-        gap: 6px;
-        margin-left: auto;
-        padding: 6px 12px;
-        white-space: nowrap;
-    }
-    .plan-grid-toggle:hover { background: #eef2f6; }
-    .plan-grid-toggle.active { background: #217346; border-color: #217346; color: #ffffff; }
-    .plan-grid-toggle.active:hover { background: #1a5c38; }
-    #planGridToggleBtn {
-        box-shadow: none !important;
-        flex: 0 0 auto !important;
-        font-size: 12px !important;
-        height: auto !important;
-        letter-spacing: 0 !important;
-        margin-left: auto !important;
-        min-height: 0 !important;
-        padding: 6px 12px !important;
-        text-transform: none !important;
-        width: auto !important;
-    }
-    #planGridToggleBtn:not(.active) { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; color: #334155 !important; }
-    #planGridToggleBtn.active { background: #217346 !important; border: 1px solid #217346 !important; color: #ffffff !important; }
-    /* Genel button:hover 2px yukarı kaldırıyordu; fare alt kenardayken düğme
-       fareden kaçıp geri geldiği için sürekli yanıp sönüyordu. */
-    #planGridToggleBtn:hover, #planGridToggleBtn:active { transform: none !important; }
-    #planGridHint { display: none; }
-    body.plan-excel #planGridHint {
-        color: #64748b;
-        display: flex;
-        flex-wrap: wrap;
-        font-size: 11.5px;
-        font-weight: 600;
-        gap: 4px 16px;
-        margin: 6px 2px 0;
-    }
-    #planGridHint kbd {
-        background: #f1f5f9;
-        border: 1px solid #cbd5e1;
-        border-bottom-width: 2px;
-        border-radius: 4px;
-        color: #334155;
-        font-family: inherit;
-        font-size: 10.5px;
-        font-weight: 800;
-        padding: 0 5px;
-    }
-
-    body.plan-excel .table-container {
-        border: 1px solid #c8ccd0 !important;
-        border-radius: 6px !important;
-        box-shadow: none !important;
-    }
-    body.plan-excel .table-container table.plan-grid { border-collapse: collapse !important; }
-    body.plan-excel .table-container thead { background: #f3f4f5 !important; z-index: 3; }
-    body.plan-excel .table-container th {
-        background: #f3f4f5 !important;
-        border: 1px solid #d6d9dc !important;
-        border-bottom: 1px solid #b9bec3 !important;
-        color: #3b4148 !important;
-        font-size: 11px !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.3px !important;
-        padding: 7px 6px !important;
-        text-align: center !important;
-    }
-    body.plan-excel .table-container th.grid-active-col {
-        background: #d5e8dc !important;
-        border-bottom: 2px solid #217346 !important;
-        color: #14532d !important;
-    }
-    body.plan-excel #planTable td {
-        border: 1px solid #dcdfe2 !important;
-        font-size: 13px !important;
-        height: 36px;
-        padding: 0 !important;
-        position: relative;
-    }
-    body.plan-excel #planTable tr > td:first-child { border-left: 1px solid #dcdfe2 !important; opacity: 1 !important; }
-    body.plan-excel #planTable tr td.slot-cell {
-        background: #f3f4f5 !important;
-        color: #3b4148 !important;
-        font-size: 12.5px !important;
-        font-weight: 800 !important;
-        text-align: center;
-    }
-    body.plan-excel #planTable tr.grid-active-row td.slot-cell {
-        background: #d5e8dc !important;
-        color: #14532d !important;
-        box-shadow: inset -2px 0 0 #217346;
-    }
-    /* Boş satırlar: soluk gri kutular yerine boş hücreler */
-    body.plan-excel #planTable tr[data-row-type="empty"] td {
-        background: #ffffff !important;
-        font-style: normal !important;
-        opacity: 1 !important;
-    }
-    body.plan-excel #planTable tr[data-row-type="empty"]:hover td { background: #fafbfc !important; }
-    body.plan-excel #planTable tr:not([data-cust-idx]):not([data-row-type]):hover td:not(.casting-own):not(.casting-own-254) { background: #ffffff !important; }
-
-    /* Hücre içindeki kutular hücrenin kendisi gibi görünür */
-    body.plan-excel #planTable input:not([type="checkbox"]):not([type="radio"]),
-    body.plan-excel #planTable select,
-    body.plan-excel #planTable textarea,
-    body.plan-excel #planTable .plan-inline-input,
-    body.plan-excel #planTable .plan-inline-select,
-    body.plan-excel #planTable .lot-input,
-    body.plan-excel #planTable .slot-time-input,
-    body.plan-excel #planTable .slot-oven-select {
-        background: transparent !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        color: inherit !important;
-        font-family: inherit !important;
-        font-size: 13px !important;
-        min-height: 34px;
-        outline: none !important;
-        padding: 6px 7px !important;
-        width: 100% !important;
-    }
-    body.plan-excel #planTable textarea {
-        display: block;
-        font-size: 12.5px !important;
-        line-height: 1.25 !important;
-        min-height: 34px !important;
-        padding: 4px 7px !important;
-        resize: none !important;
-    }
-    body.plan-excel #planTable input::placeholder,
-    body.plan-excel #planTable textarea::placeholder { color: #c3c8cd !important; font-weight: 500 !important; }
-    body.plan-excel #planTable select { cursor: pointer; }
-    body.plan-excel #planTable .slot-time-editor { display: flex; gap: 0; }
-    body.plan-excel #planTable .plan-analysis-editor { display: block; }
-    body.plan-excel #planTable .row-copy-button {
-        border-radius: 4px !important;
-        font-size: 10.5px !important;
-        height: 24px !important;
-        min-height: 0 !important;
-        padding: 0 8px !important;
-        width: 40px !important;
-    }
-    body.plan-excel #planTable tr[data-row-type="empty"] textarea:not(:focus) { height: 34px !important; min-height: 34px !important; }
-    body.plan-excel #planTable tr[data-row-type="empty"] input:not(:focus)::placeholder,
-    body.plan-excel #planTable tr[data-row-type="empty"] textarea:not(:focus)::placeholder { color: transparent !important; }
-
-    /* "Sil" düğmesi hücrede yer kaplamasın: satırın üzerine gelince ya da
-       satır seçiliyken hücrenin sağında belirir. */
-    body.plan-excel #planTable .assigned-order-actions {
-        display: none !important;
-        left: auto !important;
-        margin: 0 !important;
-        pointer-events: none;
-        position: absolute;
-        right: 4px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: auto !important;
-        z-index: 2;
-    }
-    body.plan-excel #planTable .assigned-order-actions button { pointer-events: auto; }
-    body.plan-excel #planTable tr:hover .assigned-order-actions,
-    body.plan-excel #planTable tr.grid-active-row .assigned-order-actions { display: flex !important; }
-    body.plan-excel #planTable .assigned-order-actions button {
-        border-radius: 4px !important;
-        font-size: 10px !important;
-        line-height: 1 !important;
-        padding: 3px 6px !important;
-    }
-
-    /* Seçili hücre: Excel'deki yeşil çerçeve */
-    body.plan-excel #planTable td.grid-active {
-        box-shadow: inset 0 0 0 2px #217346 !important;
-        z-index: 1;
-    }
-    body.plan-excel #planTable td.grid-active.grid-editing { background: #ffffff !important; }
-    body.plan-excel #planTable td:focus { outline: none; }
-    body.plan-excel .plan-customer-suggestion.grid-suggestion-active { background: #217346 !important; color: #ffffff !important; }
-
-    /* ── Her iki görünümde: sütun/satır boyutlandırma, Lot ortalı, Gün/Saat ── */
+    <style id="plan-table-layer">
+    /* ── Üretim planı tablosu: sütun/satır boyutlandırma, Lot ortalı, Gün/Saat ── */
     #planTableContainer { overflow-x: auto !important; }
     #planTableContainer table.plan-grid > thead th { position: relative; }
     .plan-col-resizer {
@@ -4578,19 +4384,10 @@
         width: auto;
     }
     #planTable .slot-date-btn .pd-dt-icon svg { height: 15px; width: 15px; }
-    body.plan-excel #planTable .slot-date-btn {
-        background: transparent !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        color: inherit !important;
-        height: 34px;
-        padding: 6px 7px !important;
-    }
-    body.plan-excel #planTable .slot-date-btn:hover .pd-dt-icon { opacity: 1; }
 
-    /* ── Eski görünüm: kutular aynı yükseklikte, hücreyi dolduran ve
-       dikeyde ortalı dursun; "Sil" müşteri kutusunun yanında yer alsın ── */
+    /* ── Plan tablosu: kutular aynı yükseklikte, hücreyi dolduran ve
+       dikeyde ortalı dursun; "Sil" müşteri kutusunun yanında yer alsın.
+       (body:not(.plan-excel), kuralların öncelik düzeyini korumak için kaldı.) ── */
     body:not(.plan-excel) #planTable td { padding: 8px 5px !important; vertical-align: middle !important; }
     body:not(.plan-excel) #planTable input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
     body:not(.plan-excel) #planTable select,
@@ -5148,7 +4945,6 @@
                         <button type="button" id="planModeKenanBtn" class="plan-mode-btn active viewer-allowed" aria-pressed="true" onclick="switchPlanMode('kenan')" title="Kenan Metal üretim planı">KENAN</button>
                         <button type="button" id="planModeFasonBtn" class="plan-mode-btn viewer-allowed" aria-pressed="false" onclick="switchPlanMode('fason')" title="Başka firmaya yaptırılan fason döküm listesi">FASON</button>
                     </div>
-                    <button type="button" id="planGridToggleBtn" class="plan-grid-toggle viewer-allowed" onclick="togglePlanGridMode()" title="Tabloyu Excel gibi hücre görünümünde kullan / eski görünüme dön">▦ Excel görünümü</button>
                 </div>
                 <div class="table-container" id="planTableContainer" style="position:relative;">
                     <table class="plan-grid">
@@ -5190,15 +4986,6 @@
                             </tr>
                         </tbody>
                     </table>
-                </div>
-                <div id="planGridHint">
-                    <span><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> hücreler arasında gez</span>
-                    <span><kbd>Enter</kbd> kaydet ve aşağı geç (<kbd>Shift</kbd>+<kbd>Enter</kbd> yukarı)</span>
-                    <span><kbd>Tab</kbd> sağa geç</span>
-                    <span>Yazmaya başla: hücreyi değiştir · <kbd>F2</kbd> içindekini düzenle</span>
-                    <span><kbd>Alt</kbd>+<kbd>Enter</kbd> hücrede alt satır</span>
-                    <span><kbd>Alt</kbd>+<kbd>↓</kbd> listeyi aç</span>
-                    <span><kbd>Esc</kbd> değişiklikten vazgeç</span>
                 </div>
 
                 </div>
@@ -11705,7 +11492,6 @@
                 tbody.appendChild(row);
             });
             updatePlanCopySelectionState();
-            restorePlanGridActiveCell();
             scheduleMiniPanelSnapshot();
         }
 
@@ -15595,11 +15381,10 @@
         // sütun genişler/daralır, Slot hücresinin alt kenarı sürüklenince
         // satır yüksekliği değişir. Çift tık varsayılana döndürür. Her iki
         // görünümde de çalışır ve kaydedilir.
-        // Excel görünümü ile eski görünüm ayrı ayrı hatırlanır.
         const PLAN_COL_WIDTHS_KEY = "planTableColWidths";
         const PLAN_ROW_HEIGHT_KEY = "planTableRowHeight";
         function getPlanSizeKey(baseKey) {
-            return `${baseKey}:${document.body.classList.contains("plan-excel") ? "excel" : "classic"}`;
+            return `${baseKey}:classic`;
         }
         const PLAN_MIN_COL_WIDTH = 30;
         const PLAN_MIN_ROW_HEIGHT = 26;
@@ -15660,7 +15445,6 @@
                 handle.classList.remove("active");
                 document.body.classList.remove("plan-col-resizing");
                 savePlanColWidths(widths);
-                autosizePlanGridTextareas();
             };
             document.addEventListener("mousemove", onMove);
             document.addEventListener("mouseup", onUp);
@@ -15674,7 +15458,6 @@
             const isDefault = widths.every((width, i) => width === planColDefaultWidths[i]);
             applyPlanColWidths(isDefault ? null : widths);
             savePlanColWidths(isDefault ? null : widths);
-            autosizePlanGridTextareas();
         }
 
         function applyPlanRowHeight(height) {
@@ -15726,7 +15509,7 @@
                 [PLAN_COL_WIDTHS_KEY, PLAN_ROW_HEIGHT_KEY].forEach(baseKey => {
                     const legacy = localStorage.getItem(baseKey);
                     if (legacy === null) return;
-                    ["excel", "classic"].forEach(view => {
+                    ["classic"].forEach(view => {
                         if (localStorage.getItem(`${baseKey}:${view}`) === null) localStorage.setItem(`${baseKey}:${view}`, legacy);
                     });
                     localStorage.removeItem(baseKey);
@@ -15747,7 +15530,7 @@
             });
         }
 
-        // O anki görünümün (Excel / eski) kayıtlı sütun ve satır ölçülerini uygular.
+        // Kayıtlı sütun ve satır ölçülerini uygular.
         function applySavedPlanTableSizes() {
             if (!planColDefaultWidths) return;
             let savedWidths = null;
@@ -15836,344 +15619,6 @@
         });
         window.addEventListener("scroll", closePlanRowMenu, true);
         initPlanTableResizing();
-
-        // ── Excel görünümü ─────────────────────────────────────────────
-        // Üretim planı tablosunda seçili bir hücre olur ve klavyeyle
-        // hücreden hücreye gezilir. Hücreye klavyeyle gelindiğinde içindeki
-        // yazı seçili gelir ("hazır"): yazmaya başlamak hücreyi değiştirir,
-        // oklar komşu hücreye geçer. F2, fareyle tıklama ya da yazmaya
-        // başlamak "düzenleme"ye geçirir: o sırada sol/sağ ok imleci yazı
-        // içinde gezdirir. Görünüm kapatılınca tablo eski davranışına döner.
-        const PLAN_GRID_MODE_KEY = "planGridMode";
-        var planGridActive = null;      // { row, col }: seçili hücrenin konumu
-        var planGridEditing = false;
-        var planGridPointerFocus = false;
-
-        function isPlanGridMode() {
-            return document.body.classList.contains("plan-excel");
-        }
-
-        function applyPlanGridMode(enabled) {
-            document.body.classList.toggle("plan-excel", enabled);
-            const button = document.getElementById("planGridToggleBtn");
-            if (button) {
-                button.classList.toggle("active", enabled);
-                button.setAttribute("aria-pressed", enabled ? "true" : "false");
-                button.textContent = enabled ? "▦ Excel görünümü: Açık" : "▦ Excel görünümü: Kapalı";
-            }
-            if (!enabled) {
-                clearPlanGridActiveMarks();
-                planGridActive = null;
-            }
-            autosizePlanGridTextareas();
-            applySavedPlanTableSizes();
-        }
-
-        function initPlanGridMode() {
-            let saved = null;
-            try { saved = localStorage.getItem(PLAN_GRID_MODE_KEY); } catch (error) { saved = null; }
-            applyPlanGridMode(saved !== "0");
-        }
-
-        function togglePlanGridMode() {
-            const enabled = !isPlanGridMode();
-            try { localStorage.setItem(PLAN_GRID_MODE_KEY, enabled ? "1" : "0"); } catch (error) { /* bu oturumda yine geçerli */ }
-            applyPlanGridMode(enabled);
-            showAlert(enabled ? "Excel görünümü açıldı." : "Eski tablo görünümüne dönüldü.", "info");
-        }
-
-        function getPlanGridRows() {
-            return Array.from(document.querySelectorAll("#planTable tr[data-slot-number]"));
-        }
-
-        function getPlanGridCellControl(cell) {
-            if (!cell) return null;
-            const controls = Array.from(cell.querySelectorAll("input, select, textarea"))
-                .filter(control => !control.disabled && control.type !== "hidden" && control.getClientRects().length > 0);
-            // Analiz hücresinde yazı alanı, yanındaki "analiz seç" simgesinden önce gelir.
-            return controls.find(control => control.tagName === "TEXTAREA")
-                || controls.find(control => control.tagName === "INPUT")
-                || controls[0]
-                || null;
-        }
-
-        function clearPlanGridActiveMarks() {
-            document.querySelectorAll("#planTable td.grid-active").forEach(cell => cell.classList.remove("grid-active", "grid-editing"));
-            document.querySelectorAll("#planTable tr.grid-active-row").forEach(row => row.classList.remove("grid-active-row"));
-            document.querySelectorAll(".table-container th.grid-active-col").forEach(th => th.classList.remove("grid-active-col"));
-        }
-
-        function markPlanGridCell(cell) {
-            clearPlanGridActiveMarks();
-            const row = cell && cell.closest("tr[data-slot-number]");
-            if (!row) {
-                planGridActive = null;
-                return;
-            }
-            const rowIndex = getPlanGridRows().indexOf(row);
-            const colIndex = Array.prototype.indexOf.call(row.children, cell);
-            planGridActive = { row: rowIndex, col: colIndex };
-            cell.classList.add("grid-active");
-            cell.classList.toggle("grid-editing", planGridEditing);
-            row.classList.add("grid-active-row");
-            const header = document.querySelectorAll(".table-container table.plan-grid thead th")[colIndex];
-            if (header) header.classList.add("grid-active-col");
-        }
-
-        // Tablo her değişiklikte yeniden çizildiği için seçili hücre
-        // işaretini konumundan geri koyar.
-        // Analiz/Açıklama alanları içeriği kadar uzar; hücrede kaydırma
-        // çubuğu ya da kesik satır kalmaz.
-        function autosizePlanGridTextarea(textarea) {
-            if (!isPlanGridMode()) {
-                textarea.style.height = "";
-                return;
-            }
-            textarea.style.height = "auto";
-            textarea.style.height = Math.min(Math.max(34, textarea.scrollHeight + 2), 140) + "px";
-        }
-
-        function autosizePlanGridTextareas() {
-            document.querySelectorAll("#planTable textarea").forEach(autosizePlanGridTextarea);
-        }
-
-        function restorePlanGridActiveCell() {
-            autosizePlanGridTextareas();
-            if (!isPlanGridMode() || !planGridActive) return;
-            const row = getPlanGridRows()[planGridActive.row];
-            const cell = row ? row.children[planGridActive.col] : null;
-            if (cell) markPlanGridCell(cell);
-        }
-
-        function setPlanGridEditing(editing) {
-            planGridEditing = editing;
-            const cell = document.querySelector("#planTable td.grid-active");
-            if (cell) cell.classList.toggle("grid-editing", editing);
-        }
-
-        function selectPlanGridControlText(control) {
-            if (control.tagName === "SELECT") return;
-            try {
-                if (typeof control.select === "function") control.select();
-            } catch (error) { /* tarih/saat kutularında seçim yok */ }
-        }
-
-        function focusPlanGridCell(rowIndex, colIndex, attempt = 0) {
-            window.setTimeout(() => {
-                const rows = getPlanGridRows();
-                if (!rows.length) return;
-                const row = rows[Math.max(0, Math.min(rows.length - 1, rowIndex))];
-                const cell = row.children[Math.max(0, Math.min(row.children.length - 1, colIndex))];
-                if (!cell) return;
-                const control = getPlanGridCellControl(cell);
-                planGridEditing = false;
-                if (control) {
-                    control.focus({ preventScroll: true });
-                    control.dataset.gridOriginal = control.value;
-                    selectPlanGridControlText(control);
-                } else {
-                    cell.tabIndex = -1;
-                    cell.focus({ preventScroll: true });
-                }
-                markPlanGridCell(cell);
-                cell.scrollIntoView({ block: "nearest", inline: "nearest" });
-                // Önceki hücredeki değişiklik kaydedilirken tablo yeniden
-                // çizilebilir; odak kaybolduysa aynı konuma tekrar odaklan.
-                window.setTimeout(() => {
-                    const active = document.activeElement;
-                    if (attempt < 3 && isPlanGridMode() && !(active && active.closest && active.closest("#planTable"))) {
-                        focusPlanGridCell(rowIndex, colIndex, attempt + 1);
-                    }
-                }, 60);
-            }, 0);
-        }
-
-        function movePlanGridCell(rowOffset, colOffset, toEdge = false) {
-            if (!planGridActive) return;
-            const rows = getPlanGridRows();
-            let rowIndex = planGridActive.row + rowOffset;
-            if (toEdge && rowOffset) rowIndex = rowOffset < 0 ? 0 : rows.length - 1;
-            rowIndex = Math.max(0, Math.min(rows.length - 1, rowIndex));
-            const colCount = rows[rowIndex] ? rows[rowIndex].children.length : 0;
-            let colIndex = planGridActive.col + colOffset;
-            if (toEdge && colOffset) colIndex = colOffset < 0 ? 0 : colCount - 1;
-            colIndex = Math.max(0, Math.min(colCount - 1, colIndex));
-            closePlanCustomerSuggestions();
-            focusPlanGridCell(rowIndex, colIndex);
-        }
-
-        function getVisiblePlanCustomerSuggestions(control) {
-            const list = document.getElementById("globalCustomerSuggestions");
-            if (!list || list.style.display === "none" || list._activeInput !== control) return [];
-            return Array.from(list.querySelectorAll(".plan-customer-suggestion"));
-        }
-
-        // Müşteri önerileri açıkken ↑/↓ öneriler arasında gezer, Enter seçer.
-        function handlePlanGridSuggestionKey(event, control) {
-            const buttons = getVisiblePlanCustomerSuggestions(control);
-            if (!buttons.length) return false;
-            const current = buttons.findIndex(button => button.classList.contains("grid-suggestion-active"));
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                const next = event.key === "ArrowDown"
-                    ? Math.min(buttons.length - 1, current + 1)
-                    : current - 1;
-                buttons.forEach(button => button.classList.remove("grid-suggestion-active"));
-                if (next >= 0) {
-                    buttons[next].classList.add("grid-suggestion-active");
-                    buttons[next].scrollIntoView({ block: "nearest" });
-                }
-                return true;
-            }
-            if (event.key === "Enter" && current >= 0) {
-                selectPlanCustomerSuggestion(buttons[current], buttons[current].textContent);
-                movePlanGridCell(event.shiftKey ? -1 : 1, 0);
-                return true;
-            }
-            return false;
-        }
-
-        function handlePlanGridKeydown(event) {
-            if (!isPlanGridMode()) return;
-            const target = event.target;
-            const cell = target && target.closest ? target.closest("#planTable td") : null;
-            if (!cell || !cell.closest("tr[data-slot-number]")) return;
-            if (!cell.classList.contains("grid-active")) markPlanGridCell(cell);
-
-            const control = ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName) ? target : null;
-            const isText = control && control.tagName !== "SELECT";
-            const isTextarea = control && control.tagName === "TEXTAREA";
-            const key = event.key;
-            const handled = () => {
-                event.preventDefault();
-                event.stopPropagation();
-            };
-
-            if (control && !event.ctrlKey && !event.altKey && handlePlanGridSuggestionKey(event, control)) {
-                handled();
-                return;
-            }
-
-            if (key === "Escape" && control && planGridEditing) {
-                if (control.dataset.gridOriginal !== undefined) control.value = control.dataset.gridOriginal;
-                setPlanGridEditing(false);
-                closePlanCustomerSuggestions();
-                selectPlanGridControlText(control);
-                handled();
-                return;
-            }
-
-            if (key === "F2" && control) {
-                setPlanGridEditing(true);
-                if (control.tagName === "SELECT") {
-                    try { control.showPicker(); } catch (error) { /* eski sürüm */ }
-                } else {
-                    try {
-                        const end = control.value.length;
-                        control.setSelectionRange(end, end);
-                    } catch (error) { /* tarih/saat kutusu */ }
-                }
-                handled();
-                return;
-            }
-
-            if (key === "ArrowDown" && event.altKey) {
-                const dateButton = cell.querySelector(".slot-date-btn");
-                if (dateButton) {
-                    dateButton.click();
-                    handled();
-                    return;
-                }
-                const select = cell.querySelector("select:not([disabled])");
-                if (select) {
-                    select.focus();
-                    try { select.showPicker(); } catch (error) { /* eski sürüm */ }
-                    handled();
-                }
-                return;
-            }
-
-            if (key === "Enter") {
-                if (isTextarea && (event.altKey || event.ctrlKey)) {
-                    // Excel'deki gibi: hücre içinde alt satır.
-                    control.setRangeText("\n", control.selectionStart, control.selectionEnd, "end");
-                    control.dispatchEvent(new Event("input", { bubbles: true }));
-                    setPlanGridEditing(true);
-                    handled();
-                    return;
-                }
-                if (event.ctrlKey || event.altKey || event.metaKey) return;
-                handled();
-                movePlanGridCell(event.shiftKey ? -1 : 1, 0);
-                return;
-            }
-
-            if (event.altKey || event.metaKey) return;
-            const arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-            const move = arrows[key];
-            if (!move) return;
-            const vertical = move[0] !== 0;
-            // Düzenlerken oklar yazının içinde gezer (çok satırlı alanda
-            // yukarı/aşağı da); hazır durumdayken komşu hücreye geçilir.
-            if (planGridEditing && isText && !event.ctrlKey && (!vertical || isTextarea)) return;
-            handled();
-            movePlanGridCell(move[0], move[1], event.ctrlKey);
-        }
-
-        function handlePlanGridFocusIn(event) {
-            if (!isPlanGridMode()) return;
-            const target = event.target;
-            const cell = target && target.closest ? target.closest("#planTable td") : null;
-            if (!cell || !cell.closest("tr[data-slot-number]")) return;
-            // Fareyle yazının içine tıklandıysa imleç oraya gelir ve düzenlenir;
-            // klavyeyle (ok, Tab) gelindiyse hücre "hazır" durumdadır.
-            planGridEditing = planGridPointerFocus && ["INPUT", "TEXTAREA"].includes(target.tagName);
-            planGridPointerFocus = false;
-            if (target.dataset && "value" in target) target.dataset.gridOriginal = target.value;
-            markPlanGridCell(cell);
-        }
-
-        function handlePlanGridPointerDown(event) {
-            if (!isPlanGridMode()) return;
-            const cell = event.target && event.target.closest ? event.target.closest("#planTable td") : null;
-            if (!cell || !cell.closest("tr[data-slot-number]")) return;
-            planGridPointerFocus = true;
-            // İçinde kutu olmayan hücreler (Slot, Lot, saat, ocak...) de
-            // tıklanınca seçilsin ki oklarla oradan devam edilebilsin.
-            if (!getPlanGridCellControl(cell) && !event.target.closest("button, a, input, select, textarea")) {
-                planGridEditing = false;
-                cell.tabIndex = -1;
-                window.setTimeout(() => {
-                    cell.focus({ preventScroll: true });
-                    markPlanGridCell(cell);
-                }, 0);
-            }
-        }
-
-        function handlePlanGridInput(event) {
-            if (!isPlanGridMode() || !event.target.closest || !event.target.closest("#planTable")) return;
-            if (!planGridEditing) setPlanGridEditing(true);
-            if (event.target.tagName === "TEXTAREA") autosizePlanGridTextarea(event.target);
-        }
-
-        function handlePlanGridFocusOut(event) {
-            if (!isPlanGridMode()) return;
-            const next = event.relatedTarget;
-            if (next && next.closest && (next.closest("#planTable") || next.closest("#globalCustomerSuggestions"))) return;
-            window.setTimeout(() => {
-                const active = document.activeElement;
-                if (!(active && active.closest && active.closest("#planTable"))) {
-                    planGridEditing = false;
-                    clearPlanGridActiveMarks();
-                }
-            }, 80);
-        }
-
-        document.addEventListener("keydown", handlePlanGridKeydown, true);
-        document.addEventListener("focusin", handlePlanGridFocusIn);
-        document.addEventListener("focusout", handlePlanGridFocusOut);
-        document.addEventListener("pointerdown", handlePlanGridPointerDown, true);
-        document.addEventListener("input", handlePlanGridInput, true);
-        initPlanGridMode();
 
         window.addEventListener("keydown", event => {
             if (preventPlanNumberArrowChange(event)) {

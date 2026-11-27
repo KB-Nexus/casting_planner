@@ -1,4 +1,2 @@
-- PDF Oluştur: Yeni "⚙ Sütunlar" paneliyle plan sütunları ve müşteri adı / kodu seçilebilir. Seçimler kaydedilir.
-- PDF Oluştur: Güncel Stok, Seçili Slota Kadar Stok, Stok Simülasyonu, Üretim Tahmini ve Stok Tamamlama İhtiyacı bölümleri ayrı ayrı açılıp kapatılabilir; bölümler yan yana, aynı hizada dizilir.
-- Stok Tamamlama İhtiyacı tablosunun altında toplam KM yazar.
-- PDF'in ikinci ve sonraki sayfaları logolu başlık olmadan, doğrudan "Plan (devam)" ile başlar.
+- Üretim planındaki "Excel görünümü" kaldırıldı; plan tablosu herkeste klasik görünümle açılır.
+- Not: Excel görünümünde ayarlanan sütun genişlikleri kullanılmaz; gerekirse sütun sınırları sürüklenerek yeniden ayarlanabilir.
