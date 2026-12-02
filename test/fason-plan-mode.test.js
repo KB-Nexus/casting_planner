@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadAppFunctions, makeFixedDate } = require("./lib/extract-app-functions");
+const { loadShiftFunctions } = require("./lib/shift-schedule");
 
 // Fason (başka firmaya yaptırılan) dökümler ayrı bir listede tutulur. Bu
 // testler; iki listenin kayıtlarının birbirine karışmadığını, buluta ayrı
@@ -164,6 +165,7 @@ function loadFasonStockRows({ kenanSlot, fasonSlot, fasonMode = true }) {
         { slotNumber: 2, type: "own", diameter: "254" }
     ];
     return loadAppFunctions(["getFasonStockSimRows"], {
+        ...loadShiftFunctions(),
         Date: makeFixedDate("2026-10-09T08:00:00"),
         document: { getElementById: id => selects[id] || null },
         getKenanPlanContext: () => ({ castings: kenanCastings, maxSlots: 20, activeOvens: [0, 1, 2] }),
@@ -210,6 +212,7 @@ test("Üretim tahmini fason listesindeki KM'leri saymaz (Kenan planı esas alın
         { type: "own", diameter: "178", scheduledTime: new Date("2026-10-09T13:00:00") }
     ];
     const { getCastingForecastData } = loadAppFunctions(["getCastingForecastData"], {
+        ...loadShiftFunctions(),
         Date: makeFixedDate(now.toISOString()),
         CASTING_INTERVAL: 5,
         getKenanPlanContext: () => ({ castings: [], maxSlots: 20, activeOvens: [0, 1, 2] }),

@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadAppFunctions, makeFixedDate } = require("./lib/extract-app-functions");
+const { loadShiftFunctions } = require("./lib/shift-schedule");
 
 const OUR_CASTING_AMOUNT = 27;
 
@@ -20,6 +21,7 @@ test("getStockNeedRowsData: kayıt saatinden şu ana kadar geçen tüketim düş
     const now = new Date("2026-08-27T10:00:00"); // baz saatten 2 saat sonra
     const FixedDate = makeFixedDate(now.toISOString());
     const { getStockNeedRowsData } = loadAppFunctions(["getStockNeedRowsData"], {
+        ...loadShiftFunctions(),
         Date: FixedDate,
         diameters: { "127": DIAMETERS["127"] },
         stocks: { "127": 2 }, // baz saatte kayıtlı stok: 2 ton
@@ -42,6 +44,7 @@ test("getStockNeedRowsData: baz saatten bu yana tüketilen düşülünce gerçek
     const now = new Date("2026-08-27T11:00:00"); // baz saatten 3 saat sonra
     const FixedDate = makeFixedDate(now.toISOString());
     const { getStockNeedRowsData } = loadAppFunctions(["getStockNeedRowsData"], {
+        ...loadShiftFunctions(),
         Date: FixedDate,
         diameters: { "127": DIAMETERS["127"] },
         stocks: { "127": 2 }, // baz saatte kayıtlı stok: 2 ton
@@ -75,6 +78,7 @@ test("getCastingForecastData: her çap için ayrı ayrı planlı KM'lerin karş�
     ];
 
     const { getCastingForecastData } = loadAppFunctions(["getCastingForecastData"], {
+        ...loadShiftFunctions(),
         Date: FixedDate,
         CASTING_INTERVAL: 5,
         getKenanPlanContext: () => ({ castings, maxSlots: 20, activeOvens: [0, 1, 2] }),
@@ -103,6 +107,7 @@ test("getCastingForecastData: toplam KM, ocak kapasitesini (totalCastings) aşam
     const FixedDate = makeFixedDate(now.toISOString());
 
     const { getCastingForecastData } = loadAppFunctions(["getCastingForecastData"], {
+        ...loadShiftFunctions(),
         Date: FixedDate,
         CASTING_INTERVAL: 5,
         getKenanPlanContext: () => ({ castings: [], maxSlots: 20, activeOvens: [0] }),

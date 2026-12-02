@@ -2958,6 +2958,182 @@
         font-size: 11px !important;
     }
 
+    /* ── Vardiya ayarı ─────────────────────────────────────── */
+    .shift-card .shift-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .shift-card .shift-row label {
+        color: #7ab4c5;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .shift-card select {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 6px;
+        color: #94c9c3;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 6px;
+        min-height: 0;
+        outline: none;
+        color-scheme: dark;
+    }
+    .shift-card select { max-width: 150px; }
+    .shift-card .shift-days-title {
+        color: #5eead4;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin: 10px 0 6px;
+    }
+    .shift-card .shift-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: -4px -4px 8px;
+        padding: 4px;
+        border-radius: 8px;
+        cursor: pointer;
+        user-select: none;
+    }
+    .shift-card .shift-head:hover { background: rgba(20,184,166,0.06); }
+    .shift-card .shift-head:focus-visible { outline: 2px solid rgba(20,184,166,0.6); outline-offset: 1px; }
+    .shift-card .shift-head strong { margin: 0; flex: none; }
+    .shift-card .shift-summary {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: right;
+        color: #7ab4c5;
+        font-size: 10px;
+        font-weight: 700;
+    }
+    .shift-card .shift-chevron {
+        flex: none;
+        color: #5eead4;
+        font-size: 12px;
+        transition: transform 0.15s;
+    }
+    .shift-card.is-collapsed .shift-chevron { transform: rotate(-90deg); }
+    .shift-card.is-collapsed .shift-head { margin-bottom: -4px; }
+    .shift-card.is-collapsed .shift-body { display: none; }
+    .shift-card .shift-days-title b { font-weight: 800; }
+    .shift-card .shift-dia-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        margin-bottom: 10px;
+    }
+    .shift-card button.shift-dia-tab {
+        position: relative;
+        width: 100%;
+        min-height: 0;
+        margin: 0;
+        padding: 5px 0;
+        border-radius: 7px;
+        border: 1px solid rgba(255,255,255,0.1);
+        background: rgba(255,255,255,0.03);
+        box-shadow: none;
+        color: #7ab4c5;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        transform: none;
+    }
+    .shift-card button.shift-dia-tab:hover { border-color: rgba(20,184,166,0.6); }
+    .shift-card button.shift-dia-tab.is-active {
+        background: rgba(20,184,166,0.18);
+        border-color: rgba(20,184,166,0.7);
+        color: #ccfbf1;
+    }
+    .shift-card button.shift-dia-tab.is-custom::after {
+        content: "";
+        position: absolute;
+        top: 4px;
+        right: 5px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #fbbf24;
+    }
+    .shift-card .shift-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .shift-card .shift-days-title span {
+        color: #3d5f74;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+    .shift-card .shift-days {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+    }
+    .shift-card button.shift-day {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        width: 100%;
+        min-height: 0;
+        margin: 0;
+        padding: 5px 7px;
+        border-radius: 7px;
+        border: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.03);
+        box-shadow: none;
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        transform: none;
+    }
+    .shift-card button.shift-day b {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 1px 6px;
+        border-radius: 999px;
+    }
+    .shift-card button.shift-day.is-double b { background: rgba(34,197,94,0.16); color: #86efac; }
+    .shift-card button.shift-day.is-single b { background: rgba(251,191,36,0.16); color: #fcd34d; }
+    .shift-card button.shift-day.is-off b { background: rgba(148,163,184,0.16); color: #cbd5e1; }
+    .shift-card button.shift-day.is-off span { text-decoration: line-through; opacity: 0.7; }
+    .shift-card button.shift-day.is-custom { border-color: rgba(20,184,166,0.45); }
+    .shift-card button.shift-day.is-today span { color: #e2e8f0; font-weight: 800; }
+    .shift-card button.shift-day:hover { border-color: rgba(20,184,166,0.6); background: rgba(20,184,166,0.07); }
+    .shift-card button.shift-reset {
+        flex: none;
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 3px 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: transparent;
+        box-shadow: none;
+        color: #94c9c3;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        transform: none;
+    }
+    .shift-card button.shift-reset:hover { border-color: rgba(20,184,166,0.6); }
+
     /* ── Stok dashboard'ları ────────────────────────────────── */
     /* Kutucuk outer wrapper'a taşındı, -0+ butonları da kapsıyor */
     .stock-dashboard-outer {
@@ -4681,6 +4857,33 @@
                 </div>
             </div>
 
+            <!-- Vardiya ayarı: günlük kullanım 24 saatlik (çift vardiya) tüketimdir.
+                 Tek vardiyalı günlerde gece, "Yok" günlerinde tüm gün stok tükenmez. -->
+            <div class="settings-card shift-card is-collapsed" id="shiftCard">
+                <div class="shift-head" role="button" tabindex="0" aria-controls="shiftBody" aria-expanded="false"
+                     onclick="toggleShiftCard()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleShiftCard(); }">
+                    <strong>Vardiya Ayarı</strong>
+                    <span class="shift-summary" id="shiftSummary"></span>
+                    <span class="shift-chevron" aria-hidden="true">▾</span>
+                </div>
+                <div class="shift-body" id="shiftBody">
+                <div class="shift-dia-tabs" id="shiftDiameterTabs"></div>
+                <div class="shift-row">
+                    <label for="shiftDefaultMode">Varsayılan</label>
+                    <select id="shiftDefaultMode" onchange="setShiftDefaultMode(this.value)">
+                        <option value="double">Çift vardiya (24 saat)</option>
+                        <option value="single">Tek vardiya (gündüz)</option>
+                    </select>
+                </div>
+                <div class="shift-days-title"><b id="shiftDaysTitle">Günler</b> <span>(tıkla: Çift → Tek → Yok)</span></div>
+                <div class="shift-days" id="shiftDays"></div>
+                <div class="shift-actions">
+                    <button type="button" class="shift-reset" onclick="resetShiftDays()" title="Tüm çapları her gün çift vardiyaya döndür">Sıfırla</button>
+                </div>
+                </div>
+                <input type="hidden" id="shiftSchedule" value="">
+            </div>
+
             <div style="display:none">
                 <input type="hidden" id="lastCasting1">
                 <input type="hidden" id="lastCasting2">
@@ -5207,7 +5410,7 @@
         ]);
         const PERSISTED_INPUTS = [
             ...STOCK_INPUT_IDS,
-            "usage127", "usage178", "usage203", "usage254",
+            "usage127", "usage178", "usage203", "usage254", "shiftSchedule",
             "ovenKmDiameter1", "ovenKmDiameter2", "ovenKmDiameter3",
             "castingInterval", "autoStockPlanning", "forecastUntil", "stockNeedUntil", "stockBaseTime", "baseLotNumber"
         ];
@@ -5227,6 +5430,312 @@
             "ovenKmDiameter1", "ovenKmDiameter2", "ovenKmDiameter3",
             "castingInterval", "autoStockPlanning", "baseLotNumber"
         ];
+
+        // ==================== VARDİYA TAKVİMİ ====================
+        // Günlük kullanım, çift vardiyalı (24 saat çalışan) bir günün
+        // tüketimidir; çalışılan her saatte günlük/24 ton tükenir.
+        //  - Çift: gündüz + gece vardiyası çalışır (24 saat tüketim).
+        //  - Tek: yalnızca gündüz vardiyası çalışır; o günün gecesinde
+        //    (gündüz bitişinden ertesi sabah gündüz başlangıcına kadar) tüketim yok.
+        //  - Yok: o gün hiç çalışma yok.
+        // Gece vardiyası başladığı günün sayılır: "bugün tek" demek bu gece
+        // çalışılmayacak demektir. Her çapın kendi takvimi vardır (ör. 254
+        // tek, diğerleri çift); gündüz vardiyası saatleri ortaktır.
+        // Kayıt: { dayStart, dayEnd, diameters: { "<çap>": { defaultMode, days: { "YYYY-AA-GG": mod } } } }.
+        const SHIFT_MODES = ["double", "single", "off"];
+        const SHIFT_MODE_LABELS = { double: "Çift", single: "Tek", off: "Yok" };
+        const SHIFT_SCHEDULE_VISIBLE_DAYS = 14;
+        const SHIFT_SCHEDULE_MAX_DAYS = 3660;
+        const SHIFT_DAY_START = "08:00";
+        const SHIFT_DAY_END = "20:00";
+        const SHIFT_DIAMETERS = Object.keys(diameters);
+        let shiftSchedule = normalizeShiftSchedule(null);
+        let shiftEditorDiameter = SHIFT_DIAMETERS[0];
+
+        function parseShiftMinutes(value) {
+            const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || ""));
+            if (!match) return null;
+            const hours = Number(match[1]);
+            const minutes = Number(match[2]);
+            if (hours > 23 || minutes > 59) return null;
+            return hours * 60 + minutes;
+        }
+
+        function normalizeShiftDiameterSchedule(source) {
+            const result = { defaultMode: "double", days: {} };
+            if (!source || typeof source !== "object") return result;
+            if (source.defaultMode === "single") result.defaultMode = "single";
+            if (source.days && typeof source.days === "object") {
+                Object.keys(source.days).forEach(key => {
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(key) && SHIFT_MODES.includes(source.days[key])) {
+                        result.days[key] = source.days[key];
+                    }
+                });
+            }
+            return result;
+        }
+
+        function normalizeShiftSchedule(raw) {
+            let source = raw;
+            if (typeof source === "string") {
+                try { source = source ? JSON.parse(source) : {}; } catch (error) { source = {}; }
+            }
+            if (!source || typeof source !== "object") source = {};
+            // Vardiyalar sabit 12 saattir: gündüz 08:00–20:00, gece 20:00–08:00.
+            const result = { dayStart: SHIFT_DAY_START, dayEnd: SHIFT_DAY_END, diameters: {} };
+            // Eski (tüm çaplar için tek takvim) kayıt her çapa kopyalanır.
+            const legacy = source.defaultMode !== undefined || source.days !== undefined ? source : null;
+            const own = source.diameters && typeof source.diameters === "object" ? source.diameters : {};
+            SHIFT_DIAMETERS.forEach(diameter => {
+                result.diameters[diameter] = normalizeShiftDiameterSchedule(own[diameter] || legacy);
+            });
+            return result;
+        }
+
+        function getShiftDiameterSchedule(diameter) {
+            return (shiftSchedule.diameters && shiftSchedule.diameters[diameter]) || { defaultMode: "double", days: {} };
+        }
+
+        function getShiftDateKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        }
+
+        function getShiftModeForDate(diameter, date) {
+            const schedule = getShiftDiameterSchedule(diameter);
+            return schedule.days[getShiftDateKey(date)] || schedule.defaultMode;
+        }
+
+        function isShiftScheduleFullTime(diameter) {
+            const schedule = getShiftDiameterSchedule(diameter);
+            return schedule.defaultMode === "double"
+                && Object.values(schedule.days).every(mode => mode === "double");
+        }
+
+        // fromMs'i kapsayan günden başlayarak çapın çalışılan aralıklarını
+        // zaman sırasıyla callback(başlangıçMs, bitişMs)'e verir; callback
+        // true dönerse durur.
+        function forEachShiftWorkSegment(diameter, fromMs, callback) {
+            const dayStart = parseShiftMinutes(shiftSchedule.dayStart);
+            const dayEnd = parseShiftMinutes(shiftSchedule.dayEnd);
+            const from = new Date(fromMs);
+            // Bir önceki günün gece vardiyası bu sabaha sarkar.
+            const y = from.getFullYear(), m = from.getMonth(), d = from.getDate() - 1;
+            for (let offset = 0; offset < SHIFT_SCHEDULE_MAX_DAYS; offset++) {
+                const day = new Date(y, m, d + offset);
+                const mode = getShiftModeForDate(diameter, day);
+                const dayStartMs = new Date(y, m, d + offset, 0, dayStart).getTime();
+                const dayEndMs = new Date(y, m, d + offset, 0, dayEnd).getTime();
+                const nightEndMs = new Date(y, m, d + offset + 1, 0, dayStart).getTime();
+                if (mode !== "off" && dayEndMs > fromMs && callback(dayStartMs, dayEndMs)) return;
+                if (mode === "double" && nightEndMs > fromMs && callback(dayEndMs, nightEndMs)) return;
+            }
+        }
+
+        // Çapın start-end arasında çalışılan (stok tüketilen) saat sayısı.
+        function getShiftWorkingHoursBetween(diameter, start, end) {
+            const startMs = start instanceof Date ? start.getTime() : Number(start);
+            const endMs = end instanceof Date ? end.getTime() : Number(end);
+            if (!(endMs > startMs)) return 0;
+            if (isShiftScheduleFullTime(diameter)) return (endMs - startMs) / 3600000;
+            let totalMs = 0;
+            forEachShiftWorkSegment(diameter, startMs, (segStart, segEnd) => {
+                if (segStart >= endMs) return true;
+                const lo = Math.max(segStart, startMs);
+                const hi = Math.min(segEnd, endMs);
+                if (hi > lo) totalMs += hi - lo;
+                return false;
+            });
+            return totalMs / 3600000;
+        }
+
+        // Günlük kullanımı (ton/gün) verilen çapın start-end arasında tükettiği ton.
+        function getShiftConsumption(diameter, dailyUsage, start, end) {
+            const usage = Math.max(0, dailyUsage || 0);
+            if (usage <= 0) return 0;
+            return usage * getShiftWorkingHoursBetween(diameter, start, end) / 24;
+        }
+
+        // Çapın stoku vardiya takvimine göre ne zaman biter. days: takvim günü.
+        function getStockEmptyInfo(diameter, stockTons, dailyUsage, from) {
+            const fromMs = from.getTime();
+            const usage = Math.max(0, dailyUsage || 0);
+            if (usage <= 0) return { emptyTime: null, days: Number.POSITIVE_INFINITY };
+            const stock = Math.max(0, stockTons || 0);
+            if (stock <= 0) return { emptyTime: new Date(fromMs), days: 0 };
+            const tonsPerMs = usage / 24 / 3600000;
+            let emptyMs = null;
+            if (isShiftScheduleFullTime(diameter)) {
+                emptyMs = fromMs + stock / tonsPerMs;
+            } else {
+                let remaining = stock;
+                forEachShiftWorkSegment(diameter, fromMs, (segStart, segEnd) => {
+                    const lo = Math.max(segStart, fromMs);
+                    if (segEnd <= lo) return false;
+                    const capacity = (segEnd - lo) * tonsPerMs;
+                    // Tam vardiya sonunda biten stok yuvarlama yüzünden sonraki vardiyaya kaymasın.
+                    if (remaining <= capacity + 1e-9) {
+                        emptyMs = Math.min(segEnd, lo + remaining / tonsPerMs);
+                        return true;
+                    }
+                    remaining -= capacity;
+                    return false;
+                });
+            }
+            if (emptyMs === null) return { emptyTime: null, days: Number.POSITIVE_INFINITY };
+            return { emptyTime: new Date(emptyMs), days: (emptyMs - fromMs) / 86400000 };
+        }
+
+        function loadShiftScheduleFromInput() {
+            const input = document.getElementById("shiftSchedule");
+            shiftSchedule = normalizeShiftSchedule(input ? input.value : "");
+            const savedDiameter = readSyncedUiState().shiftDiameter;
+            if (SHIFT_DIAMETERS.includes(savedDiameter)) shiftEditorDiameter = savedDiameter;
+        }
+
+        function commitShiftSchedule() {
+            // Geçmiş günlerin kaydı tutulmaz (dünün gecesi bu sabaha sarktığı için dün kalır).
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const oldestKey = getShiftDateKey(yesterday);
+            Object.values(shiftSchedule.diameters).forEach(schedule => {
+                Object.keys(schedule.days).forEach(key => {
+                    if (key < oldestKey) delete schedule.days[key];
+                });
+            });
+            const input = document.getElementById("shiftSchedule");
+            if (input) input.value = JSON.stringify(shiftSchedule);
+            generatePlan();
+        }
+
+        function selectShiftDiameter(diameter) {
+            if (!SHIFT_DIAMETERS.includes(diameter)) return;
+            shiftEditorDiameter = diameter;
+            writeSyncedUiState({ shiftDiameter: diameter });
+            renderShiftScheduleEditor();
+        }
+
+        function setShiftDefaultMode(mode) {
+            const schedule = getShiftDiameterSchedule(shiftEditorDiameter);
+            schedule.defaultMode = mode === "single" ? "single" : "double";
+            // Yeni varsayılanla aynı olan gün seçimleri gereksizdir.
+            Object.keys(schedule.days).forEach(key => {
+                if (schedule.days[key] === schedule.defaultMode) delete schedule.days[key];
+            });
+            shiftSchedule.diameters[shiftEditorDiameter] = schedule;
+            commitShiftSchedule();
+        }
+
+        function cycleShiftDay(dateKey) {
+            const schedule = getShiftDiameterSchedule(shiftEditorDiameter);
+            const current = schedule.days[dateKey] || schedule.defaultMode;
+            const next = SHIFT_MODES[(SHIFT_MODES.indexOf(current) + 1) % SHIFT_MODES.length];
+            if (next === schedule.defaultMode) {
+                delete schedule.days[dateKey];
+            } else {
+                schedule.days[dateKey] = next;
+            }
+            shiftSchedule.diameters[shiftEditorDiameter] = schedule;
+            commitShiftSchedule();
+        }
+
+        // Tüm çapları her gün çift vardiyaya döndürür.
+        function resetShiftDays() {
+            SHIFT_DIAMETERS.forEach(diameter => {
+                shiftSchedule.diameters[diameter] = { defaultMode: "double", days: {} };
+            });
+            commitShiftSchedule();
+        }
+
+        // Kartın açık/kapalı durumu ortak ayarlarla buluta gider (bkz.
+        // writeSyncedUiState); ilk açılışta kapalıdır.
+        const SHIFT_CARD_COLLAPSED_KEY = "castingPlannerShiftCardCollapsed";
+
+        function isShiftCardCollapsed() {
+            const synced = readSyncedUiState().shiftCardCollapsed;
+            if (typeof synced === "boolean") return synced;
+            try {
+                return localStorage.getItem(SHIFT_CARD_COLLAPSED_KEY) !== "0";
+            } catch (error) {
+                return true;
+            }
+        }
+
+        function applyShiftCardCollapsed(collapsed) {
+            const card = document.getElementById("shiftCard");
+            if (!card) return;
+            card.classList.toggle("is-collapsed", collapsed);
+            const head = card.querySelector(".shift-head");
+            if (head) head.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+
+        function toggleShiftCard() {
+            const collapsed = !isShiftCardCollapsed();
+            try {
+                localStorage.setItem(SHIFT_CARD_COLLAPSED_KEY, collapsed ? "1" : "0");
+            } catch (error) {
+                // Kaydedilemezse yalnızca bu oturumda geçerli olur.
+            }
+            writeSyncedUiState({ shiftCardCollapsed: collapsed });
+            applyShiftCardCollapsed(collapsed);
+        }
+
+        // Kapalıyken başlıkta görünen kısa özet: çift olmayan çaplar.
+        function getShiftSummaryText() {
+            const parts = SHIFT_DIAMETERS
+                .filter(diameter => !isShiftScheduleFullTime(diameter))
+                .map(diameter => {
+                    const schedule = getShiftDiameterSchedule(diameter);
+                    return schedule.defaultMode === "single" ? `${diameter} Tek` : `${diameter} ayarlı`;
+                });
+            return parts.length ? parts.join(" · ") : "Hepsi çift";
+        }
+
+        function renderShiftScheduleEditor() {
+            const container = document.getElementById("shiftDays");
+            if (!container) return;
+            applyShiftCardCollapsed(isShiftCardCollapsed());
+            const summary = document.getElementById("shiftSummary");
+            if (summary) summary.textContent = getShiftSummaryText();
+            if (!SHIFT_DIAMETERS.includes(shiftEditorDiameter)) shiftEditorDiameter = SHIFT_DIAMETERS[0];
+            const schedule = getShiftDiameterSchedule(shiftEditorDiameter);
+
+            const tabs = document.getElementById("shiftDiameterTabs");
+            if (tabs) {
+                tabs.innerHTML = SHIFT_DIAMETERS.map(diameter => {
+                    const classes = ["shift-dia-tab"];
+                    if (diameter === shiftEditorDiameter) classes.push("is-active");
+                    if (!isShiftScheduleFullTime(diameter)) classes.push("is-custom");
+                    const own = getShiftDiameterSchedule(diameter);
+                    const title = isShiftScheduleFullTime(diameter)
+                        ? `${diameter}mm: her gün çift vardiya`
+                        : `${diameter}mm: varsayılan ${SHIFT_MODE_LABELS[own.defaultMode].toLocaleLowerCase("tr-TR")} vardiya${Object.keys(own.days).length ? `, ${Object.keys(own.days).length} gün ayrıca ayarlı` : ""}`;
+                    return `<button type="button" class="${classes.join(" ")}" title="${title}" onclick="selectShiftDiameter('${diameter}')">${diameter}</button>`;
+                }).join("");
+            }
+
+            const modeSelect = document.getElementById("shiftDefaultMode");
+            if (modeSelect) modeSelect.value = schedule.defaultMode;
+            const daysTitle = document.getElementById("shiftDaysTitle");
+            if (daysTitle) daysTitle.textContent = `${shiftEditorDiameter}mm günleri`;
+
+            const today = new Date();
+            const html = [];
+            for (let i = 0; i < SHIFT_SCHEDULE_VISIBLE_DAYS; i++) {
+                const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+                const key = getShiftDateKey(day);
+                const custom = Object.prototype.hasOwnProperty.call(schedule.days, key);
+                const mode = schedule.days[key] || schedule.defaultMode;
+                const label = i === 0
+                    ? "Bugün"
+                    : day.toLocaleDateString("tr-TR", { weekday: "short", day: "2-digit", month: "2-digit" });
+                const classes = ["shift-day", `is-${mode}`];
+                if (custom) classes.push("is-custom");
+                if (i === 0) classes.push("is-today");
+                const title = `${shiftEditorDiameter}mm, ${day.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}: ${SHIFT_MODE_LABELS[mode]} vardiya${custom ? "" : " (varsayılan)"}`;
+                html.push(`<button type="button" class="${classes.join(" ")}" title="${title}" onclick="cycleShiftDay('${key}')"><span>${label}</span><b>${SHIFT_MODE_LABELS[mode]}</b></button>`);
+            }
+            container.innerHTML = html.join("");
+        }
 
         // ==================== İŞ MANTIĞI: STOK VE ÜRETİM HESAPLAMALARI ====================
         function getStockBaseTime() {
@@ -5252,13 +5761,11 @@
         function getStockNeedRowsData(until) {
             const now = new Date();
             const baseTime = getStockBaseTime();
-            const elapsedHours = Math.max(0, (now - baseTime) / 3600000);
             return Object.keys(diameters).map(diameter => {
                 const usage = Math.max(0, diameters[diameter].daily_usage || 0);
                 const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
-                const currentStock = Math.max(0, rawStock - (usage * elapsedHours / 24));
-                const hours = Math.max(0, (until - now) / 3600000);
-                const consumed = usage * hours / 24;
+                const currentStock = Math.max(0, rawStock - getShiftConsumption(diameter, usage, baseTime, now));
+                const consumed = getShiftConsumption(diameter, usage, now, until);
                 const needed = Math.max(0, consumed - currentStock);
                 const kmCount = Math.ceil(needed / OUR_CASTING_AMOUNT);
                 const level = kmCount === 0 ? "is-good" : kmCount <= 1 ? "is-warning" : "is-danger";
@@ -5302,17 +5809,15 @@
             // sağladığı stok, talebi karşılamıyorsa kaç ek KM gerektiğini hesapla.
             // Mevcut gerçek stok: stok saatinden bu yana geçen tüketim düşülmüş
             const baseTime = getStockBaseTime();
-            const elapsedHours = Math.max(0, (now - baseTime) / 3600000);
-            const hoursUntil = Math.max(0, (until - now) / 3600000);
             let totalKm = 0;
             for (const diameter of Object.keys(diameters)) {
                 const usage = Math.max(0, diameters[diameter].daily_usage || 0);
                 const rawStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
-                const alreadyConsumed = usage * elapsedHours / 24;
+                const alreadyConsumed = getShiftConsumption(diameter, usage, baseTime, now);
                 const currentStock = Math.max(0, rawStock - alreadyConsumed);
                 const scheduledCount = kenanPlan.castings.filter(c => c.type === "own" && c.diameter === diameter && c.scheduledTime <= until).length;
                 const scheduledReplenishment = scheduledCount * OUR_CASTING_AMOUNT;
-                const stillNeeded = usage * hoursUntil / 24;
+                const stillNeeded = getShiftConsumption(diameter, usage, now, until);
                 const shortfall = Math.max(0, stillNeeded - (currentStock + scheduledReplenishment));
                 const extraNeeded = Math.ceil(shortfall / OUR_CASTING_AMOUNT);
                 totalKm += scheduledCount + extraNeeded;
@@ -10498,6 +11003,8 @@
             for (const diameter of Object.keys(diameters)) {
                 diameters[diameter].daily_usage = Math.max(0, readNumber(`usage${diameter}`, diameters[diameter].daily_usage));
             }
+            loadShiftScheduleFromInput();
+            renderShiftScheduleEditor();
         }
 
         function formatStockDays(days) {
@@ -11734,9 +12241,8 @@
         function getCurrentStockAmount(diameter, now = new Date()) {
             const usage = Math.max(0, diameters[diameter]?.daily_usage || 0);
             const baseTime = getStockBaseTime();
-            const elapsedHours = Math.max(0, (now - baseTime) / 3600000);
             const enteredStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
-            return Math.max(0, enteredStock - usage * elapsedHours / 24);
+            return Math.max(0, enteredStock - getShiftConsumption(diameter, usage, baseTime, now));
         }
 
         function getSlotStockPreviewRows(slotNumber) {
@@ -11761,8 +12267,7 @@
                 const usage = Math.max(0, diameters[diameter].daily_usage || 0);
                 const currentStock = getCurrentStockAmount(diameter, now);
                 const totalStock = currentStock + (kmAdds[diameter] || 0);
-                const days = usage > 0 ? totalStock / usage : Number.POSITIVE_INFINITY;
-                const emptyTime = Number.isFinite(days) ? new Date(now.getTime() + days * 24 * 3600000) : null;
+                const { days, emptyTime } = getStockEmptyInfo(diameter, totalStock, usage, now);
                 const emptyText = emptyTime
                     ? `${formatSlotStockDays(days)} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
                     : "Kullanım yok";
@@ -11855,10 +12360,9 @@
             return Object.keys(diameters).map(diameter => {
                 const usage = Math.max(0, diameters[diameter].daily_usage || 0);
                 const stock = getCurrentStockAmount(diameter, now);
-                const days = usage > 0 ? stock / usage : Number.POSITIVE_INFINITY;
-                const emptyTime = usage > 0
-                    ? new Date(now.getTime() + days * 24 * 3600000)
-                    : "Kullanım yok";
+                const info = getStockEmptyInfo(diameter, stock, usage, now);
+                const days = info.days;
+                const emptyTime = info.emptyTime || "Kullanım yok";
                 const label = emptyTime instanceof Date
                     ? `${formatSlotStockDays(days)} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
                     : emptyTime;
@@ -11873,16 +12377,75 @@
         const STOCK_DASHBOARD_STATE_KEY = "stockDashboardStateV1";
         let stockDashboardSavedState = null;
 
-        function loadStockDashboardState() {
+        // ── Bilgisayarlar arası ekran durumu ──────────────────────────────
+        // Stok panellerindeki seçimler (+ ek gün, simülasyon sayıları, slot
+        // seçimleri) ve kart açık/kapalı durumları ortak ayarlarla
+        // (STORAGE_KEY) birlikte buluta gider; başka bilgisayarda en son
+        // bırakıldığı gibi açılır.
+        function readSyncedSettingsField(field) {
             try {
-                stockDashboardSavedState = JSON.parse(localStorage.getItem(STOCK_DASHBOARD_STATE_KEY) || "null");
+                const settings = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+                return settings && typeof settings === "object" ? settings[field] : undefined;
             } catch (error) {
-                stockDashboardSavedState = null;
+                return undefined;
             }
+        }
+
+        // Değer değiştiyse ortak ayarlara yazar ve buluta gönderir.
+        function writeSyncedSettingsField(field, value) {
+            let settings = {};
+            try {
+                settings = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+            } catch (error) {
+                settings = {};
+            }
+            const before = settings[field] === undefined ? "null" : JSON.stringify(settings[field]);
+            if (before === JSON.stringify(value)) return false;
+            settings[field] = value;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+            } catch (error) {
+                console.warn("Ekran durumu kaydedilemedi", error);
+                return false;
+            }
+            scheduleSyncToNetwork();
+            return true;
+        }
+
+        function readSyncedUiState() {
+            const state = readSyncedSettingsField("uiState");
+            return state && typeof state === "object" ? state : {};
+        }
+
+        function writeSyncedUiState(patch) {
+            writeSyncedSettingsField("uiState", { ...readSyncedUiState(), ...patch });
+        }
+
+        const STOCK_DASHBOARD_SELECT_IDS = ["stockPreviewSlot", "stockSimSlot", "fasonStockKenanSlot", "fasonStockFasonSlot"];
+
+        function loadStockDashboardState() {
+            let state = readSyncedSettingsField("stockDashboardState");
+            if (!state || typeof state !== "object") {
+                // Eski sürüm: yalnızca bu bilgisayarda tutuluyordu.
+                try {
+                    state = JSON.parse(localStorage.getItem(STOCK_DASHBOARD_STATE_KEY) || "null");
+                } catch (error) {
+                    state = null;
+                }
+            }
+            stockDashboardSavedState = state && typeof state === "object" ? state : null;
+            Object.keys(stockExtraDays).forEach(key => { delete stockExtraDays[key]; });
+            Object.keys(stockSimCounts).forEach(key => { delete stockSimCounts[key]; });
             if (stockDashboardSavedState) {
                 Object.assign(stockExtraDays, stockDashboardSavedState.extraDays || {});
                 Object.assign(stockSimCounts, stockDashboardSavedState.simCounts || {});
             }
+            // Ekrandaki eski seçim kayıtlı seçimin önüne geçmesin (seçiciler
+            // boşken kayıtlı değer kullanılır).
+            STOCK_DASHBOARD_SELECT_IDS.forEach(id => {
+                const select = document.getElementById(id);
+                if (select) select.value = "";
+            });
         }
 
         function saveStockDashboardState() {
@@ -11908,6 +12471,10 @@
             } catch (error) {
                 console.warn("Stok panel durumu kaydedilemedi", error);
             }
+            // Müşteriler penceresi yalnızca gösterir; ana pencerenin kaydını ezmesin.
+            if (!document.body.classList.contains("customer-window-mode")) {
+                writeSyncedSettingsField("stockDashboardState", JSON.parse(JSON.stringify(stockDashboardSavedState)));
+            }
         }
 
         function changeStockExtra(diameter, delta) {
@@ -11932,14 +12499,11 @@
             const container = document.getElementById("stockSimRows");
             if (!select || !container) return;
             const slotNumber = select.value ? parseInt(select.value, 10) : null;
-            const baseTime = getStockBaseTime();
             const now = new Date();
-            const hoursElapsed = Math.max(0, (now - baseTime) / 3600000);
             const rows = Object.keys(diameters).map(diameter => {
                 const usage = Math.max(0, diameters[diameter].daily_usage || 0);
                 const manualAdds = (stockSimCounts[diameter] || 0) * OUR_CASTING_AMOUNT;
-                const baseStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
-                const currentStock = Math.max(0, baseStock - usage * hoursElapsed / 24);
+                const currentStock = getCurrentStockAmount(diameter, now);
                 let kmAdds = 0;
                 if (slotNumber) {
                     getKenanPlanContext().castings.forEach(c => {
@@ -11949,8 +12513,7 @@
                     });
                 }
                 const totalStock = currentStock + manualAdds + kmAdds;
-                const days = usage > 0 ? totalStock / usage : Number.POSITIVE_INFINITY;
-                const emptyTime = Number.isFinite(days) ? new Date(now.getTime() + days * 24 * 3600000) : null;
+                const { days, emptyTime } = getStockEmptyInfo(diameter, totalStock, usage, now);
                 const label = emptyTime
                     ? `${formatSlotStockDays(days)} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
                     : "Kullanım yok";
@@ -11983,15 +12546,12 @@
                     });
                 }
                 const now = new Date();
-                const hoursElapsed = Math.max(0, (now - baseTime) / 3600000);
                 Object.keys(diameters).forEach(diameter => {
                     const usage = Math.max(0, diameters[diameter].daily_usage || 0);
-                    const baseStock = Math.max(0, stocks[diameter] || 0) + getStockExtraAmount(diameter);
-                    const currentStock = Math.max(0, baseStock - usage * hoursElapsed / 24);
+                    const currentStock = getCurrentStockAmount(diameter, now);
                     const added = (stockSimCounts[diameter] || 0) * OUR_CASTING_AMOUNT;
                     const projectedStock = currentStock + added + (slotKmAdds[diameter] || 0);
-                    const days = usage > 0 ? projectedStock / usage : Number.POSITIVE_INFINITY;
-                    const emptyTime = Number.isFinite(days) ? new Date(now.getTime() + days * 24 * 3600000) : null;
+                    const { days, emptyTime } = getStockEmptyInfo(diameter, projectedStock, usage, now);
                     const emptyText = emptyTime
                         ? `${formatStockDays(days)} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
                         : "Kullanım yok";
@@ -12060,8 +12620,7 @@
                 const kenanKm = countKm(kenanCastings, kenanSlot, diameter);
                 const fasonKm = countKm(fasonCastings, fasonSlot, diameter);
                 const totalStock = getCurrentStockAmount(diameter, now) + (kenanKm + fasonKm) * OUR_CASTING_AMOUNT;
-                const days = usage > 0 ? totalStock / usage : Number.POSITIVE_INFINITY;
-                const emptyTime = Number.isFinite(days) ? new Date(now.getTime() + days * 24 * 3600000) : null;
+                const { days, emptyTime } = getStockEmptyInfo(diameter, totalStock, usage, now);
                 const emptyText = emptyTime
                     ? `${formatSlotStockDays(days)} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
                     : "Kullanım yok";
@@ -14096,8 +14655,7 @@
                 const usage = Math.max(0, diameters[diameter].daily_usage || 0);
                 const extra = (parseInt(extraCounts[diameter], 10) || 0) * OUR_CASTING_AMOUNT;
                 const stock = getCurrentStockAmount(diameter, now) + (kmAdds[diameter] || 0) + extra;
-                const days = usage > 0 ? stock / usage : Number.POSITIVE_INFINITY;
-                const emptyTime = Number.isFinite(days) ? new Date(now.getTime() + days * 24 * 3600000) : null;
+                const { days, emptyTime } = getStockEmptyInfo(diameter, stock, usage, now);
                 const stockText = `${stock.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ton`;
                 const finishText = emptyTime
                     ? `${days.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} gün ${emptyTime.toLocaleString("tr-TR", { weekday: "long", hour: "2-digit", minute: "2-digit" })}`
@@ -14804,6 +15362,7 @@
 
         function reloadAllFromStorage() {
             loadPlannerSettings();
+            loadStockDashboardState();
             loadClosedOvens();
             loadPlannedDowntime();
             updatePlannedDowntimeButton();

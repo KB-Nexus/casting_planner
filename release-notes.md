@@ -1,2 +1,3 @@
-- Üretim planındaki "Excel görünümü" kaldırıldı; plan tablosu herkeste klasik görünümle açılır.
-- Not: Excel görünümünde ayarlanan sütun genişlikleri kullanılmaz; gerekirse sütun sınırları sürüklenerek yeniden ayarlanabilir.
+- Yeni "Vardiya Ayarı" kartı (Günlük Kullanım'ın altında, başlığa tıklayınca açılır): her çap için ayrı ayrı çift vardiya, tek vardiya (gece çalışma yok) veya çalışma yok seçilebilir. Stok bitiş süreleri, stok ihtiyacı ve üretim tahmini bu takvime göre hesaplanır.
+- Stok panellerindeki seçimler (+ ek gün, simülasyon sayıları, slot seçimleri) ve Vardiya Ayarı kartının açık/kapalı durumu artık buluta kaydedilir; başka bilgisayardan açınca en son bırakıldığı gibi gelir.
+- Not: Telefon uygulamasındaki stok ekranı vardiya takvimini henüz dikkate almaz.
