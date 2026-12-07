@@ -1,3 +1,3 @@
-- Yeni "Vardiya Ayarı" kartı (Günlük Kullanım'ın altında, başlığa tıklayınca açılır): her çap için ayrı ayrı çift vardiya, tek vardiya (gece çalışma yok) veya çalışma yok seçilebilir. Stok bitiş süreleri, stok ihtiyacı ve üretim tahmini bu takvime göre hesaplanır.
-- Stok panellerindeki seçimler (+ ek gün, simülasyon sayıları, slot seçimleri) ve Vardiya Ayarı kartının açık/kapalı durumu artık buluta kaydedilir; başka bilgisayardan açınca en son bırakıldığı gibi gelir.
-- Not: Telefon uygulamasındaki stok ekranı vardiya takvimini henüz dikkate almaz.
+- "Seçili Slota Kadar Stok" paneli artık "Stok Planı", "Stok Simülasyonu" paneli "Stok+" adını aldı. İkisinde de slot seçicinin yanında −/+ (bir slot geri/ileri) ve MAX (en son slot) düğmeleri var.
+- Plan Çıktısı, Planı Kopyala ve PDF: Açıklama sütunu seçili olsa bile, gösterilen satırların hiçbirinde açıklama yoksa tabloda yer almaz.
+- Vardiya Ayarı: geçmiş günlerin ayarı artık "ayarlı" olarak gösterilmez; bugün ve sonrası varsayılandaysa özet "Hepsi çift" yazar.

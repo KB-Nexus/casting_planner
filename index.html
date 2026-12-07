@@ -1625,6 +1625,49 @@
             color: #f87171;
         }
 
+        .stock-base-time.slot-step-row {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+        }
+
+        .slot-step-controls {
+            align-items: center;
+            display: inline-flex;
+            gap: 4px;
+        }
+
+        .stock-base-time .stock-sim-counter {
+            height: 28px;
+        }
+
+        .stock-base-time .stock-sim-counter button {
+            height: 28px;
+            padding: 0 8px;
+        }
+
+        .slot-max-btn {
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            color: #9ca3af;
+            cursor: pointer;
+            font-size: 8px;
+            font-weight: 900;
+            height: 28px;
+            letter-spacing: -0.2px;
+            line-height: 1;
+            margin: 0;
+            min-height: 0;
+            padding: 0;
+            box-shadow: none;
+            text-transform: none;
+            width: 26px;
+        }
+
+        .slot-max-btn:hover {
+            background: #374151;
+            color: #f9fafb;
+        }
+
         .stock-sim-counter {
             align-items: center;
             background: #1f2937;
@@ -2716,6 +2759,7 @@
         body.viewer-mode #fasonStockKenanSlot,
         body.viewer-mode #fasonStockFasonSlot,
         body.viewer-mode .stock-sim-counter button,
+        body.viewer-mode .slot-step-btn,
         body.viewer-mode #forecastUntil,
         body.viewer-mode #stockNeedUntil,
         body.viewer-mode #castingForecast .date-step-btn,
@@ -4903,24 +4947,38 @@
             </div>
 
             <div class="stock-dashboard left-slot-stock" id="slotStockDashboard">
-                <div class="stock-dashboard-title">SEÇİLİ SLOTA KADAR STOK</div>
-                <div class="stock-base-time">
+                <div class="stock-dashboard-title">STOK PLANI</div>
+                <div class="stock-base-time slot-step-row">
                     <label for="stockPreviewSlot">Kaçıncı slota kadar</label>
                     <select id="stockPreviewSlot" onchange="updateSlotStockPreview(); saveStockDashboardState();">
                         <option>Planı oluştur</option>
                     </select>
+                    <div class="slot-step-controls">
+                        <div class="stock-sim-counter" aria-label="Slot ileri/geri">
+                            <button type="button" class="slot-step-btn" title="Önceki slot" onclick="stepStockSlotSelect('stockPreviewSlot', -1)">−</button>
+                            <button type="button" class="slot-step-btn" title="Sonraki slot" onclick="stepStockSlotSelect('stockPreviewSlot', 1)">+</button>
+                        </div>
+                        <button type="button" class="slot-step-btn slot-max-btn" title="Seçilebilen en son slot" onclick="stepStockSlotSelect('stockPreviewSlot', 'max')">MAX</button>
+                    </div>
                 </div>
                 <div id="slotStockPreviewRows"></div>
                 <button type="button" class="stock-copy-button" title="Slot sonu stoku kopyala" onclick="copySlotStockDashboard()"></button>
             </div>
 
             <div class="stock-dashboard left-slot-stock" id="stockSimDashboard">
-                <div class="stock-dashboard-title">STOK SİMÜLASYONU</div>
-                <div class="stock-base-time">
-                    <label for="stockSimSlot">Slota kadar KM dahil</label>
+                <div class="stock-dashboard-title">STOK+</div>
+                <div class="stock-base-time slot-step-row">
+                    <label for="stockSimSlot">Kaçıncı slota kadar</label>
                     <select id="stockSimSlot" onchange="renderStockSimDashboard(); saveStockDashboardState();">
                         <option value="">Dahil etme</option>
                     </select>
+                    <div class="slot-step-controls">
+                        <div class="stock-sim-counter" aria-label="Slot ileri/geri">
+                            <button type="button" class="slot-step-btn" title="Önceki slot" onclick="stepStockSlotSelect('stockSimSlot', -1)">−</button>
+                            <button type="button" class="slot-step-btn" title="Sonraki slot" onclick="stepStockSlotSelect('stockSimSlot', 1)">+</button>
+                        </div>
+                        <button type="button" class="slot-step-btn slot-max-btn" title="Seçilebilen en son slot" onclick="stepStockSlotSelect('stockSimSlot', 'max')">MAX</button>
+                    </div>
                 </div>
                 <div id="stockSimRows"></div>
                 <button type="button" class="stock-copy-button" title="Simülasyonu kopyala" onclick="copyStockSimDashboard()"></button>
@@ -5511,6 +5569,26 @@
                 && Object.values(schedule.days).every(mode => mode === "double");
         }
 
+        // Görünüm için: bugün ve sonrasındaki özel gün seçimleri. Dünün kaydı
+        // (gecesi bu sabaha sarktığı için) hesapta tutulur ama artık "ayarlı"
+        // sayılmaz.
+        function getShiftUpcomingDays(diameter) {
+            const schedule = getShiftDiameterSchedule(diameter);
+            const todayKey = getShiftDateKey(new Date());
+            const result = {};
+            Object.keys(schedule.days).forEach(key => {
+                if (key >= todayKey) result[key] = schedule.days[key];
+            });
+            return result;
+        }
+
+        // Görünüm için: bugünden itibaren her gün çift vardiya mı?
+        function isShiftScheduleDefaultFromToday(diameter) {
+            const schedule = getShiftDiameterSchedule(diameter);
+            return schedule.defaultMode === "double"
+                && Object.values(getShiftUpcomingDays(diameter)).every(mode => mode === "double");
+        }
+
         // fromMs'i kapsayan günden başlayarak çapın çalışılan aralıklarını
         // zaman sırasıyla callback(başlangıçMs, bitişMs)'e verir; callback
         // true dönerse durur.
@@ -5682,7 +5760,7 @@
         // Kapalıyken başlıkta görünen kısa özet: çift olmayan çaplar.
         function getShiftSummaryText() {
             const parts = SHIFT_DIAMETERS
-                .filter(diameter => !isShiftScheduleFullTime(diameter))
+                .filter(diameter => !isShiftScheduleDefaultFromToday(diameter))
                 .map(diameter => {
                     const schedule = getShiftDiameterSchedule(diameter);
                     return schedule.defaultMode === "single" ? `${diameter} Tek` : `${diameter} ayarlı`;
@@ -5704,11 +5782,13 @@
                 tabs.innerHTML = SHIFT_DIAMETERS.map(diameter => {
                     const classes = ["shift-dia-tab"];
                     if (diameter === shiftEditorDiameter) classes.push("is-active");
-                    if (!isShiftScheduleFullTime(diameter)) classes.push("is-custom");
+                    const isDefault = isShiftScheduleDefaultFromToday(diameter);
+                    if (!isDefault) classes.push("is-custom");
                     const own = getShiftDiameterSchedule(diameter);
-                    const title = isShiftScheduleFullTime(diameter)
+                    const upcomingCount = Object.keys(getShiftUpcomingDays(diameter)).length;
+                    const title = isDefault
                         ? `${diameter}mm: her gün çift vardiya`
-                        : `${diameter}mm: varsayılan ${SHIFT_MODE_LABELS[own.defaultMode].toLocaleLowerCase("tr-TR")} vardiya${Object.keys(own.days).length ? `, ${Object.keys(own.days).length} gün ayrıca ayarlı` : ""}`;
+                        : `${diameter}mm: varsayılan ${SHIFT_MODE_LABELS[own.defaultMode].toLocaleLowerCase("tr-TR")} vardiya${upcomingCount ? `, ${upcomingCount} gün ayrıca ayarlı` : ""}`;
                     return `<button type="button" class="${classes.join(" ")}" title="${title}" onclick="selectShiftDiameter('${diameter}')">${diameter}</button>`;
                 }).join("");
             }
@@ -12192,6 +12272,22 @@
             return true;
         }
 
+        // Stok Planı / Stok+ slot seçicilerini −/+ ile bir adım kaydırır;
+        // "max" verilirse seçilebilen en son slota atlar.
+        function stepStockSlotSelect(selectId, step) {
+            const select = document.getElementById(selectId);
+            if (!select || select.options.length === 0) return;
+            const hasSlots = Array.from(select.options).some(o => /^\d+$/.test(o.value));
+            if (!hasSlots) return;
+            const lastIndex = select.options.length - 1;
+            const nextIndex = step === "max"
+                ? lastIndex
+                : Math.min(lastIndex, Math.max(0, select.selectedIndex + step));
+            if (nextIndex === select.selectedIndex) return;
+            select.selectedIndex = nextIndex;
+            select.dispatchEvent(new Event("change"));
+        }
+
         function updateStockPreviewSlotCombo() {
             const select = document.getElementById("stockPreviewSlot");
             const simSelect = document.getElementById("stockSimSlot");
@@ -13086,9 +13182,16 @@
 
         // Görünümün seçili sütunlarını ve hücre değerlerini çözer. Bağımsız
         // fonksiyondur; kaynağı Plan Çıktısı penceresine de gömülür.
-        function resolvePlanTable(data, layout) {
+        // Açıklama sütunu seçili olsa bile, o an listelenen ilk rowLimit
+        // satırın hiçbirinde açıklama yoksa seçili değilmiş gibi çıkarılır.
+        function resolvePlanTable(data, layout, rowLimit) {
             var selected = data.columnDefs.filter(function (column) { return layout.columns.indexOf(column.key) >= 0; });
             if (!selected.length) selected = data.columnDefs.slice();
+            var listedRows = rowLimit > 0 ? data.rows.slice(0, rowLimit) : data.rows;
+            var anyNote = listedRows.some(function (row) { return String(row.values.note || "").trim() !== ""; });
+            if (!anyNote && selected.length > 1) {
+                selected = selected.filter(function (column) { return column.key !== "note"; });
+            }
             var byCode = layout.customerMode === "code";
             return {
                 columns: selected,
@@ -13115,7 +13218,8 @@
                     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c];
                 });
             };
-            var table = resolvePlanTable(data, settings);
+            var count = settings && settings.slotCount > 0 ? Math.min(settings.slotCount, data.rows.length) : data.rows.length;
+            var table = resolvePlanTable(data, settings, count);
             var columns = table.columns;
             var cls = function (column) {
                 if (column.key === "analysis") return "col-analiz col-left";
@@ -13123,7 +13227,6 @@
                 return column.left ? "col-left" : "";
             };
             var attr = function (column) { var c = cls(column); return c ? ' class="' + c + '"' : ""; };
-            var count = settings && settings.slotCount > 0 ? Math.min(settings.slotCount, data.rows.length) : data.rows.length;
             var percents = settings && Array.isArray(settings.colPercents) && settings.colPercents.length === table.headers.length &&
                 settings.colSignature === table.signature ? settings.colPercents : null;
             var colgroup = "";
@@ -13601,7 +13704,10 @@
                         // Sütun genişlikleri: önizlemede başlık imzasına göre, kopya
                         // görünümlerinde o biçimin ayarlarında saklanır.
                         function activeTable() {
-                            return isPreview() ? previewTable : resolvePlanTable(DATA.report, getCopyView().settings);
+                            if (isPreview()) return previewTable;
+                            const copySettings = getCopyView().settings;
+                            const copyCount = copySettings.slotCount > 0 ? Math.min(copySettings.slotCount, DATA.report.rows.length) : DATA.report.rows.length;
+                            return resolvePlanTable(DATA.report, copySettings, copyCount);
                         }
                         function getActiveWidths() {
                             if (isPreview()) return colWidths;
@@ -13622,9 +13728,9 @@
 
                         // ── Önizleme ayarları (Plan Çıktısı) ───────────────────
                         let previewLayout = DATA.previewLayout;
-                        let previewTable = resolvePlanTable(DATA.report, previewLayout);
                         const savedSlotCount = parseInt(localStorage.getItem('planOutputSlotCount'), 10);
                         let slotCount = (savedSlotCount > 0 && savedSlotCount <= DATA.totalSlots) ? savedSlotCount : DATA.initialSlotCount;
+                        let previewTable = resolvePlanTable(DATA.report, previewLayout, slotCount);
                         let previewBold = localStorage.getItem('planOutputBoldMode') === '1';
                         let colorTheme = parseInt(localStorage.getItem('planOutputQualityColorTheme') || '0', 10) % DATA.allPalettesCss.length;
 
@@ -13746,6 +13852,12 @@
                         }
 
                         function renderSheets() {
+                            // Gösterilen slot sayısı değişince Açıklama sütunu çıkabilir/girebilir.
+                            const nextTable = resolvePlanTable(DATA.report, previewLayout, slotCount);
+                            if (nextTable.signature !== previewTable.signature) {
+                                previewTable = nextTable;
+                                colWidths = loadColWidths();
+                            }
                             const columns = previewTable.columns;
                             const theadHtml = '<thead><tr>' + previewTable.headers.map(function (header, i) {
                                 const cls = columnClass(columns[i]);
@@ -13932,7 +14044,7 @@
                         function applyLayoutChange() {
                             if (isPreview()) {
                                 store(DATA.previewLayoutKey, JSON.stringify({ columns: previewLayout.columns, customerMode: previewLayout.customerMode }));
-                                previewTable = resolvePlanTable(DATA.report, previewLayout);
+                                previewTable = resolvePlanTable(DATA.report, previewLayout, slotCount);
                                 colWidths = loadColWidths();
                             } else {
                                 saveCopySettings(getCopyView());
@@ -14611,8 +14723,8 @@
         // seçilir ve plan moduna göre ayrı kaydedilir.
         const PDF_REPORT_SECTIONS = [
             { key: "stock", label: "Güncel Stok" },
-            { key: "slotStock", label: "Seçili Slota Kadar Stok" },
-            { key: "stockSim", label: "Stok Simülasyonu" },
+            { key: "slotStock", label: "Stok Planı" },
+            { key: "stockSim", label: "Stok+" },
             { key: "forecast", label: "Üretim Tahmini" },
             { key: "stockNeed", label: "Stok Tamamlama İhtiyacı" }
         ];
@@ -14688,8 +14800,8 @@
 
             const previewSlot = getSelectedSlotValue("stockPreviewSlot");
             const slotStockSectionHtml = previewSlot
-                ? getPdfStockTableHtml("SEÇİLİ SLOTA KADAR STOK", `Slot ${previewSlot} sonuna kadar KM dahil`, getPdfStockRowsHtml(previewSlot))
-                : `<h2>SEÇİLİ SLOTA KADAR STOK</h2><p class="report-empty">Ana ekranda slot seçilmemiş.</p>`;
+                ? getPdfStockTableHtml("STOK PLANI", `Slot ${previewSlot} sonuna kadar KM dahil`, getPdfStockRowsHtml(previewSlot))
+                : `<h2>STOK PLANI</h2><p class="report-empty">Ana ekranda slot seçilmemiş.</p>`;
 
             const simSlot = getSelectedSlotValue("stockSimSlot");
             const simExtras = Object.keys(diameters)
@@ -14699,7 +14811,7 @@
                 simSlot ? `Slot ${simSlot} sonuna kadar KM dahil` : "Plandaki KM'ler dahil değil",
                 simExtras.length ? `ek döküm: ${simExtras.join(", ")}` : ""
             ].filter(Boolean).join(" · ");
-            const stockSimSectionHtml = getPdfStockTableHtml("STOK SİMÜLASYONU", simLabel, getPdfStockRowsHtml(simSlot, stockSimCounts));
+            const stockSimSectionHtml = getPdfStockTableHtml("STOK+", simLabel, getPdfStockRowsHtml(simSlot, stockSimCounts));
 
             const forecastUntilInput = document.getElementById("forecastUntil");
             const forecastUntil = (forecastUntilInput && forecastUntilInput.value)
@@ -14892,7 +15004,7 @@
 
                         // Seçili sütunlara göre başlık ve satır HTML'leri.
                         function buildPlan() {
-                            var table = resolvePlanTable(DATA.report, layout);
+                            var table = resolvePlanTable(DATA.report, layout, slotCount);
                             var attr = function (column) {
                                 var cls = column.key === "analysis" ? "col-analiz col-left"
                                     : column.key === "note" ? "col-aciklama col-left"
@@ -14914,6 +15026,7 @@
                         function changeSlotCount(delta) {
                             slotCount = Math.max(1, Math.min(DATA.totalSlots, slotCount + delta));
                             localStorage.setItem("pdfReportSlotCount", slotCount);
+                            buildPlan();
                             layoutPages();
                         }
 
@@ -15600,7 +15713,7 @@
         const VIEWER_ALLOWED_SELECTOR = ".viewer-allowed, .customer-tab, .customer-drawer-close, .customer-drawer-control, " +
             "#stockPreviewSlot, #stockPreviewSlot *, #stockSimSlot, #stockSimSlot *, " +
             "#fasonStockKenanSlot, #fasonStockKenanSlot *, #fasonStockFasonSlot, #fasonStockFasonSlot *, " +
-            ".stock-sim-counter, .stock-sim-counter *, #forecastUntil, #stockNeedUntil, " +
+            ".stock-sim-counter, .stock-sim-counter *, .slot-step-btn, #forecastUntil, #stockNeedUntil, " +
             "#castingForecast .date-step-btn, #stockNeedDashboard .date-step-btn, " +
             "#loginUsername, #loginPassword, #loginRemember";
         function isViewerBlockedTarget(el) {

@@ -1232,8 +1232,8 @@ button{cursor:pointer}
     var slotOptions = '<option value="">Dahil etme</option>' + stockState.planRows.map(function (row) {
       return '<option value="' + row.slot + '"' + (String(row.slot) === String(stockState.simSlot) ? " selected" : "") + '>Slot ' + row.slot + (row.lot ? ' · Lot ' + esc(row.lot) : '') + '</option>';
     }).join("");
-    html += '<section class="stock-dark"><div class="stock-dark-title">STOK SİMÜLASYONU</div>'
-      + '<label class="sim-select"><span>Slota kadar KM dahil</span><select id="stockSimSlot">' + slotOptions + '</select></label>'
+    html += '<section class="stock-dark"><div class="stock-dark-title">STOK+</div>'
+      + '<label class="sim-select"><span>Kaçıncı slota kadar</span><select id="stockSimSlot">' + slotOptions + '</select></label>'
       + '<div id="stockSimRows"></div>'
       + '<button type="button" class="copy-icon-btn share-btn" id="shareStockSim" aria-label="Stok simülasyonunu paylaş" title="Paylaş"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>'
       + '<button type="button" class="copy-icon-btn" id="copyStockSim" aria-label="Stok simülasyonunu görsel olarak kopyala" title="Simülasyonu kopyala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></section>';
