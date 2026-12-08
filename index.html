@@ -10201,7 +10201,23 @@
                 return "";
             }
 
-            return `<input class="plan-inline-input" type="text" list="qualityPortfolioOptions" value="${escapeHtml(upperText(order.quality || ""))}" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" onchange="updateAssignedOrderField('${order.id}', 'quality', this.value)">`;
+            // Ok tuşuyla açılan liste yalnızca bu satırın müşterisine kayıtlı
+            // kaliteleri gösterir; müşterinin kalitesi yoksa tüm portföy.
+            const customerQualities = [];
+            if (order.customer) {
+                getCustomerEntries(order.customer).forEach(entry => {
+                    const quality = upperText(entry.quality || "").trim();
+                    if (quality && !customerQualities.includes(quality)) customerQualities.push(quality);
+                });
+            }
+            customerQualities.sort((a, b) => a.localeCompare(b, "tr"));
+            let listId = "qualityPortfolioOptions";
+            let ownListHtml = "";
+            if (customerQualities.length) {
+                listId = `planQualityOptions-${String(order.id).replace(/[^\w-]/g, "_")}`;
+                ownListHtml = `<datalist id="${listId}">${customerQualities.map(quality => `<option value="${escapeHtml(quality)}"></option>`).join("")}</datalist>`;
+            }
+            return `<input class="plan-inline-input" type="text" list="${listId}" value="${escapeHtml(upperText(order.quality || ""))}" oninput="this.value = this.value.toLocaleUpperCase('tr-TR')" onchange="updateAssignedOrderField('${order.id}', 'quality', this.value)">${ownListHtml}`;
         }
 
         function buildManualSlotCustomerEditor(casting) {
