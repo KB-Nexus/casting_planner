@@ -1,3 +1,3 @@
-- "Seçili Slota Kadar Stok" paneli artık "Stok Planı", "Stok Simülasyonu" paneli "Stok+" adını aldı. İkisinde de slot seçicinin yanında −/+ (bir slot geri/ileri) ve MAX (en son slot) düğmeleri var.
-- Plan Çıktısı, Planı Kopyala ve PDF: Açıklama sütunu seçili olsa bile, gösterilen satırların hiçbirinde açıklama yoksa tabloda yer almaz.
-- Vardiya Ayarı: geçmiş günlerin ayarı artık "ayarlı" olarak gösterilmez; bugün ve sonrası varsayılandaysa özet "Hepsi çift" yazar.
+- Üretim planı: slot numarasına sağ tıklayıp "Sil" ile satır silinebilir; alttaki satırlar yukarı kayar (Ctrl+Z ile geri alınır).
+- Ctrl basılıyken "Seç" düğmesine basıp aşağı/yukarı sürükleyerek birden çok slot seçilebilir. Seçili satırlar "Seç"ten tutulup sürüklenerek topluca taşınır, sağ tık "Sil" ile topluca silinir. Esc seçimi kaldırır.
+- Üretim planında Kalite kutusunun listesi yalnızca o satırdaki müşteriye kayıtlı kaliteleri gösterir.

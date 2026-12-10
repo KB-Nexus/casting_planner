@@ -4701,6 +4701,10 @@
     }
     .plan-row-menu button:hover, .plan-row-menu button:focus { background: #e8f1f6 !important; color: #0d4f73 !important; outline: none; }
     .plan-row-menu button small { color: #8a9aa6; font-size: 11px; font-weight: 600; margin-left: auto; }
+    .plan-row-menu button.danger { color: #b42318 !important; }
+    .plan-row-menu button.danger:hover, .plan-row-menu button.danger:focus { background: #fdecea !important; color: #912018 !important; }
+    body.plan-range-selecting, body.plan-range-selecting * { user-select: none !important; cursor: ns-resize !important; }
+    tr.multi-selected-row td { box-shadow: inset 0 0 0 2px rgba(59,130,246,0.55) !important; background-color: rgba(59,130,246,0.07) !important; }
 
     /* Takvim: Kenan Metal logosunun lacivert/siyah tonlarıyla */
     .pd-cal { border: 0; border-radius: 16px; box-shadow: 0 24px 56px rgba(6, 30, 44, 0.32), 0 0 0 1px rgba(13, 79, 115, 0.12); width: 304px; }
@@ -5446,6 +5450,9 @@
         let addingDefaultAnalysis = false;
         let selectedCustomerDetailTab = "defaults";
         let selectedPlanCopySlot = null;
+        // Ctrl basılıyken "Seç" düğmesinden sürüklenerek seçilen slotlar.
+        let selectedPlanSlots = [];
+        let planRowDragMulti = false;
         let copiedPlanRowData = null;
         let planRowDragSourceSlot = null;
         let planRowDragTargetSlot = null;
@@ -6244,7 +6251,9 @@
             "kick:session": "Oturum Kapatıldı",
             "update:ovenClosure": "Planlı Ocak Kapatma",
             "update:plannedDowntime": "Planlı Duruş",
-            "update:planInsertRow": "Plana Satır Eklendi"
+            "update:planInsertRow": "Plana Satır Eklendi",
+            "update:planMoveRows": "Plan Satırları Taşındı",
+            "delete:planRow": "Plan Satırı Silindi"
         };
 
         function getAuditActionLabel(action) {
@@ -10270,10 +10279,15 @@
             // kaybedip geri alıyor ve düğme titriyordu. Kullanım bilgisi
             // seçince çıkan mesajda veriliyor.
             const label = isCopyableRow ? "Satırı seç" : "Bu satır kopyalanamaz";
-            return `<button type="button" class="row-copy-button${activeClass}" tabindex="-1" aria-label="${label}"${disabled} draggable="true" onclick="selectPlanCopySlot(${casting.slotNumber})" ondragstart="handlePlanRowDragStart(event, ${casting.slotNumber})" ondragend="handlePlanRowDragEnd()">Seç</button>`;
+            return `<button type="button" class="row-copy-button${activeClass}" tabindex="-1" aria-label="${label}"${disabled} draggable="true" onclick="selectPlanCopySlot(${casting.slotNumber}, event)" ondragstart="handlePlanRowDragStart(event, ${casting.slotNumber})" ondragend="handlePlanRowDragEnd()">Seç</button>`;
         }
 
-        function selectPlanCopySlot(slotNumber) {
+        function selectPlanCopySlot(slotNumber, event) {
+            // Ctrl ile tıklama/sürükleme toplu seçimdir (bkz. startPlanRangeSelect).
+            if (event && (event.ctrlKey || event.metaKey)) return;
+            if (selectedPlanSlots.length) {
+                selectedPlanSlots = [];
+            }
             const casting = castings.find(item => item.slotNumber === slotNumber);
             if (!casting || !["customer", "own"].includes(casting.type)) {
                 showAlert("Bu satır kopyalanamaz.", "error");
@@ -10288,14 +10302,156 @@
         function updatePlanCopySelectionState() {
             document.querySelectorAll("#planTable tr").forEach(row => {
                 const slotNumber = parseInt(row.dataset.slotNumber || "", 10);
+                row.classList.toggle("multi-selected-row", Number.isInteger(slotNumber) && selectedPlanSlots.includes(slotNumber));
                 row.classList.toggle("copy-target-row", Number.isInteger(slotNumber) && slotNumber === selectedPlanCopySlot);
                 row.classList.toggle("copy-source-row", Boolean(copiedPlanRowData && Number.isInteger(slotNumber) && slotNumber === copiedPlanRowData.sourceSlot));
             });
             document.querySelectorAll(".row-copy-button").forEach(button => {
                 const row = button.closest("tr");
                 const slotNumber = row ? parseInt(row.dataset.slotNumber || "", 10) : null;
-                button.classList.toggle("active", Number.isInteger(slotNumber) && slotNumber === selectedPlanCopySlot);
+                button.classList.toggle("active", Number.isInteger(slotNumber) &&
+                    (slotNumber === selectedPlanCopySlot || selectedPlanSlots.includes(slotNumber)));
             });
+        }
+
+        // ── Toplu seçim: Ctrl basılıyken "Seç"e basıp aşağı/yukarı sürükle ──
+        function getPlanSlotAtPoint(clientX, clientY) {
+            const el = document.elementFromPoint(clientX, clientY);
+            const row = el && el.closest ? el.closest("#planTable tr[data-slot-number]") : null;
+            const slot = row ? parseInt(row.dataset.slotNumber || "", 10) : NaN;
+            return Number.isInteger(slot) ? slot : null;
+        }
+
+        function setPlanSlotRange(fromSlot, toSlot) {
+            const lo = Math.min(fromSlot, toSlot);
+            const hi = Math.max(fromSlot, toSlot);
+            const visible = getVisibleManualCastings().map(c => c.slotNumber);
+            selectedPlanSlots = visible.filter(slot => slot >= lo && slot <= hi);
+            updatePlanCopySelectionState();
+        }
+
+        function startPlanRangeSelect(event, anchorSlot) {
+            event.preventDefault(); // tarayıcının kendi sürüklemesini başlatma
+            event.stopPropagation();
+            closePlanRowMenu();
+            selectedPlanCopySlot = null;
+            const previous = selectedPlanSlots.slice();
+            let moved = false;
+            let lastSlot = anchorSlot;
+            document.body.classList.add("plan-range-selecting");
+            setPlanSlotRange(anchorSlot, anchorSlot);
+            const onMove = moveEvent => {
+                autoScrollPlanRowDrag(moveEvent.clientY);
+                const slot = getPlanSlotAtPoint(moveEvent.clientX, moveEvent.clientY);
+                if (slot === null || slot === lastSlot) return;
+                moved = true;
+                lastSlot = slot;
+                setPlanSlotRange(anchorSlot, slot);
+            };
+            const onUp = () => {
+                document.removeEventListener("mousemove", onMove);
+                document.removeEventListener("mouseup", onUp);
+                document.body.classList.remove("plan-range-selecting");
+                if (!moved) {
+                    // Sürüklemeden Ctrl+tık: o satırı seçime ekle/çıkar.
+                    selectedPlanSlots = previous.includes(anchorSlot)
+                        ? previous.filter(slot => slot !== anchorSlot)
+                        : previous.concat(anchorSlot).sort((a, b) => a - b);
+                    updatePlanCopySelectionState();
+                }
+                if (selectedPlanSlots.length > 1) {
+                    showAlert(`${selectedPlanSlots.length} slot seçildi (Slot ${selectedPlanSlots[0]}–${selectedPlanSlots[selectedPlanSlots.length - 1]}). "Seç"ten tutup sürükleyerek topluca taşıyabilir, sağ tıkla silebilirsiniz.`, "success");
+                }
+            };
+            document.addEventListener("mousemove", onMove);
+            document.addEventListener("mouseup", onUp);
+        }
+
+        function clearPlanMultiSelection() {
+            if (!selectedPlanSlots.length) return;
+            selectedPlanSlots = [];
+            updatePlanCopySelectionState();
+        }
+
+        // Görünen slotları newOrder'daki sıraya göre yeniden numaralar
+        // (newOrder: eski slot numaraları, yeni sırada). Siparişler ve KM
+        // tercihleri olduğu gibi taşınır; removed içindekiler silinir.
+        // tailShift: görünen alanın altındaki slotlara eklenecek fark.
+        function remapPlanSlots(newOrder, removed, tailShift, lastVisibleSlot) {
+            const mapping = new Map();
+            newOrder.forEach((oldSlot, index) => mapping.set(oldSlot, index + 1));
+            const mapSlot = slot => {
+                if (mapping.has(slot)) return mapping.get(slot);
+                if (slot > lastVisibleSlot) return slot + tailShift;
+                return slot;
+            };
+            pendingOrders = pendingOrders.filter(order => !(Number.isInteger(order.assignedSlot) && removed.has(order.assignedSlot)));
+            pendingOrders.forEach(order => {
+                if (Number.isInteger(order.assignedSlot)) order.assignedSlot = mapSlot(order.assignedSlot);
+            });
+            manualKmSlots = manualKmSlots
+                .map(item => {
+                    const itemSlot = Number.isInteger(item.slotNumber)
+                        ? item.slotNumber
+                        : parseInt(String(item.slotKey || "").replace("slot:", ""), 10);
+                    return { item, itemSlot };
+                })
+                .filter(({ itemSlot }) => !(Number.isInteger(itemSlot) && removed.has(itemSlot)))
+                .map(({ item, itemSlot }) => {
+                    if (!Number.isInteger(itemSlot)) return item;
+                    const next = mapSlot(itemSlot);
+                    return next === itemSlot ? item : { ...item, slotNumber: next, slotKey: `slot:${next}` };
+                });
+        }
+
+        // Seçili slotları blok olarak hedef satırın yerine taşır; aradaki
+        // satırlar kayar. Aşağı taşırken hedefin altına, yukarı taşırken
+        // üstüne yerleşir.
+        function movePlanRowBlock(slots, targetSlot) {
+            const visible = getVisibleManualCastings().map(c => c.slotNumber);
+            const selected = slots.filter(slot => visible.includes(slot)).sort((a, b) => a - b);
+            if (!selected.length || !visible.includes(targetSlot) || selected.includes(targetSlot)) return false;
+            const remaining = visible.filter(slot => !selected.includes(slot));
+            const targetIndex = remaining.indexOf(targetSlot);
+            const insertAt = targetSlot > selected[selected.length - 1] ? targetIndex + 1 : targetIndex;
+            const newOrder = remaining.slice(0, insertAt).concat(selected, remaining.slice(insertAt));
+            if (newOrder.every((slot, index) => slot === visible[index])) return false;
+            remapPlanSlots(newOrder, new Set(), 0, visible[visible.length - 1]);
+            selectedPlanSlots = selected.map((_, index) => insertAt + index + 1);
+            selectedPlanCopySlot = null;
+            copiedPlanRowData = null;
+            logAuditEvent("update:planMoveRows", `Slot ${selected.join(", ")} → Slot ${selectedPlanSlots[0]}–${selectedPlanSlots[selectedPlanSlots.length - 1]}`);
+            savePendingOrders();
+            saveManualKmSlots();
+            generatePlan();
+            showAlert(`${selected.length} satır Slot ${selectedPlanSlots[0]}–${selectedPlanSlots[selectedPlanSlots.length - 1]} arasına taşındı.`, "success");
+            return true;
+        }
+
+        // Slotları siler; alttaki satırlar yukarı kayar (Ekle'nin tersi).
+        function deletePlanRows(slots) {
+            closePlanRowMenu();
+            const visible = getVisibleManualCastings().map(c => c.slotNumber);
+            const removed = slots.filter(slot => visible.includes(slot)).sort((a, b) => a - b);
+            if (!removed.length) return;
+            const removedSet = new Set(removed);
+            const newOrder = visible.filter(slot => !removedSet.has(slot));
+            const description = removed.map(slot => {
+                const order = pendingOrders.find(item => item.assignedSlot === slot);
+                const customer = order ? (isKmOrder(order) ? "KM" : upperText(order.customer || "")) : "";
+                return `Lot ${getLotNumberForSlot(slot)}${customer ? `: ${customer}` : ""}`;
+            }).join(", ");
+            remapPlanSlots(newOrder, removedSet, -removed.length, visible[visible.length - 1]);
+            selectedPlanSlots = [];
+            selectedPlanCopySlot = null;
+            copiedPlanRowData = null;
+            logAuditEvent("delete:planRow", description);
+            savePendingOrders();
+            saveManualKmSlots();
+            generatePlan();
+            showAlert(removed.length > 1
+                ? `${removed.length} satır silindi; alttaki satırlar yukarı kaydı. Geri almak için Ctrl+Z.`
+                : `Slot ${removed[0]} silindi; alttaki satırlar yukarı kaydı. Geri almak için Ctrl+Z.`, "success");
         }
 
         function getPlanRowCopyData(slotNumber) {
@@ -10495,6 +10651,11 @@
                 return;
             }
 
+            planRowDragMulti = selectedPlanSlots.length > 1 && selectedPlanSlots.includes(slotNumber);
+            if (!planRowDragMulti && selectedPlanSlots.length) {
+                selectedPlanSlots = [];
+                updatePlanCopySelectionState();
+            }
             planRowDragSourceSlot = slotNumber;
             planRowDragTargetSlot = slotNumber;
             planRowPreviewTargetSlot = null;
@@ -10529,6 +10690,7 @@
 
         function handlePlanRowDragEnd() {
             const wasDropHandled = planRowDropHandled;
+            planRowDragMulti = false;
             planRowDragSourceSlot = null;
             planRowDragTargetSlot = null;
             planRowPreviewTargetSlot = null;
@@ -10564,6 +10726,12 @@
             if (!tbody) return;
             const sourceRow = tbody.querySelector(`tr[data-slot-number="${sourceSlot}"]`);
             const targetRow = tbody.querySelector(`tr[data-slot-number="${targetSlot}"]`);
+            if (planRowDragMulti) {
+                selectedPlanSlots.forEach(slot => {
+                    const selectedRow = tbody.querySelector(`tr[data-slot-number="${slot}"]`);
+                    if (selectedRow) selectedRow.classList.add("row-dragging");
+                });
+            }
             if (sourceRow) sourceRow.classList.add("row-dragging");
             if (targetRow) targetRow.classList.add("row-drop-target");
             tbody.classList.add("plan-row-dragging");
@@ -12014,7 +12182,9 @@
                         const targetSlot = (Number.isInteger(planRowDragTargetSlot) && planRowDragTargetSlot !== sourceSlot)
                             ? planRowDragTargetSlot
                             : casting.slotNumber;
-                        planRowDropHandled = reorderPlanRows(sourceSlot, targetSlot);
+                        planRowDropHandled = planRowDragMulti
+                            ? (movePlanRowBlock(selectedPlanSlots, targetSlot) || true)
+                            : reorderPlanRows(sourceSlot, targetSlot);
                         return;
                     }
 
@@ -16246,9 +16416,14 @@
             const menu = document.createElement("div");
             menu.id = "planRowMenu";
             menu.className = "plan-row-menu";
+            const multi = selectedPlanSlots.length > 1 && selectedPlanSlots.includes(slotNumber);
+            const deleteSlots = multi ? selectedPlanSlots.slice() : [slotNumber];
             menu.innerHTML = `
-                <div class="plan-row-menu-title">Slot ${slotNumber} · Lot ${escapeHtml(String(getLotNumberForSlot(slotNumber)))}</div>
+                <div class="plan-row-menu-title">${multi
+                    ? `${deleteSlots.length} slot seçili`
+                    : `Slot ${slotNumber} · Lot ${escapeHtml(String(getLotNumberForSlot(slotNumber)))}`}</div>
                 <button type="button" onclick="insertPlanRowAbove(${slotNumber})"><span>➕</span> Ekle <small>üstüne boş satır</small></button>
+                <button type="button" class="danger" onclick="deletePlanRows([${deleteSlots.join(",")}])"><span>🗑</span> Sil <small>${multi ? `${deleteSlots.length} satır, alttakiler kayar` : "alttakiler yukarı kayar"}</small></button>
             `;
             document.body.appendChild(menu);
             const width = menu.offsetWidth;
@@ -16291,6 +16466,7 @@
                 savePlannerSettings();
             }
             selectedPlanCopySlot = null;
+            selectedPlanSlots = [];
             copiedPlanRowData = null;
             logAuditEvent("update:planInsertRow", `Lot ${getLotNumberForSlot(slotNumber)} üstüne boş satır`);
             savePendingOrders();
@@ -16303,8 +16479,20 @@
             if (event.target.closest && !event.target.closest("#planRowMenu")) closePlanRowMenu();
         });
         document.addEventListener("keydown", event => {
-            if (event.key === "Escape") closePlanRowMenu();
+            if (event.key === "Escape") {
+                closePlanRowMenu();
+                clearPlanMultiSelection();
+            }
         });
+        document.addEventListener("mousedown", event => {
+            if (event.button !== 0 || !(event.ctrlKey || event.metaKey)) return;
+            if (document.body.classList.contains("viewer-mode")) return;
+            const button = event.target.closest && event.target.closest("#planTable .row-copy-button");
+            if (!button) return;
+            const row = button.closest("tr[data-slot-number]");
+            const slot = row ? parseInt(row.dataset.slotNumber || "", 10) : NaN;
+            if (Number.isInteger(slot)) startPlanRangeSelect(event, slot);
+        }, true);
         window.addEventListener("scroll", closePlanRowMenu, true);
         initPlanTableResizing();
 
