@@ -3070,6 +3070,33 @@
         transition: transform 0.15s;
     }
     .shift-card.is-collapsed .shift-chevron { transform: rotate(-90deg); }
+    .shift-card .shift-toggle {
+        flex: none;
+        width: auto;
+        min-height: 0;
+        height: 20px;
+        margin: 0;
+        padding: 0 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(255,255,255,0.05);
+        box-shadow: none;
+        color: #7ab4c5;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        line-height: 1;
+        text-transform: uppercase;
+        transform: none;
+    }
+    .shift-card .shift-toggle.is-on {
+        background: rgba(20,184,166,0.18);
+        border-color: rgba(20,184,166,0.55);
+        color: #5eead4;
+    }
+    .shift-card .shift-toggle:hover { filter: brightness(1.2); }
+    .shift-card.is-disabled .shift-body { opacity: 0.45; }
+    .shift-card.is-disabled .shift-summary { color: #64748b; }
     .shift-card.is-collapsed .shift-head { margin-bottom: -4px; }
     .shift-card.is-collapsed .shift-body { display: none; }
     .shift-card .shift-days-title b { font-weight: 800; }
@@ -4587,6 +4614,28 @@
     .plan-row-resizer:hover { background: rgba(33, 115, 70, 0.55); }
     body.plan-row-resizing, body.plan-row-resizing * { cursor: row-resize !important; user-select: none !important; }
     #planTable.has-row-height tr[data-slot-number] > td { height: var(--plan-row-h) !important; }
+    /* Fason "Geliş" sütunu yalnızca Fason planında görünür. */
+    body:not(.fason-plan-mode) .fason-arrival-col { display: none !important; }
+    #planTable td.fason-arrival-cell { text-align: center; }
+    .fason-arrival-select {
+        border-radius: 8px !important;
+        font-size: 12px !important;
+        font-weight: 800 !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 6px !important;
+        width: 100% !important;
+        cursor: pointer;
+    }
+    .fason-arrival-select.is-pending { background: #f1f5f9 !important; border: 1px solid #cbd5e1 !important; color: #64748b !important; }
+    .fason-arrival-select.is-onTheWay { background: #fef3c7 !important; border: 1px solid #f59e0b !important; color: #92400e !important; }
+    .fason-arrival-select.is-arrived { background: #dcfce7 !important; border: 1px solid #22c55e !important; color: #166534 !important; }
+    .fason-arrival-meta { color: #64748b; display: block; font-size: 10.5px; font-weight: 700; line-height: 1.2; margin-top: 3px; white-space: nowrap; }
+    /* Satır büyütülünce Analiz/Açıklama kutuları da hücreyi doldurur
+       (hücre iç boşluğu üst+alt 16px); küçültünce 58px altına inmez. */
+    body:not(.plan-excel) #planTable.has-row-height tr[data-slot-number] > td textarea {
+        height: max(58px, calc(var(--plan-row-h) - 18px)) !important;
+    }
     #planTable td.lot-cell { text-align: center !important; }
     #planTable td.lot-cell .lot-input { text-align: center !important; }
     #planTable .slot-time-editor { grid-template-columns: auto auto !important; max-width: none !important; }
@@ -4912,6 +4961,9 @@
                      onclick="toggleShiftCard()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleShiftCard(); }">
                     <strong>Vardiya Ayarı</strong>
                     <span class="shift-summary" id="shiftSummary"></span>
+                    <button type="button" class="shift-toggle is-on" id="shiftEnabledToggle" role="switch" aria-checked="true"
+                            title="Vardiya ayarını aç/kapat (kapalıyken her gün çift vardiya hesaplanır, ayarlar silinmez)"
+                            onclick="event.stopPropagation(); toggleShiftEnabled()" onkeydown="event.stopPropagation()">Açık</button>
                     <span class="shift-chevron" aria-hidden="true">▾</span>
                 </div>
                 <div class="shift-body" id="shiftBody">
@@ -5226,6 +5278,7 @@
                             <col style="width: 238px">
                             <col style="width: 128px">
                             <col style="width: 60px">
+                            <col class="fason-arrival-col" style="width: 118px">
                         </colgroup>
                         <thead>
                             <tr>
@@ -5241,11 +5294,12 @@
                                 <th>Gün / Saat</th>
                                 <th>Ocak</th>
                                 <th>✓</th>
+                                <th class="fason-arrival-col" title="Fasonda dökülen billetlerin fabrikaya gelip gelmediği (döküm onayından bağımsız)">Geliş</th>
                             </tr>
                         </thead>
                         <tbody id="planTable">
                             <tr>
-                                <td colspan="12" style="text-align: center; color: #999;">
+                                <td colspan="13" style="text-align: center; color: #999;">
                                     Stok girin ve planı oluşturun →
                                 </td>
                             </tr>
@@ -5547,7 +5601,8 @@
             }
             if (!source || typeof source !== "object") source = {};
             // Vardiyalar sabit 12 saattir: gündüz 08:00–20:00, gece 20:00–08:00.
-            const result = { dayStart: SHIFT_DAY_START, dayEnd: SHIFT_DAY_END, diameters: {} };
+            // enabled: false ise ayarlar saklanır ama hesapta her gün çift vardiya sayılır.
+            const result = { enabled: source.enabled !== false, dayStart: SHIFT_DAY_START, dayEnd: SHIFT_DAY_END, diameters: {} };
             // Eski (tüm çaplar için tek takvim) kayıt her çapa kopyalanır.
             const legacy = source.defaultMode !== undefined || source.days !== undefined ? source : null;
             const own = source.diameters && typeof source.diameters === "object" ? source.diameters : {};
@@ -5565,12 +5620,18 @@
             return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
         }
 
+        function isShiftScheduleEnabled() {
+            return shiftSchedule.enabled !== false;
+        }
+
         function getShiftModeForDate(diameter, date) {
+            if (!isShiftScheduleEnabled()) return "double";
             const schedule = getShiftDiameterSchedule(diameter);
             return schedule.days[getShiftDateKey(date)] || schedule.defaultMode;
         }
 
         function isShiftScheduleFullTime(diameter) {
+            if (!isShiftScheduleEnabled()) return true;
             const schedule = getShiftDiameterSchedule(diameter);
             return schedule.defaultMode === "double"
                 && Object.values(schedule.days).every(mode => mode === "double");
@@ -5723,6 +5784,15 @@
             commitShiftSchedule();
         }
 
+        // Vardiya ayarını açar/kapatır; kapalıyken gün ayarları korunur.
+        function toggleShiftEnabled() {
+            shiftSchedule.enabled = !isShiftScheduleEnabled();
+            commitShiftSchedule();
+            showAlert(shiftSchedule.enabled
+                ? "Vardiya ayarı açıldı; stok hesapları vardiya takvimine göre yapılıyor."
+                : "Vardiya ayarı kapatıldı; her gün çift vardiya hesaplanıyor (ayarlar saklandı).", "success");
+        }
+
         // Tüm çapları her gün çift vardiyaya döndürür.
         function resetShiftDays() {
             SHIFT_DIAMETERS.forEach(diameter => {
@@ -5766,6 +5836,7 @@
 
         // Kapalıyken başlıkta görünen kısa özet: çift olmayan çaplar.
         function getShiftSummaryText() {
+            if (!isShiftScheduleEnabled()) return "Kapalı · her gün çift";
             const parts = SHIFT_DIAMETERS
                 .filter(diameter => !isShiftScheduleDefaultFromToday(diameter))
                 .map(diameter => {
@@ -5779,6 +5850,15 @@
             const container = document.getElementById("shiftDays");
             if (!container) return;
             applyShiftCardCollapsed(isShiftCardCollapsed());
+            const enabled = isShiftScheduleEnabled();
+            const card = document.getElementById("shiftCard");
+            if (card) card.classList.toggle("is-disabled", !enabled);
+            const toggle = document.getElementById("shiftEnabledToggle");
+            if (toggle) {
+                toggle.classList.toggle("is-on", enabled);
+                toggle.setAttribute("aria-checked", enabled ? "true" : "false");
+                toggle.textContent = enabled ? "Açık" : "Kapalı";
+            }
             const summary = document.getElementById("shiftSummary");
             if (summary) summary.textContent = getShiftSummaryText();
             if (!SHIFT_DIAMETERS.includes(shiftEditorDiameter)) shiftEditorDiameter = SHIFT_DIAMETERS[0];
@@ -6253,7 +6333,8 @@
             "update:plannedDowntime": "Planlı Duruş",
             "update:planInsertRow": "Plana Satır Eklendi",
             "update:planMoveRows": "Plan Satırları Taşındı",
-            "delete:planRow": "Plan Satırı Silindi"
+            "delete:planRow": "Plan Satırı Silindi",
+            "update:fasonArrival": "Fason Geliş Durumu"
         };
 
         function getAuditActionLabel(action) {
@@ -6464,6 +6545,7 @@
         function updatePlanModeUi() {
             const fason = isFasonMode();
             document.body.classList.toggle("fason-plan-mode", fason);
+            if (typeof applySavedPlanTableSizes === "function") applySavedPlanTableSizes();
             const title = document.getElementById("planTableTitle");
             if (title) title.textContent = getPlanModeTitle();
             const kenanBtn = document.getElementById("planModeKenanBtn");
@@ -12261,6 +12343,7 @@
                     <td class="${rowClass} slot-time-cell">${dayCellHtml}</td>
                     <td class="${rowClass} slot-oven-cell">${ovenCellHtml}</td>
                     <td class="${rowClass} slot-confirm-cell">${confirmCellHtml}</td>
+                    <td class="${rowClass} fason-arrival-col fason-arrival-cell">${isFasonMode() ? buildFasonArrivalCell(casting, assignedOrder) : ""}</td>
                 `;
                 tbody.appendChild(row);
             });
@@ -12349,6 +12432,70 @@
             normalizeSlotPlanForActiveOvens();
         }
 
+        // ── Fason geliş takibi ──────────────────────────────────────
+        // Fasonda dökülen billetlerin fabrikaya gelip gelmediği. Bilgi satırın
+        // siparişinde (order.arrival) tutulur; böylece satır taşınsa da
+        // satırla gider. Döküm onayından bağımsızdır: onay geliş bilgisini
+        // değiştirmez, geliş bilgisi de dökümü onaylamaz. Onaylanan satırın
+        // geliş bilgisi geçmiş kaydına da yazılır.
+        const FASON_ARRIVAL_LABELS = { pending: "Gelmedi", onTheWay: "Yolda", arrived: "Geldi" };
+
+        function getFasonArrival(order) {
+            const arrival = order && order.arrival;
+            if (!arrival || !FASON_ARRIVAL_LABELS[arrival.status] || arrival.status === "pending") {
+                return { status: "pending" };
+            }
+            return arrival;
+        }
+
+        function formatFasonArrivalTime(iso) {
+            const date = new Date(iso);
+            if (isNaN(date.getTime())) return "";
+            return date.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        }
+
+        function buildFasonArrivalCell(casting, order) {
+            const hasContent = casting.type === "own" || Boolean(order && (isKmOrder(order) || String(order.customer || "").trim()));
+            if (!hasContent) return "";
+            const arrival = getFasonArrival(order);
+            const options = Object.keys(FASON_ARRIVAL_LABELS).map(status =>
+                `<option value="${status}"${status === arrival.status ? " selected" : ""}>${FASON_ARRIVAL_LABELS[status]}</option>`).join("");
+            const when = arrival.status !== "pending" && arrival.at ? formatFasonArrivalTime(arrival.at) : "";
+            const who = arrival.by ? ` · ${escapeHtml(arrival.by)}` : "";
+            const title = arrival.status === "pending"
+                ? "Billetler henüz fabrikaya gelmedi"
+                : `${FASON_ARRIVAL_LABELS[arrival.status]}: ${when}${arrival.by ? " · " + arrival.by : ""}`;
+            return `<select class="fason-arrival-select is-${arrival.status}" tabindex="-1" title="${escapeHtml(title)}" onchange="setFasonArrival(${casting.slotNumber}, this.value)">${options}</select>${when ? `<span class="fason-arrival-meta">${when}${who}</span>` : ""}`;
+        }
+
+        function setFasonArrival(slotNumber, status) {
+            if (!isFasonMode() || !FASON_ARRIVAL_LABELS[status]) return;
+            let order = pendingOrders.find(item => item.assignedSlot === slotNumber) || null;
+            if (!order) {
+                // Planın kendiliğinden koyduğu KM satırının siparişi yoktur;
+                // bilgiyi taşıyabilmesi için satır olduğu gibi sabitlenir.
+                const data = getPlanRowReorderData(slotNumber);
+                if (!data) return;
+                setPlanRowData(slotNumber, data);
+                order = pendingOrders.find(item => item.assignedSlot === slotNumber) || null;
+                if (!order) return;
+            }
+            if (status === "pending") {
+                delete order.arrival;
+            } else {
+                order.arrival = {
+                    status,
+                    at: new Date().toISOString(),
+                    by: currentUser && currentUser.username ? String(currentUser.username) : ""
+                };
+            }
+            const customer = isKmOrder(order) ? "KM" : upperText(order.customer || "");
+            logAuditEvent("update:fasonArrival", `Lot ${getLotNumberForSlot(slotNumber)}${customer ? `: ${customer}` : ""} → ${FASON_ARRIVAL_LABELS[status]}`);
+            savePendingOrders();
+            saveManualKmSlots();
+            generatePlan();
+        }
+
         function completeCasting(slotNumber) {
             if (slotNumber < 1 || slotNumber > getEditableSlotCount()) return;
             const undoState = captureUndoState();
@@ -12379,7 +12526,8 @@
                     length: String((assignedOrder && assignedOrder.length) || source.length || ""),
                     quality: upperText((assignedOrder && assignedOrder.quality) || source.quality || ""),
                     analysis: (assignedOrder ? getOrderAnalysisValue(assignedOrder) : source.analysis) || "",
-                    note: (assignedOrder && assignedOrder.note) || source.note || ""
+                    note: (assignedOrder && assignedOrder.note) || source.note || "",
+                    ...(assignedOrder && assignedOrder.arrival ? { arrival: { ...assignedOrder.arrival } } : {})
                 });
             }
 
@@ -16269,7 +16417,10 @@
                 return;
             }
             cols.forEach((col, index) => { col.style.width = `${widths[index]}px`; });
-            table.style.width = `${widths.reduce((sum, width) => sum + width, 0)}px`;
+            // Gizli sütun (Kenan planında Geliş) toplam genişliğe katılmaz.
+            const shownWidth = widths.reduce((sum, width, index) =>
+                cols[index] && getComputedStyle(cols[index]).display === "none" ? sum : sum + width, 0);
+            table.style.width = `${shownWidth}px`;
             table.style.minWidth = "0";
         }
 
@@ -16397,6 +16548,10 @@
                 savedWidths = JSON.parse(localStorage.getItem(getPlanSizeKey(PLAN_COL_WIDTHS_KEY)) || "null");
                 savedHeight = parseInt(localStorage.getItem(getPlanSizeKey(PLAN_ROW_HEIGHT_KEY)), 10);
             } catch (error) { /* varsayılanlar */ }
+            // Geliş sütunu eklenmeden önce kaydedilmiş genişliklere varsayılanı eklenir.
+            if (Array.isArray(savedWidths) && savedWidths.length < planColDefaultWidths.length) {
+                savedWidths = savedWidths.concat(planColDefaultWidths.slice(savedWidths.length));
+            }
             const widthsValid = Array.isArray(savedWidths) && savedWidths.length === planColDefaultWidths.length
                 && savedWidths.every(width => Number.isFinite(width) && width >= PLAN_MIN_COL_WIDTH);
             applyPlanColWidths(widthsValid ? savedWidths : null);
