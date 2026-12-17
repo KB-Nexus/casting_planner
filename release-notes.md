@@ -1,3 +1,1 @@
-- Fason planına "Geliş" sütunu eklendi: her satır için Gelmedi / Yolda / Geldi seçilebilir; seçim zamanı ve kullanıcı görünür. Döküm onayından bağımsızdır; onaylanan satırın geliş bilgisi geçmiş kaydına da yazılır.
-- Vardiya Ayarı kartına Açık/Kapalı düğmesi eklendi: kapalıyken her gün çift vardiya hesaplanır, gün ayarları silinmez.
-- Üretim planında satır yüksekliği büyütülünce Analiz ve Açıklama kutuları da büyür.
+- Plan Çıktısı ve Planı Kopyala renkleri yenilendi: pembe tonlar kaldırıldı, yan yana satırların daha kolay ayırt edilmesi için renkler çeşitlendirildi (tüm renk temalarında).

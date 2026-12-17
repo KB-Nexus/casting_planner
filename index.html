@@ -11891,51 +11891,62 @@
             { bg: "#f0fdf4", fg: "#14532d" },  // 15: çok açık yeşil
         ];
 
+        // Plan Çıktısı / Planı Kopyala renkleri. Pembe, gül ve eflatun tonları
+        // kullanılmaz; KM satırlarının mavileri (#12bfe3, #9fd4f3) de müşteri
+        // renklerinde yoktur. Kalite grupları: 0-4 A (sıcak), 5-9 B (toprak),
+        // 10-15 diğer.
         const REPORT_COLOR_PALETTE = [
-            { bg: "#fff9b0", fg: "#4a3b00" },
-            { bg: "#fff176", fg: "#4a3b00" },
-            { bg: "#ffe082", fg: "#5d4200" },
-            { bg: "#fff3c4", fg: "#5d4200" },
-            { bg: "#ffd95a", fg: "#4a3500" },
-            { bg: "#8f8351", fg: "#ffffff" },
-            { bg: "#a89b68", fg: "#17140b" },
-            { bg: "#756a3f", fg: "#ffffff" },
-            { bg: "#b6aa7a", fg: "#17140b" },
-            { bg: "#665c37", fg: "#ffffff" },
-            { bg: "#f6cfad", fg: "#5d2e00" },
-            { bg: "#e8b4f8", fg: "#4a0070" },
-            { bg: "#78df98", fg: "#044a20" },
-            { bg: "#ffbd00", fg: "#4a3500" },
-            { bg: "#f9a8d4", fg: "#831843" },
-            { bg: "#c084fc", fg: "#3b0764" }
+            { bg: "#fff59d", fg: "#4a3b00" },  // açık sarı
+            { bg: "#ffcc80", fg: "#5d2e00" },  // açık turuncu
+            { bg: "#e6ee9c", fg: "#3b4200" },  // limon yeşili
+            { bg: "#ffd54f", fg: "#4a3500" },  // altın
+            { bg: "#d7ccc8", fg: "#3e2723" },  // bej
+            { bg: "#8f8351", fg: "#ffffff" },  // haki koyu
+            { bg: "#a1887f", fg: "#1b120e" },  // kahverengi
+            { bg: "#6b7f3a", fg: "#ffffff" },  // zeytin
+            { bg: "#c5b97a", fg: "#17140b" },  // haki açık
+            { bg: "#5d4e37", fg: "#ffffff" },  // koyu kahve
+            { bg: "#c5cae9", fg: "#1a237e" },  // çivit açık
+            { bg: "#b39ddb", fg: "#311b92" },  // lavanta
+            { bg: "#78df98", fg: "#044a20" },  // yeşil
+            { bg: "#ffbd00", fg: "#4a3500" },  // kehribar (Lenox)
+            { bg: "#4db6ac", fg: "#00251a" },  // deniz yeşili
+            { bg: "#cfd8dc", fg: "#263238" }   // gri mavi
         ];
 
-        // Ek renk temaları
+        // Ek renk temaları (Plan Çıktısı'ndaki renk düğmesiyle değişir).
         const COLOR_THEMES = [
-            CUSTOMER_COLOR_PALETTE, // Tema 0: Soft (mevcut)
-            [ // Tema 1: Canlı
-                {bg:"#fef08a",fg:"#713f12"},{bg:"#fda4af",fg:"#9f1239"},{bg:"#c4b5fd",fg:"#4c1d95"},
-                {bg:"#fdba74",fg:"#9a3412"},{bg:"#fca5a5",fg:"#991b1b"},{bg:"#f0abfc",fg:"#86198f"},
-                {bg:"#fed7aa",fg:"#7c2d12"},{bg:"#818cf8",fg:"#1e1b4b"},{bg:"#d4d4d4",fg:"#262626"},
-                {bg:"#fbbf24",fg:"#78350f"},{bg:"#fb7185",fg:"#881337"},{bg:"#facc15",fg:"#713f12"},
-                {bg:"#a78bfa",fg:"#2e1065"},{bg:"#4ade80",fg:"#14532d"},{bg:"#34d399",fg:"#064e3b"},
-                {bg:"#86efac",fg:"#166534"},
+            [ // Tema 1: Yumuşak
+                {bg:"#fef9c3",fg:"#854d0e"},{bg:"#dbeafe",fg:"#1e40af"},{bg:"#ede9fe",fg:"#4c1d95"},
+                {bg:"#fed7aa",fg:"#9a3412"},{bg:"#dcfce7",fg:"#166534"},{bg:"#ccfbf1",fg:"#115e59"},
+                {bg:"#fde68a",fg:"#78350f"},{bg:"#e0e7ff",fg:"#3730a3"},{bg:"#f5f5f4",fg:"#44403c"},
+                {bg:"#ecfccb",fg:"#3f6212"},{bg:"#e7dccb",fg:"#5b4423"},{bg:"#ffedd5",fg:"#c2410c"},
+                {bg:"#f3e8ff",fg:"#6b21a8"},{bg:"#d1fae5",fg:"#065f46"},{bg:"#e2e8f0",fg:"#1e293b"},
+                {bg:"#fef3c7",fg:"#92400e"},
             ],
-            [ // Tema 2: Serin
-                {bg:"#bae6fd",fg:"#0c4a6e"},{bg:"#99f6e4",fg:"#134e4a"},{bg:"#a5f3fc",fg:"#164e63"},
-                {bg:"#c7d2fe",fg:"#312e81"},{bg:"#ddd6fe",fg:"#4c1d95"},{bg:"#e0e7ff",fg:"#3730a3"},
-                {bg:"#bfdbfe",fg:"#1e3a5f"},{bg:"#d1fae5",fg:"#065f46"},{bg:"#cffafe",fg:"#155e75"},
-                {bg:"#e0f2fe",fg:"#0c4a6e"},{bg:"#f0fdf4",fg:"#14532d"},{bg:"#f0fdfa",fg:"#134e4a"},
-                {bg:"#ecfeff",fg:"#164e63"},{bg:"#eff6ff",fg:"#1e40af"},{bg:"#eef2ff",fg:"#3730a3"},
-                {bg:"#f5f3ff",fg:"#5b21b6"},
+            [ // Tema 2: Canlı
+                {bg:"#fef08a",fg:"#713f12"},{bg:"#fdba74",fg:"#7c2d12"},{bg:"#c4b5fd",fg:"#2e1065"},
+                {bg:"#86efac",fg:"#14532d"},{bg:"#93c5fd",fg:"#1e3a8a"},{bg:"#a3e635",fg:"#1a2e05"},
+                {bg:"#fcd34d",fg:"#78350f"},{bg:"#818cf8",fg:"#1e1b4b"},{bg:"#d4d4d4",fg:"#262626"},
+                {bg:"#5eead4",fg:"#134e4a"},{bg:"#fb923c",fg:"#431407"},{bg:"#a8a29e",fg:"#1c1917"},
+                {bg:"#a78bfa",fg:"#2e1065"},{bg:"#4ade80",fg:"#052e16"},{bg:"#ca8a04",fg:"#ffffff"},
+                {bg:"#94a3b8",fg:"#0f172a"},
             ],
-            [ // Tema 3: Sıcak
-                {bg:"#fef3c7",fg:"#92400e"},{bg:"#ffedd5",fg:"#c2410c"},{bg:"#fee2e2",fg:"#991b1b"},
-                {bg:"#fce7f3",fg:"#9d174d"},{bg:"#fff7ed",fg:"#c2410c"},{bg:"#fef2f2",fg:"#b91c1c"},
-                {bg:"#fdf4ff",fg:"#86198f"},{bg:"#fffbeb",fg:"#b45309"},{bg:"#fef9c3",fg:"#854d0e"},
-                {bg:"#fef08a",fg:"#713f12"},{bg:"#fed7aa",fg:"#9a3412"},{bg:"#fecaca",fg:"#991b1b"},
-                {bg:"#fbcfe8",fg:"#9d174d"},{bg:"#f5d0fe",fg:"#7e22ce"},{bg:"#dbeafe",fg:"#1e40af"},
-                {bg:"#d9f99d",fg:"#365314"},
+            [ // Tema 3: Serin
+                {bg:"#bae6fd",fg:"#0c4a6e"},{bg:"#99f6e4",fg:"#134e4a"},{bg:"#c7d2fe",fg:"#312e81"},
+                {bg:"#ddd6fe",fg:"#4c1d95"},{bg:"#bbf7d0",fg:"#14532d"},{bg:"#a5b4fc",fg:"#1e1b4b"},
+                {bg:"#d9f99d",fg:"#365314"},{bg:"#e2e8f0",fg:"#1e293b"},{bg:"#7dd3fc",fg:"#082f49"},
+                {bg:"#6ee7b7",fg:"#064e3b"},{bg:"#c4b5fd",fg:"#3b0764"},{bg:"#cbd5e1",fg:"#0f172a"},
+                {bg:"#a7f3d0",fg:"#065f46"},{bg:"#bfdbfe",fg:"#1e3a8a"},{bg:"#5eead4",fg:"#042f2e"},
+                {bg:"#e0e7ff",fg:"#3730a3"},
+            ],
+            [ // Tema 4: Sıcak
+                {bg:"#fef3c7",fg:"#92400e"},{bg:"#fde68a",fg:"#78350f"},{bg:"#fcd34d",fg:"#713f12"},
+                {bg:"#fed7aa",fg:"#9a3412"},{bg:"#fdba74",fg:"#7c2d12"},{bg:"#fb923c",fg:"#431407"},
+                {bg:"#ffedd5",fg:"#c2410c"},{bg:"#fef08a",fg:"#713f12"},{bg:"#d9f99d",fg:"#365314"},
+                {bg:"#e7e5e4",fg:"#292524"},{bg:"#e3d5b1",fg:"#4a3b16"},{bg:"#c8b88a",fg:"#2b230c"},
+                {bg:"#b45309",fg:"#ffffff"},{bg:"#a16207",fg:"#ffffff"},{bg:"#ecfccb",fg:"#3f6212"},
+                {bg:"#f5e1c8",fg:"#6b3f12"},
             ],
         ];
 
